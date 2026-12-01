@@ -1,18 +1,27 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { Construction } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import AdminRegistryTemplate from '@/components/admin/AdminRegistryTemplate';
 import { findAdminRegistry } from '@/config/adminRegistries';
 import EmptyState from '@/components/ui/EmptyState';
 import BentoCard from '@/components/ui/BentoCard';
+import WindFarmsPage from '@/pages/WindFarmsPage';
+import { useRegistryRows } from '@/hooks/useRegistryRows';
 
 /**
- * Vista de un registro administrativo. Las filas aún no tienen fuente de datos.
+ * Vista de un registro administrativo. Los registros con `source` (fabricantes, materiales, servicios) leen sus filas
+ * de la base en solo lectura; «Reg. P.E» muestra la gestión de parques eólicos; el resto sigue en estado vacío.
  */
 const AdminRegistryPage = () => {
+  useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { registryId } = useParams();
   const registry = findAdminRegistry(registryId);
+
+  if (registry?.id === 'pe') {
+    return <WindFarmsPage />;
+  }
 
   if (!registry) {
     return (
@@ -22,6 +31,10 @@ const AdminRegistryPage = () => {
         </BentoCard>
       </div>
     );
+  }
+
+  if (registry.source) {
+    return <ReadOnlyRegistry registry={registry} />;
   }
 
   return (
@@ -36,10 +49,30 @@ const AdminRegistryPage = () => {
       </div>
       <AdminRegistryTemplate
         title={registry.label}
+        icon={registry.icon}
         columns={registry.columns}
         rows={[]}
       />
     </>
+  );
+};
+
+/** Registro con fuente de datos: tabla de solo lectura (fase 1; alta y edición llegan en la fase 2). */
+const ReadOnlyRegistry = ({ registry }) => {
+  const { rows, loading, error, reload } = useRegistryRows(registry.source);
+  return (
+    <AdminRegistryTemplate
+      title={registry.label}
+      description={registry.description}
+      icon={registry.icon}
+      columns={registry.columns}
+      card={registry.card}
+      rows={rows}
+      loading={loading}
+      error={error}
+      onRetry={reload}
+      readOnly
+    />
   );
 };
 

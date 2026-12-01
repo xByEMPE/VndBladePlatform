@@ -55,7 +55,7 @@ import { getStatus } from "@/lib/status";
 const GeneralProgressPage = () => {
   const { t } = useTranslation("common");
   const { role } = useRolePermissions();
-  const isAdminRole = role === "admin" || role === "dev";
+  const isAdminRole = role === "management" || role === "dev";
   const [currentUser, setCurrentUser] = useState(null);
   
   const location = useLocation(); // <-- AGREGADO: Instancia de useLocation

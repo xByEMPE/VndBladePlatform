@@ -499,7 +499,7 @@
   },
   "roles": {
     "dev": "Developer",
-    "admin": "Administrator",
+    "management": "Management",
     "technician": "Technician",
     "client": "Client"
   },
@@ -508,9 +508,10 @@
     "subtitle": "Manage users, projects and system configuration",
     "stats": {
       "totalUsers": "Total Users",
-      "totalProjects": "Total Projects",
-      "activeUsers": "Active Users",
-      "admins": "Administrators"
+      "developers": "Developers",
+      "management": "Management",
+      "technicians": "Technicians",
+      "clients": "Clients"
     },
     "userManagement": {
       "title": "User Management",
@@ -521,17 +522,8 @@
       "table": {
         "user": "User",
         "role": "Role",
-        "status": "Status",
         "created": "Created",
         "actions": "Actions"
-      },
-      "status": {
-        "active": "Active",
-        "inactive": "Inactive"
-      },
-      "actions": {
-        "activate": "Activate",
-        "deactivate": "Deactivate"
       },
       "noUsersFound": "No users found with applied filters"
     },
@@ -551,10 +543,7 @@
     "messages": {
       "loadError": "Could not load admin data",
       "roleUpdated": "Role updated to {{role}}",
-      "roleUpdateError": "Could not update role",
-      "statusToggleError": "Could not change user status",
-      "userActivated": "User activated",
-      "userDeactivated": "User deactivated"
+      "roleUpdateError": "Could not update role"
     }
   },
   "methods": {

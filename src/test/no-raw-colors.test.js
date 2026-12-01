@@ -14,6 +14,7 @@ const MIGRATED_FILES = [
   'pages/ReportsPortalPage.jsx',
   'pages/GeneralProgressPage.jsx',
   'pages/ProjectsPage.jsx',
+  'pages/WindFarmsPage.jsx',
   'pages/DataCapturePage.jsx',
   'pages/WtgGeneratorPage.jsx',
   'pages/AdminPage.jsx',

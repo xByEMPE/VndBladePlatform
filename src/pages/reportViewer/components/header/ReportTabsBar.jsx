@@ -29,7 +29,7 @@ export const ReportTabsBar = ({ role, t, isClient, turbine, totalImages, handleA
     </div>
 
     <div className="flex flex-wrap items-center gap-3">
-      {(role === "admin" || role === "dev") && (
+      {(role === "management" || role === "dev") && (
         <button
           type="button"
           onClick={handleApprove}

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useId, useCallback } from "react";
+import React, { useState, useRef, useEffect, useLayoutEffect, useId, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,20 @@ const RoleMenu = ({ value, options, currentLabel, onChange, ariaLabel, id, class
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
     setOpen(true);
   };
+
+  // Si el menú no cabe debajo del chip (cerca del borde de la ventana), se abre hacia arriba.
+  useLayoutEffect(() => {
+    if (!open || !menuRef.current || !triggerRef.current) return;
+    const menuRect = menuRef.current.getBoundingClientRect();
+    const triggerRect = triggerRef.current.getBoundingClientRect();
+    const margin = 8;
+    const fitsBelow = triggerRect.bottom + 6 + menuRect.height <= window.innerHeight - margin;
+    const top = fitsBelow
+      ? triggerRect.bottom + 6
+      : Math.max(margin, triggerRect.top - 6 - menuRect.height);
+    const left = Math.max(margin, Math.min(triggerRect.left, window.innerWidth - menuRect.width - margin));
+    setPos((p) => (p.top === top && p.left === left ? p : { ...p, top, left }));
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;

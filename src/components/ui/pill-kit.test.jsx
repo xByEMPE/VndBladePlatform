@@ -53,7 +53,7 @@ describe('StatusPill (estado como píldora tenue)', () => {
 
 describe('RoleChip (rol como píldora con borde)', () => {
   it.each([
-    ['admin', 'text-brand', 'bg-brand/10', 'border-brand/30'],
+    ['management', 'text-brand', 'bg-brand/10', 'border-brand/30'],
     ['technician', 'text-info', 'bg-info/10', 'border-info/30'],
     ['client', 'text-status-done', 'bg-status-done/10', 'border-status-done/30'],
   ])('rol %s con su color', (role, text, bg, border) => {
@@ -68,7 +68,7 @@ describe('RoleChip (rol como píldora con borde)', () => {
   });
 
   it('getRoleChip no distingue mayúsculas y es seguro con valores vacíos', () => {
-    expect(getRoleChip('ADMIN')).toBe(getRoleChip('admin'));
+    expect(getRoleChip('MANAGEMENT')).toBe(getRoleChip('management'));
     expect(getRoleChip(undefined)).toContain('text-ink-muted');
     expect(getRoleChip(null)).toContain('text-ink-muted');
   });

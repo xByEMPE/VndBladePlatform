@@ -3,6 +3,7 @@ import Map, { Marker, NavigationControl } from 'react-map-gl/maplibre';
 import { Wind, MapPinOff } from 'lucide-react';
 import maplibregl from '@/lib/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { cn } from '@/lib/utils';
 import { getInitialViewState } from '@/lib/coordinates';
@@ -22,6 +23,7 @@ const FIT_OPTIONS = { padding: 60, maxZoom: 12 };
  * }} props
  */
 const ActiveProjectsMap = ({ items, styleKey = DEFAULT_MAP_STYLE }) => {
+  useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const mapRef = useRef(null);
   const positioned = useMemo(() => items.filter((i) => i.position), [items]);
   const unlocated = items.length - positioned.length;

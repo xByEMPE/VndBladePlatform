@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 // Access-Control-Allow-Origin; los llamadores servidor-a-servidor no usan CORS.
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 // Roles de usuario (JWT) autorizados a disparar el aviso
-const ALLOWED_ROLES = ['admin', 'technician']
+const ALLOWED_ROLES = ['management', 'technician']
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const buildCors = (req: Request) => {
@@ -110,11 +110,11 @@ serve(async (req) => {
     const projectName = turbineData.projects?.name || 'Desconocido'
     const windFarm = turbineData.projects?.wind_farm || 'Desconocido'
 
-    // 3. Fetch all admins emails
+    // 3. Fetch all management emails (the role that replaced 'admin')
     const { data: adminProfiles, error: profilesError } = await supabaseClient
       .from('user_profiles')
       .select('email')
-      .eq('role', 'admin')
+      .eq('role', 'management')
 
     if (profilesError) throw profilesError
 

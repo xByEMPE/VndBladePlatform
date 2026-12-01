@@ -227,7 +227,7 @@ const EditableImageViewer = ({
                 </ToolBtn>
 
                 {/* Add Damage Button (Admin Only) */}
-                {(userRole === "admin" || userRole === "dev") && (
+                {(userRole === "management" || userRole === "dev") && (
                   <ToolBtn
                     tone="info"
                     icon={<Plus className="w-4 h-4" />}

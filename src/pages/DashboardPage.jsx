@@ -1,4 +1,5 @@
 import { tx } from "@/i18n/tx";
+import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useMemo } from "react";
 import { MotionConfig } from "framer-motion";
 import { Activity } from "lucide-react";
@@ -39,10 +40,11 @@ const buildProjectPositions = (projects, turbines) => {
 };
 
 const DashboardPage = ({ role: propRole }) => {
+  useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { role: hookRole, isAdmin } = useRolePermissions();
 
   const effectiveRole = propRole || hookRole;
-  const isUserAdmin = effectiveRole === "admin" || (typeof isAdmin === "function" ? isAdmin() : false);
+  const isUserAdmin = effectiveRole === "management" || (typeof isAdmin === "function" ? isAdmin() : false);
 
   const [loading, setLoading] = useState(true);
   const [allProjects, setAllProjects] = useState([]);

@@ -12,7 +12,7 @@ export const filterProjectsByPermissions = (projects, user, role) => {
     if (!projects || !user || !role) return [];
     
     // Admin puede ver todos los proyectos
-    if (role === 'admin' || role === 'dev') {
+    if (role === 'management' || role === 'dev') {
         return projects;
     }
     
@@ -121,7 +121,7 @@ export const hasProjectAccess = (project, user, role) => {
     if (!project || !user || !role) return false;
     
     // Admin siempre tiene acceso
-    if (role === 'admin' || role === 'dev') return true;
+    if (role === 'management' || role === 'dev') return true;
     
     const userEmail = user.email?.toLowerCase().trim();
     if (!userEmail) return false;

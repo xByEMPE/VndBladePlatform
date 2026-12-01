@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { tx } from '@/i18n/tx';
 import { Button } from '@/components/ui/button';
 import { LogOut, Menu } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
 import UserProfile from '@/components/layout/UserProfile';
-import { getCurrentUserRole } from '@/utils/userManagement';
-import { getRoleLabel } from '@/lib/roleLabel';
+import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
+import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
 import { ALERT_DESTRUCTIVE } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import {
@@ -26,6 +27,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
     const { t } = useTranslation('common');
     const [showLogoutDialog, setShowLogoutDialog] = useState(false);
     const [userRole, setUserRole] = useState(null);
+    const [userSubRole, setUserSubRole] = useState(null);
 
     const handleLogout = () => {
         onLogout();
@@ -36,7 +38,8 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
         setShowLogoutDialog(true);
     };
 
-    const roleLabel = getRoleLabel(userRole);
+    // «GERENCIA · RH» para management con sub-rol; el resto de roles, solo su etiqueta.
+    const roleLabel = getRoleLabelWithSubRole(userRole, userSubRole);
 
     useEffect(() => {
         const fetchUserRole = async () => {
@@ -44,6 +47,8 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                 try {
                     const role = await getCurrentUserRole();
                     setUserRole(role);
+                    // El sub-rol solo existe para management: al resto no se le consulta.
+                    setUserSubRole(role === 'management' ? await getCurrentSubRole() : null);
                 } catch (error) {
                     console.error('Error fetching user role:', error);
                 }
@@ -68,15 +73,15 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                             type="button"
                             onClick={onToggleMenu}
                             aria-expanded={!menuCollapsed}
-                            aria-label={menuCollapsed ? 'Abrir menú' : 'Cerrar menú'}
-                            title={menuCollapsed ? 'Abrir menú' : 'Cerrar menú'}
+                            aria-label={menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')}
+                            title={menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')}
                             className={cn(
                                 'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-subtle bg-surface-card/50 px-3 py-2 text-ink transition-all duration-150',
                                 'hover:border-info/30 hover:bg-info/15 hover:text-info',
                             )}
                         >
                             <Menu size={18} strokeWidth={2} aria-hidden="true" />
-                            <span className="text-xs font-semibold uppercase tracking-wide">Menú</span>
+                            <span className="text-xs font-semibold uppercase tracking-wide">{tx('Menú')}</span>
                         </button>
                     )}
                     <div 
@@ -93,7 +98,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                             email={user?.email || 'admin@vindgroup.com'}
                             role={roleLabel}
                             isDev={String(userRole || '').trim().toLowerCase() === 'dev'}
-                            canConfigure={['admin', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
+                            canConfigure={['management', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
                         />
 
                         <LanguageSwitcher compact />

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Crea cuentas de personal (technician/admin) en Supabase Auth con la Admin API, SIN enviar correos.
+// Crea cuentas de personal (technician/management) en Supabase Auth con la Admin API, SIN enviar correos.
 //
 //   Simulacro (no escribe nada; solo lee los correos existentes):
 //     SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=<clave> node tools/create-technicians.mjs

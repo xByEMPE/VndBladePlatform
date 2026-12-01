@@ -9,7 +9,7 @@ import { BTN_SUCCESS, BTN_DANGER } from '@/lib/classes';
 const mocks = vi.hoisted(() => {
   const rows = {
     user_profiles: [
-      { id: 'u1', email: 'ada@x.com', full_name: 'Ada', role: 'admin', is_active: true, created_at: '2026-05-01T00:00:00Z' },
+      { id: 'u1', email: 'ada@x.com', full_name: 'Ada', role: 'management', is_active: true, created_at: '2026-05-01T00:00:00Z' },
       { id: 'u2', email: 'tec@x.com', role: 'technician', is_active: true, created_at: '2026-05-02T00:00:00Z' },
       { id: 'u3', email: 'cli@x.com', role: 'client', is_active: false, created_at: '2026-05-03T00:00:00Z' },
     ],
@@ -70,28 +70,32 @@ describe('AdminPage: cabecera y estadísticas', () => {
     expect(within(h1.parentElement).queryByText(/administrador|técnico|cliente/i)).toBeNull();
   });
 
-  it('4 KPIs en KpiGrid con los valores calculados por la lógica', async () => {
+  it('5 KPIs: total de usuarios y un contador por cada rol, calculados por la lógica', async () => {
     await renderPage();
-    expect(screen.getByText('admin.stats.totalUsers').closest('div[class*="p-5"]')).toHaveTextContent('3');
-    expect(screen.getByText('admin.stats.totalProjects').closest('div[class*="p-5"]')).toHaveTextContent('3');
-    expect(screen.getByText('admin.stats.activeUsers').closest('div[class*="p-5"]')).toHaveTextContent('2');
-    expect(screen.getByText('admin.stats.admins').closest('div[class*="p-5"]')).toHaveTextContent('1');
+    const card = (label) => screen.getByText(label).closest('div[class*="p-5"]');
+    expect(card('admin.stats.totalUsers')).toHaveTextContent('3');
+    expect(card('admin.stats.developers')).toHaveTextContent('0');
+    expect(card('admin.stats.management')).toHaveTextContent('1');
+    expect(card('admin.stats.technicians')).toHaveTextContent('1');
+    expect(card('admin.stats.clients')).toHaveTextContent('1');
+    expect(screen.queryByText('admin.stats.totalProjects')).toBeNull();
+    expect(screen.queryByText('admin.stats.activeUsers')).toBeNull();
   });
 });
 
 describe('AdminPage: iconos de las tarjetas con su color original', () => {
-  it('Total Usuarios en azul y Total Proyectos en verde, como antes', async () => {
+  it('Total Usuarios sigue en azul', async () => {
     await renderPage();
     const iconOf = (label) => screen.getByText(label).closest('div[class*="p-5"]').querySelector('[aria-hidden="true"]');
     expect(iconOf('admin.stats.totalUsers')).toHaveClass('text-blue-400');
-    expect(iconOf('admin.stats.totalProjects')).toHaveClass('text-green-400');
   });
 
-  it('el icono de Usuarios activos (verde salvia) y el de administradores (oro) siguen con los tokens', async () => {
+  it('los contadores de rol usan los mismos colores que sus chips (gerencia oro, técnico celeste, cliente verde)', async () => {
     await renderPage();
     const iconOf = (label) => screen.getByText(label).closest('div[class*="p-5"]').querySelector('[aria-hidden="true"]');
-    expect(iconOf('admin.stats.activeUsers')).toHaveClass('text-status-done');
-    expect(iconOf('admin.stats.admins')).toHaveClass('text-brand');
+    expect(iconOf('admin.stats.management')).toHaveClass('text-brand');
+    expect(iconOf('admin.stats.technicians')).toHaveClass('text-info');
+    expect(iconOf('admin.stats.clients')).toHaveClass('text-status-done');
   });
 });
 
@@ -106,53 +110,52 @@ describe('AdminPage: tabla de usuarios', () => {
     expect(within(rowOf('ada@x.com')).getAllByRole('combobox')).toHaveLength(1);
   });
 
-  it('estado activo/inactivo: icono (check verde / equis roja) y color de la letra como estaban', async () => {
+  it('la columna de estado ya no se muestra en la tabla de usuarios', async () => {
     await renderPage();
-    const active = within(rowOf('ada@x.com')).getByText('admin.userManagement.status.active');
-    expect(active).toHaveClass('text-ink'); // letra clara, no el color del estado
-    expect(active.previousElementSibling).toHaveClass('text-green-400'); // icono check original
-    expect(active.previousElementSibling.tagName.toLowerCase()).toBe('svg');
-
-    const inactive = within(rowOf('cli@x.com')).getByText('admin.userManagement.status.inactive');
-    expect(inactive).toHaveClass('text-ink');
-    expect(inactive.previousElementSibling).toHaveClass('text-red-400'); // icono equis original
+    expect(screen.queryByText('admin.userManagement.table.status')).not.toBeInTheDocument();
+    expect(screen.queryByText('admin.userManagement.status.active')).not.toBeInTheDocument();
+    expect(screen.queryByText('admin.userManagement.status.inactive')).not.toBeInTheDocument();
   });
 
-  it('el estado ya no usa la pastilla StatusBadge en la tabla de usuarios', async () => {
+  it('cambiar un rol NO desmonta la tabla (sin spinner a pantalla completa) y la fila se actualiza al momento', async () => {
+    mocks.rpc.mockClear();
+    let resolveRpc;
+    mocks.rpc.mockImplementationOnce(() => new Promise((r) => { resolveRpc = r; }));
     await renderPage();
-    const row = rowOf('cli@x.com');
-    expect(within(row).getByText('admin.userManagement.status.inactive')).not.toHaveClass('bg-error-bg');
+    const table = screen.getByRole('table');
+    fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
+    const tec = mocks.rows.user_profiles.find((u) => u.id === 'u2');
+    try {
+      tec.role = 'client'; // lo que devolverá la base en la recarga silenciosa
+      await act(async () => { resolveRpc({ data: true, error: null }); });
+      expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('roles.client');
+      expect(screen.queryByText('admin.loading')).toBeNull();
+      expect(screen.getByRole('table')).toBe(table); // misma tabla: no se volvió a montar
+    } finally {
+      tec.role = 'technician';
+    }
   });
 
-  it('desactivar usa el vino sobrio y reactivar el verde salvia tenue', async () => {
+  it('si la base rechaza el cambio de rol, la fila conserva su rol y se avisa sin romper la página', async () => {
+    const { toast } = await import('@/components/ui/use-toast');
+    toast.mockClear();
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'No puedes cambiar tu propio rol' } });
     await renderPage();
-    const deactivate = within(rowOf('ada@x.com')).getByRole('button', { name: 'admin.userManagement.actions.deactivate' });
-    expect(deactivate).toHaveClass('bg-error-bg', 'border-error-border', 'text-error-text');
-    const activate = within(rowOf('cli@x.com')).getByRole('button', { name: 'admin.userManagement.actions.activate' });
-    expect(activate).toHaveClass('bg-status-done/10', 'border-status-done/40', 'text-status-done', 'hover:bg-status-done/25');
-    expect(activate.className).not.toMatch(/bg-error-bg/);
+    fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: 'No puedes cambiar tu propio rol' })));
+    expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('roles.technician');
   });
 
-  it('BUGFIX: desactivar actualiza user_profiles (supabase.from("user_profiles").update().eq("id", …))', async () => {
+  it('no existe ningún botón de activar/desactivar usuarios y nunca se escribe is_active', async () => {
     mocks.update.mockClear();
     await renderPage();
-    fireEvent.click(within(rowOf('ada@x.com')).getByRole('button', { name: 'admin.userManagement.actions.deactivate' }));
-    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
-    const [table, values, col, val] = mocks.update.mock.calls[0];
-    expect(table).toBe('user_profiles');
-    expect(values).toMatchObject({ is_active: false });
-    expect(col).toBe('id');
-    expect(val).toBe('u1');
+    expect(screen.queryByRole('button', { name: /activ|deactivat|desactiv/i })).toBeNull();
+    expect(screen.queryByText(/admin\.userManagement\.actions\.(de)?activate/)).toBeNull();
+    expect(mocks.update.mock.calls.some(([, values]) => values && 'is_active' in values)).toBe(false);
   });
 
-  it('BUGFIX: reactivar un usuario inactivo envía is_active: true', async () => {
-    mocks.update.mockClear();
-    await renderPage();
-    fireEvent.click(within(rowOf('cli@x.com')).getByRole('button', { name: 'admin.userManagement.actions.activate' }));
-    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
-    expect(mocks.update.mock.calls[0][1]).toMatchObject({ is_active: true });
-    expect(mocks.update.mock.calls[0][3]).toBe('u3');
-  });
 
   it('el selector de rol es un menú accesible con foco del color del rol; elegir una opción llama al RPC (lógica intacta)', async () => {
     await renderPage();
@@ -166,7 +169,7 @@ describe('AdminPage: tabla de usuarios', () => {
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
-    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client' }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client', new_sub_role: null }));
     expect(screen.queryByRole('listbox')).toBeNull(); // se cierra al elegir
   });
 
@@ -201,7 +204,7 @@ describe('AdminPage: tabla de usuarios', () => {
       expect(screen.getByRole('listbox')).toBeInTheDocument();
       expect(within(screen.getByRole('listbox')).queryByRole('option', { name: /roles\.dev/ })).toBeNull();
     } finally {
-      mocks.rows.user_profiles[0].role = 'admin';
+      mocks.rows.user_profiles[0].role = 'management';
       mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
     }
   });
@@ -240,7 +243,7 @@ describe('AdminPage: tabla de usuarios', () => {
       await renderPage();
       const row = rowOf('ada@x.com');
       expect(within(row).queryByRole('combobox')).toBeNull();
-      const chip = row.querySelector('[data-role="admin"]');
+      const chip = row.querySelector('[data-role="management"]');
       expect(chip).not.toBeNull();
       expect(chip).toHaveClass('rounded-full', 'border');
     } finally {
@@ -320,104 +323,11 @@ describe('AdminPage: cambio de correo asistido por dev', () => {
   });
 });
 
-describe('AdminPage: activar/desactivar cuentas dev (solo el Master Dev; nadie la propia)', () => {
-  const DEV_ROW = { id: 'u-dev2', email: 'dev2@x.com', full_name: 'Dev Dos', role: 'dev', is_active: true, created_at: '2026-05-05T00:00:00Z' };
-  const toggleBtn = (email, name = 'admin.userManagement.actions.deactivate') => within(rowOf(email)).getByRole('button', { name });
-  const SELF = 'Nadie puede desactivar su propia cuenta dev';
-  const ONLY_MASTER = 'Solo el Master Dev puede activar o desactivar cuentas dev';
-
-  it('el Master Dev puede desactivar a OTRO dev', async () => {
-    mocks.rows.user_profiles.push(DEV_ROW);
-    mocks.update.mockClear();
-    try {
-      await renderPage(); // el usuario actual es el Master (id u1)
-      const btn = toggleBtn(DEV_ROW.email);
-      expect(btn).toBeEnabled();
-      fireEvent.click(btn);
-      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
-      expect(mocks.update.mock.calls[0]).toEqual(['user_profiles', expect.objectContaining({ is_active: false }), 'id', 'u-dev2']);
-    } finally {
-      mocks.rows.user_profiles.pop();
-    }
-  });
-
-  it('nadie puede desactivar su propia cuenta dev, ni siquiera el Master Dev', async () => {
-    mocks.rows.user_profiles[0].role = 'dev'; // la fila actual (u1) es dev
-    mocks.update.mockClear();
-    try {
-      await renderPage();
-      const btn = toggleBtn('ada@x.com');
-      expect(btn).toBeDisabled();
-      expect(btn).toHaveAttribute('title', SELF);
-      fireEvent.click(btn);
-      await act(async () => {});
-      expect(mocks.update).not.toHaveBeenCalled();
-    } finally {
-      mocks.rows.user_profiles[0].role = 'admin';
-    }
-  });
-
-  it('un dev que NO es el Master no desactiva ni reactiva a otros dev (botón deshabilitado con su motivo)', async () => {
-    mocks.currentEmail = 'otro.dev@x.com';
-    mocks.rows.user_profiles[0].role = 'dev';
-    mocks.rows.user_profiles.push(DEV_ROW, { ...DEV_ROW, id: 'u-dev3', email: 'dev3@x.com', is_active: false });
-    mocks.update.mockClear();
-    try {
-      await renderPage();
-      const off = toggleBtn(DEV_ROW.email);
-      expect(off).toBeDisabled();
-      expect(off).toHaveAttribute('title', ONLY_MASTER);
-      const on = toggleBtn('dev3@x.com', 'admin.userManagement.actions.activate'); // reactivar también es del Master
-      expect(on).toBeDisabled();
-      expect(on).toHaveAttribute('title', ONLY_MASTER);
-      fireEvent.click(off);
-      fireEvent.click(on);
-      await act(async () => {});
-      expect(mocks.update).not.toHaveBeenCalled();
-    } finally {
-      mocks.rows.user_profiles.pop();
-      mocks.rows.user_profiles.pop();
-      mocks.rows.user_profiles[0].role = 'admin';
-      mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
-    }
-  });
-
-  it('un dev que no es el Master tampoco puede desactivar su propia cuenta (mensaje específico)', async () => {
-    mocks.currentEmail = 'otro.dev@x.com';
-    mocks.rows.user_profiles[0].role = 'dev';
-    try {
-      await renderPage();
-      const btn = toggleBtn('ada@x.com');
-      expect(btn).toBeDisabled();
-      expect(btn).toHaveAttribute('title', SELF);
-    } finally {
-      mocks.rows.user_profiles[0].role = 'admin';
-      mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
-    }
-  });
-
-  it('las cuentas que no son dev se siguen activando/desactivando como antes (incluso por un dev no Master)', async () => {
-    mocks.currentEmail = 'otro.dev@x.com';
-    mocks.rows.user_profiles[0].role = 'dev';
-    mocks.update.mockClear();
-    try {
-      await renderPage();
-      const btn = toggleBtn('tec@x.com');
-      expect(btn).toBeEnabled();
-      fireEvent.click(btn);
-      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
-      expect(mocks.update.mock.calls[0][3]).toBe('u2');
-    } finally {
-      mocks.rows.user_profiles[0].role = 'admin';
-      mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
-    }
-  });
-});
 
 describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, sin tocar cuentas dev', () => {
   const DEV_ROW = { id: 'u-dev9', email: 'dev9@x.com', full_name: 'Dev Nueve', role: 'dev', is_active: true, created_at: '2026-05-05T00:00:00Z' };
 
-  it('cambia el rol y el estado de technician y client, y cambia el correo de client', async () => {
+  it('cambia el rol de technician y client, y cambia el correo de client', async () => {
     mocks.currentEmail = 'ada@x.com'; // fila u1 = admin, no es el Master
     mocks.update.mockClear();
     mocks.rpc.mockClear();
@@ -427,17 +337,32 @@ describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, 
       fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
       expect(within(screen.getByRole('listbox')).queryByRole('option', { name: /roles\.dev/ })).toBeNull();
       fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
-      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client' }));
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client', new_sub_role: null }));
 
-      fireEvent.click(within(rowOf('tec@x.com')).getByRole('button', { name: 'admin.userManagement.actions.deactivate' }));
-      await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
-      expect(mocks.update.mock.calls[0]).toEqual(['user_profiles', expect.objectContaining({ is_active: false }), 'id', 'u2']);
     } finally {
       mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
     }
   });
 
-  it('las cuentas dev quedan bloqueadas (sin menú de rol y con el estado deshabilitado) y no se escribe nada', async () => {
+  it('gerencia asigna «Gerencia» + sub-rol: el RPC recibe rol y sub-rol juntos', async () => {
+    mocks.currentEmail = 'ada@x.com';
+    mocks.rpc.mockClear();
+    try {
+      await renderPage();
+      fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
+      fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.management/ }));
+      fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox', { name: /Sub-rol/ }));
+      fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Calidad|Quality/ }));
+      fireEvent.click(within(rowOf('tec@x.com')).getByRole('button', { name: 'Guardar' }));
+      await waitFor(() =>
+        expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'management', new_sub_role: 'quality' }),
+      );
+    } finally {
+      mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
+    }
+  });
+
+  it('las cuentas dev quedan bloqueadas (sin menú de rol) y no se escribe nada', async () => {
     mocks.currentEmail = 'ada@x.com';
     mocks.rows.user_profiles.push(DEV_ROW);
     mocks.update.mockClear();
@@ -446,9 +371,6 @@ describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, 
       await renderPage();
       const row = rowOf('dev9@x.com');
       expect(within(row).queryByRole('combobox')).toBeNull();
-      const off = within(row).getByRole('button', { name: 'admin.userManagement.actions.deactivate' });
-      expect(off).toBeDisabled();
-      fireEvent.click(off);
       await act(async () => {});
       expect(mocks.update).not.toHaveBeenCalled();
       expect(mocks.rpc).not.toHaveBeenCalled();
@@ -471,6 +393,5 @@ describe('contratos', () => {
     const src = read('./AdminPage.jsx');
     expect(src).toContain('supabase.rpc("update_user_role"');
     expect(src).toContain('.from("user_profiles")');
-    expect(src).toContain('.from("projects")');
   });
 });

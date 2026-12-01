@@ -9,7 +9,7 @@ import { GLOW_BUTTON_ACTIVE, GLOW_BUTTON_BASE, GLOW_BUTTON_HOVER } from '@/lib/c
 /**
  * Cápsula interactiva de perfil del navbar con menú desplegable:
  * - Perfil: visible para todos los roles autenticados.
- * - Configuración: admin (solo lectura) y dev (gestión) vía `canConfigure`.
+ * - Configuración: gerencia (solo lectura) y dev (gestión) vía `canConfigure`.
  * - Auditoría y Registros: exclusivo para rol 'dev'.
  * @param {{ email: string, role: string, isDev?: boolean, canConfigure?: boolean }} props
  */
@@ -123,7 +123,7 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false }) => {
             <span>{tx("Perfil")}</span>
           </button>
 
-          {/* Visible para admin (solo lectura) y dev (gestión) */}
+          {/* Visible para gerencia (solo lectura) y dev (gestión) */}
           {(canConfigure || isDev) && (
             <button
               type="button"

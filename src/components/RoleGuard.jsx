@@ -8,7 +8,7 @@ import LoadingSpinner from './LoadingSpinner';
 const ROLE_HIERARCHY = Object.freeze({
   [USER_ROLES.CLIENT]: 1,
   [USER_ROLES.TECHNICIAN]: 2,
-  [USER_ROLES.ADMIN]: 3,
+  [USER_ROLES.MANAGEMENT]: 3,
   [USER_ROLES.DEV]: 4,
 });
 

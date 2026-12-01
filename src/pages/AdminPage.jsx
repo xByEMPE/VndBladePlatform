@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Helmet } from "react-helmet";
 import { useTranslation } from "react-i18next";
 import { MotionConfig } from "framer-motion";
-import { Users, Database, Shield, CheckCircle } from "lucide-react";
+import { Users, Shield, Terminal, Wrench, User } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/ui/use-toast";
 import { isMasterDevEmail } from "@/lib/masterDev";
@@ -15,7 +15,7 @@ import KpiMetric from "@/components/ui/KpiMetric";
 import Reveal from "@/components/ui/Reveal";
 import UsersSection from "@/pages/admin/UsersSection";
 import ChangeEmailDialog from "@/pages/admin/ChangeEmailDialog";
-import { ICON_BLUE, ICON_GREEN } from "@/pages/admin/adminStyles";
+import { ICON_BLUE } from "@/pages/admin/adminStyles";
 // import UserManagement from '@/components/UserManagement';
 
 const AdminPage = () => {
@@ -26,17 +26,15 @@ const AdminPage = () => {
   const [emailTarget, setEmailTarget] = useState(null); // usuario al que se le cambia el correo (diálogo abierto)
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const isMaster = isMasterDevEmail(currentUserEmail);
-  // Un admin gestiona usuarios como un dev que no es el Master, con una excepción: no toca cuentas dev
-  // (ni rol, ni estado). La base también lo exige.
+  // Gerencia gestiona usuarios como un dev que no es el Master, con una excepción: no toca cuentas dev.
+  // La base también lo exige.
   const currentRole = users.find((u) => u.id === currentUserId)?.role;
   const callerIsDev = isMaster || currentRole === "dev";
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("all");
   const [stats, setStats] = useState({
     totalUsers: 0,
-    totalProjects: 0,
-    activeUsers: 0,
-    adminUsers: 0,
+    roleCounts: { dev: 0, management: 0, technician: 0, client: 0 },
   });
 
   useEffect(() => {
@@ -47,9 +45,11 @@ const AdminPage = () => {
     });
   }, []);
 
-  const loadAdminData = async () => {
+  // silent = recarga en segundo plano (tras cambiar un rol o un correo): la tabla sigue montada en vez de
+  // cambiarse por el spinner, así no se pierden el scroll, el foco ni el menú abierto.
+  const loadAdminData = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
 
       // Cargar usuarios
       const { data: usersData, error: usersError } = await supabase
@@ -59,27 +59,17 @@ const AdminPage = () => {
 
       if (usersError) throw usersError;
 
-      // Cargar proyectos
-      const { data: projectsData, error: projectsError } = await supabase
-        .from("projects")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (projectsError) throw projectsError;
-
       setUsers(usersData || []);
 
-      // Calcular estadísticas
-      const totalUsers = usersData?.length || 0;
-      const activeUsers = usersData?.filter((u) => u.is_active)?.length || 0;
-      const adminUsers =
-        usersData?.filter((u) => u.role === "admin")?.length || 0;
+      // Calcular estadísticas: total y cuántos usuarios hay de cada rol
+      const roleCounts = { dev: 0, management: 0, technician: 0, client: 0 };
+      (usersData || []).forEach((u) => {
+        if (u.role in roleCounts) roleCounts[u.role] += 1;
+      });
 
       setStats({
-        totalUsers,
-        totalProjects: projectsData?.length || 0,
-        activeUsers,
-        adminUsers,
+        totalUsers: usersData?.length || 0,
+        roleCounts,
       });
     } catch (error) {
       console.error("Error loading admin data:", error);
@@ -89,67 +79,41 @@ const AdminPage = () => {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
-  const updateUserRole = async (userId, newRole) => {
+  const updateUserRole = async (userId, newRole, newSubRole = null) => {
     // Reglas del Master Dev (la BD las vuelve a validar):
     // solo él asigna 'dev', su fila está protegida y los demás no cambian su propio rol.
     const target = users.find((u) => u.id === userId);
-    if (!callerIsDev && target?.role === "dev") return; // un admin no toca cuentas dev
+    if (!callerIsDev && target?.role === "dev") return; // gerencia no toca cuentas dev
     if (!isMaster && (userId === currentUserId || newRole === "dev" || isMasterDevEmail(target?.email))) return;
     try {
-      const { data, error } = await supabase.rpc("update_user_role", {
+      // Rol y sub-rol viajan juntos: la base exige sub_role para 'management' y lo prohíbe para el resto.
+      const subRole = newRole === "management" ? newSubRole : null;
+      const { error } = await supabase.rpc("update_user_role", {
         target_user_id: userId,
         new_role: newRole,
+        new_sub_role: subRole,
       });
 
       if (error) throw error;
 
+      // La fila cambia al momento; la recarga silenciosa confirma con lo que guardó la base.
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: newRole, sub_role: subRole } : u)));
       toast({
         title: t("messages.success"),
-        description: t("admin.messages.roleUpdated", { role: newRole }),
+        description: t("admin.messages.roleUpdated", { role: t(`roles.${newRole}`, newRole) }),
         variant: "default",
       });
 
-      loadAdminData(); // Recargar datos
+      loadAdminData({ silent: true });
     } catch (error) {
       console.error("Error updating user role:", error);
       toast({
         title: t("messages.error"),
         description: error.message || t("admin.messages.roleUpdateError"),
-        variant: "destructive",
-      });
-    }
-  };
-
-  const toggleUserStatus = async (userId, isActive) => {
-    const target = users.find((u) => u.id === userId);
-    if (userId === currentUserId && !callerIsDev) return; // un admin no se desactiva a sí mismo
-    if (!isMaster && isMasterDevEmail(target?.email)) return; // fila del Master Dev protegida
-    // Cuentas dev: solo el Master Dev las activa/desactiva, y nadie la propia (la base también lo exige)
-    if (target?.role === "dev" && (userId === currentUserId || !isMaster)) return;
-    try {
-      const { error } = await supabase
-        .from("user_profiles")
-        .update({ is_active: !isActive, updated_at: new Date().toISOString() })
-        .eq("id", userId);
-
-      if (error) throw error;
-
-      toast({
-        title: t("messages.success"),
-        description: isActive ? t("admin.messages.userDeactivated") : t("admin.messages.userActivated"),
-        variant: "default",
-      });
-
-      loadAdminData(); // Recargar datos
-    } catch (error) {
-      console.error("Error toggling user status:", error);
-      toast({
-        title: t("messages.error"),
-        description: t("admin.messages.statusToggleError"),
         variant: "destructive",
       });
     }
@@ -192,22 +156,35 @@ const AdminPage = () => {
           {/* Estadísticas */}
           <Reveal delay={0.05}>
             <BentoCard as="section" flat aria-label={t("admin.title", "Panel de Administración")}>
-              <KpiGrid className="lg:grid-cols-4">
+              <KpiGrid className="lg:grid-cols-5">
                 <KpiMetric className="p-5" label={t("admin.stats.totalUsers")} value={stats.totalUsers} icon={<Users size={18} />} iconClassName={ICON_BLUE} />
-                <KpiMetric className="p-5" label={t("admin.stats.totalProjects")} value={stats.totalProjects} icon={<Database size={18} />} iconClassName={ICON_GREEN} />
                 <KpiMetric
                   className="p-5"
-                  label={t("admin.stats.activeUsers")}
-                  value={stats.activeUsers}
-                  icon={<CheckCircle size={18} />}
-                  iconClassName="text-status-done"
+                  label={t("admin.stats.developers")}
+                  value={stats.roleCounts.dev}
+                  icon={<Terminal size={18} />}
+                  iconClassName="text-ink-muted"
                 />
                 <KpiMetric
                   className="p-5"
-                  label={t("admin.stats.admins")}
-                  value={stats.adminUsers}
+                  label={t("admin.stats.management")}
+                  value={stats.roleCounts.management}
                   icon={<Shield size={18} />}
                   iconClassName="text-brand"
+                />
+                <KpiMetric
+                  className="p-5"
+                  label={t("admin.stats.technicians")}
+                  value={stats.roleCounts.technician}
+                  icon={<Wrench size={18} />}
+                  iconClassName="text-info"
+                />
+                <KpiMetric
+                  className="p-5"
+                  label={t("admin.stats.clients")}
+                  value={stats.roleCounts.client}
+                  icon={<User size={18} />}
+                  iconClassName="text-status-done"
                 />
               </KpiGrid>
             </BentoCard>
@@ -226,7 +203,6 @@ const AdminPage = () => {
               isMaster={isMaster}
               callerIsDev={callerIsDev}
               onRoleChange={updateUserRole}
-              onToggleStatus={toggleUserStatus}
             />
           </Reveal>
 
@@ -237,7 +213,7 @@ const AdminPage = () => {
         <ChangeEmailDialog
           user={emailTarget}
           onClose={() => setEmailTarget(null)}
-          onDone={loadAdminData} // recarga la tabla con el correo nuevo
+          onDone={() => loadAdminData({ silent: true })} // recarga la tabla con el correo nuevo
         />
       )}
     </MotionConfig>

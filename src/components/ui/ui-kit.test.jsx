@@ -188,7 +188,7 @@ describe('UserProfile / getRoleLabel', () => {
   it('getRoleLabel: fallback ADMINISTRADOR, mayúsculas y roles conocidos', () => {
     expect(getRoleLabel(null)).toBe('ADMINISTRADOR');
     expect(getRoleLabel(undefined)).toBe('ADMINISTRADOR');
-    expect(getRoleLabel('admin')).toBe('ADMINISTRADOR');
+    expect(getRoleLabel('management')).toBe('GERENCIA');
     expect(getRoleLabel('technician')).toBe('TÉCNICO');
     expect(getRoleLabel('client')).toBe('CLIENTE');
     expect(getRoleLabel('auditor')).toBe('AUDITOR');

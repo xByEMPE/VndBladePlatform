@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Toaster } from '@/components/ui/toaster';
 import { supabase, fetchCurrentUserRole } from '@/lib/supabase';
 import { clearImageUrlCache } from '@/lib/storageUrls';
 import RoleGuard from '@/components/RoleGuard';
+import RegistryGuard from '@/components/RegistryGuard';
 import { useTranslation } from 'react-i18next';
 import LoginPage from '@/pages/LoginPage';
 import InvitePage from '@/pages/InvitePage';
@@ -29,6 +30,16 @@ import AppShell from '@/components/layout/AppShell';
 
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
+
+// Registro del Centro Administrativo: el guard consulta a la base qué registros puede ver el usuario.
+const AdminRegistryRoute = () => {
+  const { registryId } = useParams();
+  return (
+    <RegistryGuard registryId={registryId}>
+      <AdminRegistryPage />
+    </RegistryGuard>
+  );
+};
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -224,7 +235,7 @@ const App = () => {
             path="/centro-admin/:registryId"
             element={isAuthenticated ? (
               <RoleGuard role={role}>
-                <AdminRegistryPage />
+                <AdminRegistryRoute />
               </RoleGuard>
             ) : <Navigate to="/login" />}
           />
@@ -236,8 +247,8 @@ const App = () => {
               </RoleGuard>
             ) : <Navigate to="/login" />} 
           />
-          <Route 
-            path="/progress" 
+          <Route
+            path="/progress"
             element={isAuthenticated ? (
               <RoleGuard role={role}>
                 <GeneralProgressPage />
@@ -287,7 +298,7 @@ const App = () => {
           <Route
             path="/wtg-generator"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="admin">
+              <RoleGuard role={role} requiredRole="management">
                 <WtgGeneratorPage />
               </RoleGuard>
             ) : <Navigate to="/login" />}
@@ -305,7 +316,7 @@ const App = () => {
           <Route
             path="/settings"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="admin">
+              <RoleGuard role={role} requiredRole="management">
                 <AdminPage />
               </RoleGuard>
             ) : <Navigate to="/login" />}

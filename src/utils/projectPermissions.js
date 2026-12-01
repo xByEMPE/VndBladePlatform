@@ -6,13 +6,13 @@
 import { supabase } from '@/lib/supabase';
 import { USER_ROLES } from '@/lib/utils';
 
-// 'dev' hereda todos los permisos de 'admin'
-const isAdminLike = (role) => role === USER_ROLES.ADMIN || role === 'dev';
+// 'dev' hereda todos los permisos de 'management' (antes 'admin')
+const isAdminLike = (role) => role === USER_ROLES.MANAGEMENT || role === 'dev';
 
 /**
  * Verifica si un usuario tiene acceso a un proyecto específico
  * @param {Object} user - Usuario actual de Supabase
- * @param {string} role - Rol del usuario (admin|technician|client)
+ * @param {string} role - Rol del usuario (management|technician|client)
  * @param {Object} project - Objeto del proyecto con staff y review_personnel_email
  * @returns {boolean} - True si el usuario tiene acceso
  */
