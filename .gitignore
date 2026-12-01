@@ -100,3 +100,9 @@ logs/
 Desktop.ini
 ehthumbs.db
 $RECYCLE.BIN/
+
+# Dumps de datos de Supabase para la base local (nunca se versionan)
+docker/local-db/dumps/
+*.dump.sql
+*-data-dump.sql
+*.dump
