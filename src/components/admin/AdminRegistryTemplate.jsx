@@ -62,6 +62,16 @@ const AdminRegistryTemplate = ({
   // Filtros (listas largas: estado, técnico, empresa…): se combinan entre sí y con la búsqueda
   const [filterValues, setFilterValues] = useState({});
   const filterDefs = useMemo(() => buildFilters(rows, columns, filters), [rows, columns, filters]);
+  // Sugerencias de los campos de texto con `suggest`: los valores distintos que ya existen (evita variantes por error de captura)
+  const suggestions = useMemo(
+    () =>
+      Object.fromEntries(
+        (form?.fields ?? [])
+          .filter((f) => f.suggest)
+          .map((f) => [f.key, [...new Set(rows.map((r) => r[f.key]).filter((v) => v !== null && v !== undefined && v !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' }))]),
+      ),
+    [form, rows],
+  );
   const filtersActive = Object.values(filterValues).some((v) => v !== '');
 
   const filtered = useMemo(() => {
@@ -205,7 +215,7 @@ const AdminRegistryTemplate = ({
 
               {createOpen && (
                 <form id="registry-create-panel" onSubmit={submitCreate} className="space-y-4 border-t border-line-subtle p-4 sm:p-5">
-                  <RegistryForm idPrefix="create" form={form} columns={columns} values={createValues} relations={relations} onChange={(k, v) => setCreateValues((p) => ({ ...p, [k]: v }))} />
+                  <RegistryForm idPrefix="create" form={form} columns={columns} values={createValues} relations={relations} suggestions={suggestions} onChange={(k, v) => setCreateValues((p) => ({ ...p, [k]: v }))} />
                   <div className="flex flex-col-reverse gap-3 border-t border-line-subtle pt-4 sm:flex-row sm:justify-end">
                     <button type="button" onClick={() => setCreateValues(formValues(form))} className={BTN_SECONDARY}>
                       <RotateCcw size={15} aria-hidden="true" />
@@ -355,7 +365,7 @@ const AdminRegistryTemplate = ({
               </div>
 
               <form id="registry-edit-form" onSubmit={submitEdit} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} relations={relations} excludeId={editing.id} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
+                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} relations={relations} suggestions={suggestions} excludeId={editing.id} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
               </form>
 
               <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-line-subtle bg-surface-panel px-4 py-3 sm:flex-row sm:justify-end sm:px-6">

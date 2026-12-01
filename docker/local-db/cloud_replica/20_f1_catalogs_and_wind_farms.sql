@@ -56,6 +56,28 @@ ALTER TABLE public.services ADD COLUMN IF NOT EXISTS is_active boolean NOT NULL 
 ALTER TABLE public.collaborators ADD COLUMN IF NOT EXISTS contract_end_on date;
 ALTER TABLE public.projects ADD COLUMN IF NOT EXISTS storage_prefix text;
 
+-- ----- migraciones f2 / f2b / f3 / f3b de la nube (2026-12-01): parques y aerogeneradores, catálogos de soporte, personas -----
+ALTER TABLE public.wind_farms ADD COLUMN IF NOT EXISTS developer text;
+ALTER TABLE public.wind_farms ADD COLUMN IF NOT EXISTS market_scheme text;
+ALTER TABLE public.services ADD COLUMN IF NOT EXISTS category text;
+
+-- components: catálogo plano de componentes del aerogenerador (origen Salvacon CATALOGO_COMPONENTES). Sin vínculo con parques.
+-- Igual que en la nube, solo tiene el trigger de auditoría (updated_at no se mantiene solo al actualizar).
+CREATE TABLE IF NOT EXISTS public.components (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  sort_order integer,
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.components IS 'Componentes del aerogenerador (palas, torre, nacelle…). Origen: Salvacon CATALOGO_COMPONENTES';
+ALTER TABLE public.components ENABLE ROW LEVEL SECURITY;
+DROP TRIGGER IF EXISTS audit_capture_row_changes ON public.components;
+CREATE TRIGGER audit_capture_row_changes AFTER INSERT OR DELETE OR UPDATE ON public.components
+  FOR EACH ROW EXECUTE FUNCTION private.audit_row_change();
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.components TO authenticated, service_role;
+
 -- ----- wind_farm_clients: clientes de un parque (N:M) -----
 CREATE TABLE IF NOT EXISTS public.wind_farm_clients (
   wind_farm_id uuid NOT NULL REFERENCES public.wind_farms(id) ON DELETE CASCADE,

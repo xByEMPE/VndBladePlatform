@@ -915,5 +915,14 @@
   "Sin definir": "Not defined",
   "Seleccione un modelo": "Select a model",
   "(sin enlazar al catálogo)": "(not linked to the catalog)",
-  "Este fabricante aún no tiene modelos registrados.": "This manufacturer has no registered models yet."
+  "Este fabricante aún no tiene modelos registrados.": "This manufacturer has no registered models yet.",
+  "Consulta el catálogo de componentes del aerogenerador y su orden.": "Browse the catalog of wind turbine components and their order.",
+  "Orden": "Order",
+  "Nuevo componente": "New component",
+  "Da de alta un componente del aerogenerador.": "Add a wind turbine component.",
+  "Guardar componente": "Save component",
+  "Editar componente": "Edit component",
+  "Componente creado": "Component created",
+  "Componente actualizado": "Component updated",
+  "Esquema de mercado": "Market scheme"
 }

@@ -17,13 +17,15 @@ export const formValues = (form, row) =>
  *   idPrefix: string, form: import('@/config/adminRegistries').RegistryForm,
  *   columns: Array<import('@/config/adminRegistries').RegistryColumn>,
  *   values: Record<string, string>, onChange: (key: string, value: string) => void,
- *   relations?: Record<string, Array<{ id: string, label: string }>>, excludeId?: string
+ *   relations?: Record<string, Array<{ id: string, label: string }>>, excludeId?: string,
+ *   suggestions?: Record<string, string[]>
  * }} props
+ * `suggestions` (clave de campo -> valores) alimenta una lista de sugerencias en los campos de texto con `suggest`.
  * `excludeId` quita esa fila de las opciones de 'relation' (una fila no puede ser su propio jefe directo).
  */
-const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {}, excludeId }) => (
+const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {}, excludeId, suggestions = {} }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {form.fields.map(({ key, input = 'text', required, wide, relation }) => {
+    {form.fields.map(({ key, input = 'text', required, wide, relation, suggest }) => {
       const col = columns.find((c) => c.key === key);
       const id = `${idPrefix}-${key}`;
       const label = tx(col.label);
@@ -82,7 +84,19 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {
         );
       }
       const type = input === 'email' || input === 'tel' || input === 'date' ? input : 'text';
-      return <TextField key={key} id={id} label={label} type={type} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} />;
+      const options = suggest ? (suggestions[key] ?? []) : [];
+      return (
+        <React.Fragment key={key}>
+          <TextField id={id} label={label} type={type} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} list={options.length ? `${id}-list` : undefined} />
+          {options.length > 0 && (
+            <datalist id={`${id}-list`}>
+              {options.map((o) => (
+                <option key={o} value={o} />
+              ))}
+            </datalist>
+          )}
+        </React.Fragment>
+      );
     })}
   </div>
 );

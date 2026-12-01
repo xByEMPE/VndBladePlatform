@@ -161,6 +161,12 @@ const WindFarmCard = ({ farm, onEdit }) => {
           <InfoItem label={tx("Construcción")}>
             <span className="tabular-nums">{farm.construction_year ?? tx("Sin dato")}</span>
           </InfoItem>
+          <InfoItem label={tx("Desarrollador")}>
+            <span title={farm.developer || undefined}>{farm.developer || "—"}</span>
+          </InfoItem>
+          <InfoItem label={tx("Esquema de mercado")}>
+            <span title={farm.market_scheme || undefined}>{farm.market_scheme || "—"}</span>
+          </InfoItem>
 
           <div className="col-span-2 flex min-w-0 items-end justify-between gap-3 border-t border-line-subtle pt-3">
             <div className="min-w-0">
@@ -199,7 +205,7 @@ const WindFarmCard = ({ farm, onEdit }) => {
 };
 
 // Campos del parque (alta y edición comparten el mismo formulario)
-const WindFarmFields = ({ idPrefix, values, onChange, manufacturers }) => {
+const WindFarmFields = ({ idPrefix, values, onChange, manufacturers, suggestions = {} }) => {
   const id = (name) => `${idPrefix}-${name}`;
   const set = (key) => (v) => onChange(key, v);
   const isNewManufacturer = values.manufacturer_id === NEW_MANUFACTURER;
@@ -232,9 +238,18 @@ const WindFarmFields = ({ idPrefix, values, onChange, manufacturers }) => {
           <TextField id={id("name")} label={tx("Nombre del parque")} required value={values.name} onChange={set("name")} placeholder={tx("Ej. La Mesa")} />
           <TextField id={id("city")} label={tx("Ciudad")} value={values.city} onChange={set("city")} />
           <TextField id={id("state")} label={tx("Estado")} value={values.state} onChange={set("state")} />
+          <TextField id={id("developer")} label={tx("Desarrollador")} value={values.developer} onChange={set("developer")} list={suggestions.developer?.length ? id("developer-list") : undefined} />
+          <TextField id={id("scheme")} label={tx("Esquema de mercado")} value={values.market_scheme} onChange={set("market_scheme")} list={suggestions.market_scheme?.length ? id("scheme-list") : undefined} />
           <TextField id={id("lat")} label={tx("Latitud")} type="number" step="any" value={values.latitude} onChange={set("latitude")} placeholder="25.79685" />
           <TextField id={id("lon")} label={tx("Longitud")} type="number" step="any" value={values.longitude} onChange={set("longitude")} placeholder="-98.23314" />
         </div>
+        {/* Sugerencias: los valores que ya usan otros parques (evita variantes por error de captura) */}
+        {suggestions.developer?.length > 0 && (
+          <datalist id={id("developer-list")}>{suggestions.developer.map((v) => <option key={v} value={v} />)}</datalist>
+        )}
+        {suggestions.market_scheme?.length > 0 && (
+          <datalist id={id("scheme-list")}>{suggestions.market_scheme.map((v) => <option key={v} value={v} />)}</datalist>
+        )}
       </FormSection>
 
       <FormSection step={2} title={tx("Dirección fiscal")} description={tx("Domicilio fiscal del parque.")}>
@@ -429,6 +444,11 @@ const WindFarmsPage = () => {
   };
 
   // Con coordenadas van al mapa (filtro solo por nombre); sin coordenadas se quedan en la lista.
+  // Valores ya usados por otros parques (desarrollador, esquema de mercado): sugerencias del formulario
+  const suggestions = useMemo(() => {
+    const distinct = (key) => [...new Set(farms.map((f) => f[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+    return { developer: distinct("developer"), market_scheme: distinct("market_scheme") };
+  }, [farms]);
   const located = useMemo(() => farms.filter((f) => f.lat != null && f.lon != null), [farms]);
   const pending = useMemo(() => farms.filter((f) => f.lat == null || f.lon == null), [farms]);
   // Lista y mapa buscan solo por nombre.
@@ -488,6 +508,7 @@ const WindFarmsPage = () => {
                     idPrefix="create"
                     values={createForm}
                     manufacturers={manufacturers}
+                    suggestions={suggestions}
                     onChange={(key, value) => setCreateForm((prev) => ({ ...prev, [key]: value }))}
                   />
                   <div className="flex flex-col-reverse gap-3 border-t border-line-subtle pt-4 sm:flex-row sm:justify-end">
@@ -626,6 +647,7 @@ const WindFarmsPage = () => {
                     idPrefix="edit"
                     values={editForm}
                     manufacturers={manufacturers}
+                    suggestions={suggestions}
                     onChange={(key, value) => setEditForm((prev) => ({ ...prev, [key]: value }))}
                   />
                 </form>

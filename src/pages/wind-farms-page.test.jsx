@@ -60,8 +60,8 @@ const farm = (id, name, extra) => ({
   id, name, city: 'Llera', state: 'Tamaulipas', lat: null, lon: null, turbine_count: 10, wtg_capacity_mw: 2,
   construction_year: 2015, manufacturer: null, manufacturer_id: null, wtg_model: null, wtg_model_id: null, operational_status: null, ...extra,
 });
-const LA_MESA = farm('f1', 'LA MESA', { manufacturer: 'VESTAS', manufacturer_id: 'm1', wtg_model: 'V117/3300', wtg_model_id: 'v1', operational_status: 'operacion' });
-const VIEJO = farm('f2', 'PARQUE VIEJO', { manufacturer: 'GE', manufacturer_id: 'm3', operational_status: 'no_operativo' });
+const LA_MESA = farm('f1', 'LA MESA', { developer: 'Vestas Wind', market_scheme: 'Autoabastecimiento', manufacturer: 'VESTAS', manufacturer_id: 'm1', wtg_model: 'V117/3300', wtg_model_id: 'v1', operational_status: 'operacion' });
+const VIEJO = farm('f2', 'PARQUE VIEJO', { developer: 'Enel Green Power', market_scheme: 'LIE (1ra SLP)', manufacturer: 'GE', manufacturer_id: 'm3', operational_status: 'no_operativo' });
 const SOLO_TEXTO = farm('f3', 'SOLO TEXTO', { manufacturer: 'XYZ', wtg_model: 'ABC' });
 
 const cardOf = async (name) => (await screen.findByRole('heading', { level: 3, name })).closest('li');
@@ -205,5 +205,44 @@ describe('WindFarmsPage: modelo WTG como selector del catálogo', () => {
     expect(within(dialog).queryByText(/Se guarda cuando la base tenga este campo/)).toBeNull();
     // lo que sigue pendiente de backend conserva su aviso
     expect(within(dialog).getByText(/Pendiente en base de datos: estos campos aún no se guardan/)).toBeInTheDocument();
+  });
+});
+
+describe('WindFarmsPage: desarrollador y esquema de mercado', () => {
+  it('la tarjeta los muestra (con guion si faltan)', async () => {
+    render(<WindFarmsPage />);
+    const mesa = await cardOf('LA MESA');
+    expect(mesa).toHaveTextContent('Desarrollador');
+    expect(mesa).toHaveTextContent('Vestas Wind');
+    expect(mesa).toHaveTextContent('Esquema de mercado');
+    expect(mesa).toHaveTextContent('Autoabastecimiento');
+    const sin = await cardOf('SOLO TEXTO');
+    expect(within(sin).getByText('Desarrollador').closest('div')).toHaveTextContent('—');
+  });
+
+  it('el formulario los precarga, sugiere los valores que ya usan otros parques y los guarda', async () => {
+    render(<WindFarmsPage />);
+    const dialog = await openEdit('LA MESA');
+    const dev = within(dialog).getByLabelText('Desarrollador');
+    const esquema = within(dialog).getByLabelText('Esquema de mercado');
+    expect(dev).toHaveValue('Vestas Wind');
+    expect(esquema).toHaveValue('Autoabastecimiento');
+    const opciones = (input) => [...document.getElementById(input.getAttribute('list')).querySelectorAll('option')].map((o) => o.value);
+    expect(opciones(dev)).toEqual(['Enel Green Power', 'Vestas Wind']);
+    expect(opciones(esquema)).toEqual(['Autoabastecimiento', 'LIE (1ra SLP)']);
+    fireEvent.change(dev, { target: { value: ' Acciona ' } });
+    fireEvent.change(esquema, { target: { value: 'PEE' } });
+    save(dialog);
+    await waitFor(() => expect(mocks.updates).toHaveLength(1));
+    expect(mocks.updates[0].payload).toMatchObject({ developer: 'Acciona', market_scheme: 'PEE' });
+  });
+
+  it('un parque sin desarrollador ni esquema los guarda como NULL (no borra otros datos)', async () => {
+    render(<WindFarmsPage />);
+    const dialog = await openEdit('SOLO TEXTO');
+    expect(within(dialog).getByLabelText('Desarrollador')).toHaveValue('');
+    save(dialog);
+    await waitFor(() => expect(mocks.updates).toHaveLength(1));
+    expect(mocks.updates[0].payload).toMatchObject({ developer: null, market_scheme: null, city: 'Llera', state: 'Tamaulipas', turbine_count: 10 });
   });
 });

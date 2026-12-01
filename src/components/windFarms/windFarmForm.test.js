@@ -8,7 +8,7 @@ const MFRS = [
 const FARM = {
   name: 'LA MESA', city: 'Ciudad Victoria', state: 'Tamaulipas', manufacturer: 'VESTAS', manufacturer_id: 'm1',
   wtg_model: 'V117/3300', wtg_model_id: 'v1', turbine_count: 100, wtg_capacity_mw: 2, operational_status: 'operacion',
-  construction_year: 2015, lat: 25.5, lon: -98.2,
+  construction_year: 2015, lat: 25.5, lon: -98.2, developer: 'Vestas Wind', market_scheme: 'Autoabastecimiento',
 };
 
 describe('totalCapacityMw', () => {
@@ -115,5 +115,19 @@ describe('formToDb: guardar sin perder datos', () => {
   it('vacíos como NULL y el año de la fecha de construcción', () => {
     const out = formToDb({ ...EMPTY_FORM, name: ' Nuevo ', construction_date: '2024-03-05' }, MFRS);
     expect(out).toMatchObject({ name: 'Nuevo', city: null, state: null, lat: null, lon: null, operational_status: null, construction_year: 2024 });
+  });
+});
+
+describe('desarrollador y esquema de mercado', () => {
+  it('se leen del parque y se guardan recortados', () => {
+    const f = farmToForm(FARM, MFRS);
+    expect(f).toMatchObject({ developer: 'Vestas Wind', market_scheme: 'Autoabastecimiento' });
+    const out = formToDb({ ...f, developer: '  Enel Green Power ', market_scheme: ' LIE (1ra SLP) ' }, MFRS);
+    expect(out).toMatchObject({ developer: 'Enel Green Power', market_scheme: 'LIE (1ra SLP)' });
+  });
+
+  it('vacíos se guardan como NULL y un parque sin ellos abre con campos vacíos', () => {
+    expect(farmToForm({ name: 'X' }, MFRS)).toMatchObject({ developer: '', market_scheme: '' });
+    expect(formToDb({ ...farmToForm(FARM, MFRS), developer: '', market_scheme: '  ' }, MFRS)).toMatchObject({ developer: null, market_scheme: null });
   });
 });

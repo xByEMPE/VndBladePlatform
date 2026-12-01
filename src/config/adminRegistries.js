@@ -27,7 +27,7 @@ import {
  * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea', 'select',
  * este último con las `options` de la columna, o 'number' —magnitud > 0—; `wide` ocupa las dos columnas); `defaults` son los
  * valores iniciales del alta; `texts` son los textos fijos (español).
- * @typedef {{ texts: { new: string, newHint: string, save: string, edit: string, created: string, updated: string }, defaults?: Record<string, string>, fields: Array<{ key: string, input?: 'text' | 'textarea' | 'select' | 'number', required?: boolean, wide?: boolean }> }} RegistryForm
+ * @typedef {{ texts: { new: string, newHint: string, save: string, edit: string, created: string, updated: string }, defaults?: Record<string, string>, fields: Array<{ key: string, input?: 'text' | 'textarea' | 'select' | 'number', required?: boolean, wide?: boolean, suggest?: boolean }> }} RegistryForm
  * Hijos de un registro (fase 3): se abren desde la tarjeta del padre en una hoja con mini-tarjetas, alta y edición.
  * `linkColumn` es la columna de la tabla hija que apunta al padre; `title` lleva `{{name}}` (nombre del padre).
  * @typedef {{ openLabel: string, title: string, empty: string, linkColumn: string, source: RegistrySource, columns: RegistryColumn[], card: RegistryCard, form: RegistryForm }} RegistryChildren
@@ -53,7 +53,7 @@ const DEFAULT_COLUMNS = [
  * plantilla trabajan sobre valores simples). Sin `source`, el registro sigue en estado vacío.
  * Tipos de columna: 'text' (por defecto), 'number', 'date' y 'enum' (con `options`: valor -> etiqueta en español).
  * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente).
- * @typedef {{ table: string, select: string, order: string, isNull?: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
+ * @typedef {{ table: string, select: string, order: string | string[], isNull?: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
  */
 
 /** Categorías de `materials.category` (CHECK de la base) y su etiqueta en español. */
@@ -211,7 +211,29 @@ export const ADMIN_REGISTRIES = Object.freeze([
       map: ({ manufacturer_models, ...row }) => ({ ...row, models_count: manufacturer_models?.[0]?.count ?? 0 }),
     },
   },
-  { id: 'componentes', label: 'Componentes', icon: Cpu, columns: DEFAULT_COLUMNS },
+  {
+    // Catálogo plano `components` (16 filas, origen Salvacon). Aún no se vincula con parques ni modelos en la base.
+    id: 'componentes',
+    label: 'Componentes',
+    icon: Cpu,
+    description: 'Consulta el catálogo de componentes del aerogenerador y su orden.',
+    columns: [
+      { key: 'name', label: 'Nombre' },
+      { key: 'sort_order', label: 'Orden' },
+      { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+    ],
+    filters: [{ key: 'is_active' }],
+    card: { title: 'name', badge: 'is_active', compact: true, hideEmpty: true, fields: [{ key: 'sort_order' }] },
+    form: {
+      texts: {
+        new: 'Nuevo componente', newHint: 'Da de alta un componente del aerogenerador.', save: 'Guardar componente',
+        edit: 'Editar componente', created: 'Componente creado', updated: 'Componente actualizado',
+      },
+      defaults: { is_active: 'true' },
+      fields: [{ key: 'name', required: true }, { key: 'sort_order', input: 'integer' }, { key: 'is_active', input: 'boolean', required: true }],
+    },
+    source: { table: 'components', select: 'id, name, sort_order, is_active', order: ['sort_order', 'name'] },
+  },
   {
     id: 'cliente',
     label: 'Cliente',
@@ -419,20 +441,21 @@ export const ADMIN_REGISTRIES = Object.freeze([
     description: 'Consulta el catálogo de servicios que ofrece la operación.',
     columns: [
       { key: 'name', label: 'Nombre' },
+      { key: 'category', label: 'Categoría' },
       { key: 'updated_at', label: 'Actualizado', type: 'date' },
       { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
     ],
-    filters: [{ key: 'is_active' }],
-    card: { title: 'name', badge: 'is_active', compact: true, fields: [{ key: 'updated_at' }] },
+    filters: [{ key: 'category' }, { key: 'is_active' }],
+    card: { title: 'name', badge: 'is_active', compact: true, hideEmpty: true, fields: [{ key: 'category', span: 2 }, { key: 'updated_at' }] },
     form: {
       texts: {
         new: 'Nuevo servicio', newHint: 'Da de alta un servicio del catálogo.', save: 'Guardar servicio',
         edit: 'Editar servicio', created: 'Servicio creado', updated: 'Servicio actualizado',
       },
       defaults: { is_active: 'true' },
-      fields: [{ key: 'name', required: true }, { key: 'is_active', input: 'boolean', required: true }],
+      fields: [{ key: 'name', required: true }, { key: 'category', suggest: true }, { key: 'is_active', input: 'boolean', required: true }],
     },
-    source: { table: 'services', select: 'id, name, updated_at, is_active', order: 'name' },
+    source: { table: 'services', select: 'id, name, category, updated_at, is_active', order: 'name' },
   },
   { id: 'vehiculos', label: 'Vehículos', icon: Truck, columns: DEFAULT_COLUMNS },
   { id: 'procedimientos', label: 'Procedimientos', icon: ClipboardList, columns: DEFAULT_COLUMNS },
