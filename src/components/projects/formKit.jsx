@@ -79,7 +79,7 @@ export const Field = ({ id, label, required, hint, children, className = "" }) =
   </div>
 );
 
-export const TextField = ({ id, label, value, onChange, type = "text", required, placeholder, min, hint, className, readOnly }) => (
+export const TextField = ({ id, label, value, onChange, type = "text", required, placeholder, min, step, hint, className, readOnly }) => (
   <Field id={id} label={label} required={required} hint={hint} className={className}>
     <input
       id={id}
@@ -89,6 +89,7 @@ export const TextField = ({ id, label, value, onChange, type = "text", required,
       required={required}
       placeholder={placeholder}
       min={min}
+      step={step}
       readOnly={readOnly}
       className={cn(INPUT, readOnly && "cursor-default text-ink-muted")}
     />

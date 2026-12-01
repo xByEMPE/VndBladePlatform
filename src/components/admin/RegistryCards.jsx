@@ -20,6 +20,8 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
   const subValue = sub?.unit ? Number(row[sub.key] ?? 0) : null;
   const subText = sub && !sub.unit && !isEmpty(row[sub.key]) ? String(row[sub.key]) : null;
   const fields = card.hideEmpty ? card.fields.filter(({ key }) => !isEmpty(row[key])) : card.fields;
+  const tagsCol = card.tags ? col(card.tags) : null;
+  const tagValues = tagsCol && !isEmpty(row[tagsCol.key]) ? [].concat(row[tagsCol.key]) : [];
   const hasActions = Boolean(onEdit || onOpenChildren);
 
   return (
@@ -47,6 +49,16 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
             <StatusPill status={badge.tones?.[badgeValue] ?? 'pending'} label={cellText(badge, badgeValue)} className="shrink-0" />
           )}
         </div>
+
+        {tagValues.length > 0 && (
+          <ul aria-label={tx(tagsCol.label)} className="flex flex-wrap gap-1.5 px-4 pb-3">
+            {tagValues.map((v) => (
+              <li key={v}>
+                <StatusPill status={tagsCol.tones?.[v] ?? 'pending'} label={tagsCol.options?.[v] ? tx(tagsCol.options[v]) : String(v)} />
+              </li>
+            ))}
+          </ul>
+        )}
 
         {fields.length > 0 && (
           <dl className={cn('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4', card.compact ? 'pb-3' : 'py-4')}>

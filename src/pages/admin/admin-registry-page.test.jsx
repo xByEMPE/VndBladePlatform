@@ -408,7 +408,7 @@ describe('AdminRegistryPage: Clientes con contactos y pestaña «Contactos sin a
     expect(screen.getByRole('heading', { level: 1, name: 'Cliente' })).toBeInTheDocument();
     expect(mocks.calls[0]).toEqual({
       table: 'companies',
-      cols: 'id, name, legal_name, tax_id, address, is_active, company_contacts(count)',
+      cols: 'id, name, legal_name, tax_id, address, is_active, roles, company_contacts(count)',
       col: 'name',
     });
     expect(acme).toHaveTextContent('2 contactos');
@@ -728,5 +728,136 @@ describe('AdminRegistryPage: filtros de Recursos Humanos', () => {
     renderAt('fabricantes');
     await cardOf('VESTAS');
     expect(screen.queryByRole('group', { name: 'Filtros' })).toBeNull();
+  });
+});
+
+describe('AdminRegistryPage: Servicios con estado y altas que dependen de DEFAULT de la base', () => {
+  const SERVICIOS = [
+    { id: 's1', name: 'Montaje', updated_at: '2026-11-27T10:00:00Z', is_active: true },
+    { id: 's2', name: 'Servicio Dummy', updated_at: '2026-11-27T10:00:00Z', is_active: false },
+  ];
+  const filtro = (nombre) => within(screen.getByRole('group', { name: 'Filtros' })).getByLabelText(nombre);
+
+  it('lee is_active: píldora Activo/Inactivo en la tarjeta y filtro por estado', async () => {
+    mocks.result = { data: SERVICIOS, error: null };
+    renderAt('servicios');
+    const montaje = await cardOf('Montaje');
+    expect(mocks.calls[0].cols).toBe('id, name, updated_at, is_active');
+    expect(within(montaje).getByText('Activo')).toHaveAttribute('data-status', 'done');
+    expect(within(await cardOf('Servicio Dummy')).getByText('Inactivo')).toHaveAttribute('data-status', 'cancelled');
+    expect(within(filtro('Estado')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Activo', 'Inactivo']);
+    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
+    expect(screen.queryByRole('heading', { level: 3, name: 'Montaje' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 3, name: 'Servicio Dummy' })).toBeInTheDocument();
+  });
+
+  it('alta de servicio: envía is_active explícito (por omisión true) y permite crearlo inactivo', async () => {
+    renderAt('servicios');
+    await screen.findByText('No hay registros para mostrar');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo servicio/ }));
+    expect(field('Estado')).toHaveValue('true');
+    fireEvent.change(field('Nombre'), { target: { value: 'Servicio A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toEqual({ op: 'insert', table: 'services', payload: { name: 'Servicio A', is_active: true } });
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo servicio/ }));
+    fireEvent.change(field('Nombre'), { target: { value: 'Servicio B' } });
+    fireEvent.change(field('Estado'), { target: { value: 'false' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(2));
+    expect(mocks.writes[1].payload).toEqual({ name: 'Servicio B', is_active: false });
+  });
+
+  it('edición de servicio: cambia el estado a inactivo', async () => {
+    mocks.result = { data: SERVICIOS, error: null };
+    renderAt('servicios');
+    fireEvent.click(within(await cardOf('Montaje')).getByRole('button', { name: /Editar/ }));
+    expect(field('Estado')).toHaveValue('true');
+    fireEvent.change(field('Estado'), { target: { value: 'false' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'services', val: 's1', payload: { name: 'Montaje', is_active: false } });
+  });
+
+  it('companies.roles (NOT NULL con DEFAULT en la base) nunca se envía: ni en el alta ni en la edición de un cliente', async () => {
+    mocks.result = { data: [{ id: 'c1', name: 'ACME', legal_name: null, tax_id: null, address: null, is_active: true, company_contacts: [] }], error: null };
+    renderAt('cliente');
+    fireEvent.click(await screen.findByRole('button', { name: /Nuevo cliente/ }));
+    fireEvent.change(field('Nombre'), { target: { value: 'NUEVA SA' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cliente' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0].payload).toEqual({ name: 'NUEVA SA', legal_name: null, tax_id: null, is_active: true, address: null });
+    expect(mocks.writes[0].payload).not.toHaveProperty('roles');
+    fireEvent.click(within(await cardOf('ACME')).getByRole('button', { name: /Editar/ }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(2));
+    expect(mocks.writes[1].payload).not.toHaveProperty('roles');
+  });
+});
+
+describe('AdminRegistryPage: roles de las empresas (chips y filtro, solo lectura)', () => {
+  const emp = (id, name, roles) => ({ id, name, legal_name: null, tax_id: null, address: null, is_active: true, roles, company_contacts: [] });
+  const DATOS = [
+    emp('c1', 'ENEL', ['client']),
+    emp('c2', 'VESTAS', ['oem', 'client']),
+    emp('c3', 'GE ENERGY', ['oem']),
+    emp('c4', 'INPROCA SALVACON', ['group']),
+  ];
+  const filtro = (nombre) => within(screen.getByRole('group', { name: 'Filtros' })).getByLabelText(nombre);
+  const nombres = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  const open = async () => {
+    mocks.result = { data: DATOS, error: null };
+    renderAt('cliente');
+    await cardOf('ENEL');
+  };
+
+  it('cada tarjeta muestra sus roles como chips de color; una empresa puede tener varios', async () => {
+    await open();
+    const vestas = await cardOf('VESTAS');
+    const chips = within(within(vestas).getByRole('list', { name: 'Roles' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(chips).toEqual(['Fabricante', 'Cliente']);
+    expect(within(vestas).getByText('Fabricante')).toHaveAttribute('data-status', 'review');
+    expect(within(vestas).getByText('Cliente')).toHaveAttribute('data-status', 'progress');
+    expect(within(await cardOf('INPROCA SALVACON')).getByText('Grupo')).toHaveAttribute('data-status', 'done');
+  });
+
+  it('el filtro por rol ofrece solo los roles que hay y filtra por pertenencia (VESTAS cuenta como cliente y como fabricante)', async () => {
+    await open();
+    expect(within(filtro('Roles')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Cliente', 'Fabricante', 'Grupo']);
+    fireEvent.change(filtro('Roles'), { target: { value: 'oem' } });
+    expect(nombres()).toEqual(['VESTAS', 'GE ENERGY']);
+    fireEvent.change(filtro('Roles'), { target: { value: 'client' } });
+    expect(nombres()).toEqual(['ENEL', 'VESTAS']);
+    fireEvent.change(filtro('Roles'), { target: { value: 'group' } });
+    expect(nombres()).toEqual(['INPROCA SALVACON']);
+    expect(screen.getByText('1 / 4')).toBeInTheDocument();
+  });
+
+  it('el rol se combina con el estado y con la búsqueda, y la búsqueda encuentra por el nombre del rol', async () => {
+    mocks.result = { data: [...DATOS, { ...emp('c5', 'VENTIKA', ['client']), is_active: false }], error: null };
+    renderAt('cliente');
+    await cardOf('ENEL');
+    fireEvent.change(filtro('Roles'), { target: { value: 'client' } });
+    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
+    expect(nombres()).toEqual(['VENTIKA']);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    fireEvent.change(screen.getByPlaceholderText('Buscar...'), { target: { value: 'fabricante' } });
+    expect(nombres()).toEqual(['VESTAS', 'GE ENERGY']);
+  });
+
+  it('los roles son solo lectura: ni el alta ni la edición los envían (la base usa su DEFAULT)', async () => {
+    await open();
+    fireEvent.click(within(await cardOf('VESTAS')).getByRole('button', { name: /Editar/ }));
+    expect(within(screen.getByRole('dialog')).queryByLabelText(/^Roles/)).toBeNull(); // no hay campo de roles en el formulario
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0].payload).not.toHaveProperty('roles');
+  });
+
+  it('empresas sin roles en la respuesta (p. ej. fixtures viejos) no rompen la tarjeta', async () => {
+    mocks.result = { data: [{ id: 'x', name: 'SIN ROLES', legal_name: null, tax_id: null, address: null, is_active: true, company_contacts: [] }], error: null };
+    renderAt('cliente');
+    const card = await cardOf('SIN ROLES');
+    expect(within(card).queryByRole('list', { name: 'Roles' })).toBeNull();
   });
 });

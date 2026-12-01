@@ -18,12 +18,12 @@ import {
  * Registros del Centro Administrativo. Cada entrada define una vista de tabla.
  * Los registros sin `source` aún no tienen fuente de datos: sus vistas muestran el estado vacío.
  * `searchable: false` excluye la columna de la búsqueda (ids de relación).
- * @typedef {{ key: string, label: string, type?: 'text' | 'number' | 'date' | 'enum', options?: Record<string, string>, tones?: Record<string, string>, searchable?: boolean }} RegistryColumn
+ * @typedef {{ key: string, label: string, type?: 'text' | 'number' | 'date' | 'enum' | 'tags', options?: Record<string, string>, tones?: Record<string, string>, searchable?: boolean }} RegistryColumn
  * Tarjeta (vista por defecto, como Parques Eólicos): `title` y `badge` son claves de columna; `subtitle` muestra un
  * número con icono y su unidad (singular, plural); `fields` son columnas en una rejilla de 2 (span 1 o 2); `compact`
  * reduce la tarjeta a título + campos en línea (catálogos de una sola columna útil, como Servicios).
- * `hideEmpty` omite los campos sin valor (fichas técnicas con muchos datos opcionales).
- * @typedef {{ title: string, badge?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit?: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
+ * `tags` es una columna de tipo 'tags' (lista de valores) que se pinta como chips bajo el título; `hideEmpty` omite los campos sin valor (fichas técnicas con muchos datos opcionales).
+ * @typedef {{ title: string, badge?: string, tags?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit?: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
  * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea', 'select',
  * este último con las `options` de la columna, o 'number' —magnitud > 0—; `wide` ocupa las dos columnas); `defaults` son los
  * valores iniciales del alta; `texts` son los textos fijos (español).
@@ -38,7 +38,7 @@ import {
  * `filters` (claves de columna) añade selectores de filtro a la lista: en una columna 'enum' usan sus opciones y en las demás
  * los valores que haya en las filas.
  * @typedef {{ id: string, label: string, badgeCount?: boolean, filters?: Array<{ key: string }>, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
- * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, sections?: RegistrySection[], source?: RegistrySource }} AdminRegistry
+ * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, sections?: RegistrySection[], filters?: Array<{ key: string }>, source?: RegistrySource }} AdminRegistry
  */
 
 const DEFAULT_COLUMNS = [
@@ -67,12 +67,21 @@ const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
 const ACTIVE_TONES = Object.freeze({ true: 'done', false: 'cancelled' });
 const YES_NO_OPTIONS = Object.freeze({ true: 'Sí', false: 'No' });
 
+/**
+ * Roles de una empresa (`companies.roles`, CHECK de la base): el catálogo Cliente reúne operadores, fabricantes y demás
+ * (no solo a quien se entregó un servicio). Solo lectura por ahora: editarlos (selector múltiple, al menos uno) queda
+ * pendiente. «proveedor», de la pizarra, aún no existe como valor en la base.
+ */
+const COMPANY_ROLES = Object.freeze({ client: 'Cliente', oem: 'Fabricante', developer: 'Desarrollador', group: 'Grupo', test: 'Prueba' });
+const COMPANY_ROLE_TONES = Object.freeze({ client: 'progress', oem: 'review', developer: 'planning', group: 'done', test: 'pending' });
+
 const CLIENT_COLUMNS = [
   { key: 'name', label: 'Nombre' },
   { key: 'legal_name', label: 'Razón social' },
   { key: 'tax_id', label: 'RFC' },
   { key: 'address', label: 'Dirección' },
   { key: 'contacts_count', label: 'Contactos', type: 'number' },
+  { key: 'roles', label: 'Roles', type: 'tags', options: COMPANY_ROLES, tones: COMPANY_ROLE_TONES },
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
 ];
 
@@ -214,9 +223,11 @@ export const ADMIN_REGISTRIES = Object.freeze([
         id: 'clientes',
         label: 'Clientes',
         columns: CLIENT_COLUMNS,
+        filters: [{ key: 'is_active' }, { key: 'roles' }],
         card: {
           title: 'name',
           badge: 'is_active',
+          tags: 'roles',
           hideEmpty: true,
           subtitle: { key: 'contacts_count', icon: Users, unit: ['contacto', 'contactos'] },
           fields: [{ key: 'legal_name', span: 2 }, { key: 'tax_id' }, { key: 'address', span: 2 }],
@@ -254,7 +265,7 @@ export const ADMIN_REGISTRIES = Object.freeze([
         },
         source: {
           table: 'companies',
-          select: 'id, name, legal_name, tax_id, address, is_active, company_contacts(count)',
+          select: 'id, name, legal_name, tax_id, address, is_active, roles, company_contacts(count)',
           order: 'name',
           map: ({ company_contacts, ...row }) => ({ ...row, contacts_count: company_contacts?.[0]?.count ?? 0 }),
         },
@@ -409,16 +420,19 @@ export const ADMIN_REGISTRIES = Object.freeze([
     columns: [
       { key: 'name', label: 'Nombre' },
       { key: 'updated_at', label: 'Actualizado', type: 'date' },
+      { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
     ],
-    card: { title: 'name', compact: true, fields: [{ key: 'updated_at' }] },
+    filters: [{ key: 'is_active' }],
+    card: { title: 'name', badge: 'is_active', compact: true, fields: [{ key: 'updated_at' }] },
     form: {
       texts: {
         new: 'Nuevo servicio', newHint: 'Da de alta un servicio del catálogo.', save: 'Guardar servicio',
         edit: 'Editar servicio', created: 'Servicio creado', updated: 'Servicio actualizado',
       },
-      fields: [{ key: 'name', required: true }],
+      defaults: { is_active: 'true' },
+      fields: [{ key: 'name', required: true }, { key: 'is_active', input: 'boolean', required: true }],
     },
-    source: { table: 'services', select: 'id, name, updated_at', order: 'name' },
+    source: { table: 'services', select: 'id, name, updated_at, is_active', order: 'name' },
   },
   { id: 'vehiculos', label: 'Vehículos', icon: Truck, columns: DEFAULT_COLUMNS },
   { id: 'procedimientos', label: 'Procedimientos', icon: ClipboardList, columns: DEFAULT_COLUMNS },

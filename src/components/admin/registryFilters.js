@@ -15,9 +15,9 @@ export const EMPTY_FILTER_VALUE = '__empty__';
 export const buildFilters = (rows, columns, filters = []) =>
   filters.map(({ key }) => {
     const col = columns.find((c) => c.key === key);
-    const present = new Set(rows.filter((r) => !isEmpty(r[key])).map((r) => String(r[key])));
+    const present = new Set(rows.flatMap((r) => [].concat(r[key] ?? []).filter((v) => !isEmpty(v)).map(String)));
     const base =
-      col?.type === 'enum'
+      col?.type === 'enum' || col?.type === 'tags'
         ? Object.entries(col.options ?? {})
             .filter(([value]) => present.has(value))
             .map(([value, label]) => ({ value, label: tx(label) }))
@@ -31,6 +31,9 @@ export const applyFilters = (rows, values) => {
   const active = Object.entries(values).filter(([, v]) => v !== '');
   if (active.length === 0) return rows;
   return rows.filter((row) =>
-    active.every(([key, v]) => (v === EMPTY_FILTER_VALUE ? isEmpty(row[key]) : !isEmpty(row[key]) && String(row[key]) === v)),
+    active.every(([key, v]) => {
+      if (v === EMPTY_FILTER_VALUE) return isEmpty(row[key]);
+      return [].concat(row[key] ?? []).map(String).includes(v);
+    }),
   );
 };

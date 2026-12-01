@@ -905,5 +905,15 @@
   "Sin jefe directo": "No direct manager",
   "Filtros": "Filters",
   "Todos": "All",
-  "Limpiar filtros": "Clear filters"
+  "Limpiar filtros": "Clear filters",
+  "Roles": "Roles",
+  "Grupo": "Group",
+  "Prueba": "Test",
+  "Estado operativo": "Operating status",
+  "Operativo": "Operating",
+  "No operativo": "Not operating",
+  "Sin definir": "Not defined",
+  "Seleccione un modelo": "Select a model",
+  "(sin enlazar al catálogo)": "(not linked to the catalog)",
+  "Este fabricante aún no tiene modelos registrados.": "This manufacturer has no registered models yet."
 }

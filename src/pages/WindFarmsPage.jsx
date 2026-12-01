@@ -17,6 +17,10 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import WindFarmsMap from "@/components/windFarms/WindFarmsMap";
 import { googleMapsUrl, formatCoords, formatMw, placeLabel, filterFarms } from "@/components/windFarms/windFarmFormat";
 import {
+  EMPTY_FORM, LEGACY, NEW_MANUFACTURER, OPERATIONAL_STATUS, farmToForm, formToDb, modelsOf, totalCapacityMw,
+} from "@/components/windFarms/windFarmForm";
+import StatusPill from "@/components/ui/StatusPill";
+import {
   OVERLINE,
   FOCUS,
   INPUT,
@@ -112,57 +116,6 @@ const COMPONENT_OPTIONS = [
   { key: "inspections", label: "Inspecciones" },
 ]; // etiquetas en español: se traducen al pintar con tx(label)
 
-const EMPTY_FORM = {
-  name: "",
-  rfc: "",
-  city: "",
-  state: "",
-  manufacturer_id: "",
-  new_manufacturer_name: "",
-  new_manufacturer_location: "",
-  new_manufacturer_contact: "",
-  wtg_model: "",
-  wtg_count: "",
-  wtg_capacity_mw: "",
-  construction_date: "",
-  latitude: "",
-  longitude: "",
-  fiscal_street: "",
-  fiscal_postal_code: "",
-  fiscal_country: "México",
-  components: [],
-};
-
-/** Valores del formulario a partir de un parque existente (para editar). */
-const farmToForm = (farm, manufacturers) => ({
-  ...EMPTY_FORM,
-  name: farm.name || "",
-  city: farm.city || "",
-  state: farm.state || "",
-  manufacturer_id: manufacturers.find((m) => m.name === farm.manufacturer)?.id || "",
-  wtg_model: farm.wtg_model || "",
-  wtg_count: farm.turbine_count ?? "",
-  wtg_capacity_mw: farm.wtg_capacity_mw ?? "",
-  construction_date: farm.construction_year ? `${farm.construction_year}-01-01` : "",
-  latitude: farm.lat ?? "",
-  longitude: farm.lon ?? "",
-});
-
-/**
- * Valores del formulario a columnas de wind_farms. Solo incluye columnas que existen hoy:
- * ciudad y estado se guardarán cuando el equipo de base los agregue.
- */
-const formToDb = (v, manufacturers) => ({
-  name: v.name.trim(),
-  manufacturer: manufacturers.find((m) => m.id === v.manufacturer_id)?.name ?? null,
-  wtg_model: v.wtg_model.trim() || null,
-  turbine_count: v.wtg_count === "" ? null : Number(v.wtg_count),
-  wtg_capacity_mw: v.wtg_capacity_mw === "" ? null : Number(v.wtg_capacity_mw),
-  construction_year: v.construction_date ? Number(v.construction_date.slice(0, 4)) : null,
-  lat: v.latitude === "" ? null : Number(v.latitude),
-  lon: v.longitude === "" ? null : Number(v.longitude),
-});
-
 const validateForm = (v) => {
   if (!v.name.trim()) return tx("Escribe el nombre del parque.");
   const hasLat = v.latitude !== "";
@@ -185,6 +138,13 @@ const WindFarmCard = ({ farm, onEdit }) => {
               {farm.manufacturer || tx("Fabricante sin definir")}
             </p>
           </div>
+          {OPERATIONAL_STATUS[farm.operational_status] && (
+            <StatusPill
+              status={farm.operational_status === "operacion" ? "done" : "cancelled"}
+              label={tx(OPERATIONAL_STATUS[farm.operational_status])}
+              className="shrink-0"
+            />
+          )}
         </div>
 
         <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4 py-4">
@@ -242,11 +202,22 @@ const WindFarmCard = ({ farm, onEdit }) => {
 const WindFarmFields = ({ idPrefix, values, onChange, manufacturers }) => {
   const id = (name) => `${idPrefix}-${name}`;
   const set = (key) => (v) => onChange(key, v);
-  const isNewManufacturer = values.manufacturer_id === "__new__";
-  const totalMw =
-    values.wtg_count && values.wtg_capacity_mw
-      ? (Number(values.wtg_count) * Number(values.wtg_capacity_mw)).toFixed(2)
-      : null;
+  const isNewManufacturer = values.manufacturer_id === NEW_MANUFACTURER;
+  const totalMw = totalCapacityMw(values.wtg_count, values.wtg_capacity_mw);
+  const models = modelsOf(manufacturers, values.manufacturer_id);
+  const modelsDisabled = !values.manufacturer_id || isNewManufacturer || values.manufacturer_id === LEGACY;
+
+  // Al cambiar de fabricante el modelo deja de ser válido: se limpia (salvo que se conserve el mismo fabricante)
+  const onManufacturer = (value) => {
+    onChange("manufacturer_id", value);
+    if (value !== values.manufacturer_id) onChange("wtg_model_id", "");
+  };
+  // Al elegir un modelo con capacidad registrada, rellena la capacidad por WTG (se puede corregir a mano)
+  const onModel = (value) => {
+    onChange("wtg_model_id", value);
+    const capacity = models.find((m) => m.id === value)?.capacity_mw;
+    if (capacity != null) onChange("wtg_capacity_mw", String(capacity));
+  };
 
   const toggleComponent = (key) =>
     onChange(
@@ -259,10 +230,10 @@ const WindFarmFields = ({ idPrefix, values, onChange, manufacturers }) => {
       <FormSection step={1} title={tx("Datos generales")} description={tx("Identificación y ubicación del parque.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TextField id={id("name")} label={tx("Nombre del parque")} required value={values.name} onChange={set("name")} placeholder={tx("Ej. La Mesa")} />
-          <TextField id={id("city")} label={tx("Ciudad")} value={values.city} onChange={set("city")} hint={tx("Se guarda cuando la base tenga este campo")} />
-          <TextField id={id("state")} label={tx("Estado")} value={values.state} onChange={set("state")} hint={tx("Se guarda cuando la base tenga este campo")} />
-          <TextField id={id("lat")} label={tx("Latitud")} type="number" value={values.latitude} onChange={set("latitude")} placeholder="25.79685" />
-          <TextField id={id("lon")} label={tx("Longitud")} type="number" value={values.longitude} onChange={set("longitude")} placeholder="-98.23314" />
+          <TextField id={id("city")} label={tx("Ciudad")} value={values.city} onChange={set("city")} />
+          <TextField id={id("state")} label={tx("Estado")} value={values.state} onChange={set("state")} />
+          <TextField id={id("lat")} label={tx("Latitud")} type="number" step="any" value={values.latitude} onChange={set("latitude")} placeholder="25.79685" />
+          <TextField id={id("lon")} label={tx("Longitud")} type="number" step="any" value={values.longitude} onChange={set("longitude")} placeholder="-98.23314" />
         </div>
       </FormSection>
 
@@ -278,24 +249,48 @@ const WindFarmFields = ({ idPrefix, values, onChange, manufacturers }) => {
 
       <FormSection step={3} title={tx("Fabricante y aerogeneradores")} description={tx("Fabricante del catálogo o uno nuevo, y el modelo de WTG.")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SelectField id={id("manufacturer")} label={tx("Fabricante")} value={values.manufacturer_id} onChange={set("manufacturer_id")}>
+          <SelectField id={id("manufacturer")} label={tx("Fabricante")} value={values.manufacturer_id} onChange={onManufacturer}>
             <option value="">{tx("Seleccione un fabricante")}</option>
+            {values.manufacturer_id === LEGACY && (
+              <option value={LEGACY}>{values.legacy_manufacturer} {tx("(sin enlazar al catálogo)")}</option>
+            )}
             {manufacturers.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
-            <option value="__new__">{tx("+ Crear nuevo fabricante")}</option>
+            <option value={NEW_MANUFACTURER}>{tx("+ Crear nuevo fabricante")}</option>
           </SelectField>
-          <TextField id={id("model")} label={tx("Modelo WTG")} value={values.wtg_model} onChange={set("wtg_model")} placeholder={tx("Ej. V90/3000")} />
+          <SelectField
+            id={id("model")}
+            label={tx("Modelo WTG")}
+            value={values.wtg_model_id}
+            onChange={onModel}
+            disabled={modelsDisabled && values.wtg_model_id !== LEGACY}
+          >
+            <option value="">{tx("Seleccione un modelo")}</option>
+            {values.wtg_model_id === LEGACY && <option value={LEGACY}>{values.legacy_model} {tx("(sin enlazar al catálogo)")}</option>}
+            {models.map((m) => (
+              <option key={m.id} value={m.id}>{m.model}</option>
+            ))}
+          </SelectField>
           <TextField id={id("count")} label={tx("Cantidad de WTGs")} type="number" min="0" value={values.wtg_count} onChange={set("wtg_count")} placeholder="100" />
-          <TextField id={id("cap")} label={tx("Capacidad por WTG (MW)")} type="number" min="0" value={values.wtg_capacity_mw} onChange={set("wtg_capacity_mw")} placeholder="2" />
+          <TextField id={id("cap")} label={tx("Capacidad por WTG (MW)")} type="number" min="0" step="any" value={values.wtg_capacity_mw} onChange={set("wtg_capacity_mw")} placeholder="2" />
           <div className="min-w-0">
             <span className="mb-1.5 block text-xs font-medium text-ink">{tx("Capacidad total (MW)")}</span>
             <p className="flex h-11 items-center rounded-md border border-line-subtle px-3 text-sm tabular-nums text-ink sm:h-10">
-              {totalMw ? `${totalMw} MW` : tx("Se calcula automáticamente")}
+              {totalMw !== null ? `${totalMw} MW` : tx("Se calcula automáticamente")}
             </p>
           </div>
           <TextField id={id("cod")} label={tx("Fecha de construcción")} type="date" value={values.construction_date} onChange={set("construction_date")} />
+          <SelectField id={id("status")} label={tx("Estado operativo")} value={values.operational_status} onChange={set("operational_status")}>
+            <option value="">{tx("Sin definir")}</option>
+            {Object.entries(OPERATIONAL_STATUS).map(([value, label]) => (
+              <option key={value} value={value}>{tx(label)}</option>
+            ))}
+          </SelectField>
         </div>
+        {values.manufacturer_id && !modelsDisabled && models.length === 0 && (
+          <p className="mt-2 text-[11px] text-ink-muted">{tx("Este fabricante aún no tiene modelos registrados.")}</p>
+        )}
 
         {isNewManufacturer && (
           <fieldset className="mt-4 grid grid-cols-1 gap-4 rounded-md border border-line-subtle p-3 sm:grid-cols-3">
@@ -354,7 +349,11 @@ const WindFarmsPage = () => {
     let active = true;
     const load = async () => {
       try {
-        const { data: mfrData, error: mfrError } = await supabase.from("manufacturers").select("id, name").order("name");
+        const { data: mfrData, error: mfrError } = await supabase
+          .from("manufacturers")
+          .select("id, name, manufacturer_models(id, model, capacity_mw)")
+          .order("name")
+          .order("model", { referencedTable: "manufacturer_models" });
         if (mfrError) throw mfrError;
         await loadFarms();
         if (active) setManufacturers(mfrData || []);
@@ -415,14 +414,15 @@ const WindFarmsPage = () => {
     }
     setSaving(true);
     try {
-      const { error } = await supabase.from("wind_farms").update(formToDb(editForm, manufacturers)).eq("id", editing.id);
+      const { data: saved, error } = await supabase.from("wind_farms").update(formToDb(editForm, manufacturers)).eq("id", editing.id).select("id");
       if (error) throw error;
+      if (!saved || saved.length === 0) throw new Error(tx("No tienes permiso para modificar este registro."));
       await loadFarms();
       toast({ title: tx("Parque actualizado"), description: editForm.name });
       closeEdit();
     } catch (error) {
       console.error("Error guardando parque:", error);
-      toast({ title: tx("No se pudo guardar"), description: error.message, variant: "destructive" });
+      toast({ title: tx("No se pudo guardar"), description: tx("Intenta de nuevo o avisa al administrador."), variant: "destructive" });
     } finally {
       setSaving(false);
     }
