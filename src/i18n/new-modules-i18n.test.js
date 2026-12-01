@@ -26,6 +26,7 @@ const FILES = [
   'src/components/layout/SideNav.jsx',
   'src/components/admin/AdminRegistryTemplate.jsx',
   'src/components/admin/RegistryCards.jsx',
+  'src/components/admin/RegistryChildrenSheet.jsx',
   'src/hooks/useRegistryMutations.js',
   'src/pages/admin/AdminRegistryPage.jsx',
   'src/components/windFarms/WindFarmsMap.jsx',
@@ -55,7 +56,11 @@ const FROM_CONSTANTS = [
   // Columnas y etiquetas de enum de los registros (la plantilla las pasa por tx)
   ...ADMIN_REGISTRIES.flatMap((r) => r.columns.flatMap((c) => [c.label, ...Object.values(c.options ?? {})])),
   // Descripciones de página y unidades de las tarjetas de los registros
-  ...ADMIN_REGISTRIES.flatMap((r) => [r.description, ...(r.card?.subtitle?.unit ?? []), ...Object.values(r.form?.texts ?? {})]).filter(Boolean),
+  ...ADMIN_REGISTRIES.flatMap((r) => [r.description, ...(r.card?.subtitle?.unit ?? []), ...Object.values(r.form?.texts ?? {}),
+    ...(r.children
+      ? [r.children.openLabel, r.children.title, r.children.empty, ...Object.values(r.children.form.texts), ...r.children.columns.map((c) => c.label)]
+      : []),
+  ]).filter(Boolean),
 ];
 
 const TX_CALL = /\btx\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;

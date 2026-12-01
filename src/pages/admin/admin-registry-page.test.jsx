@@ -6,6 +6,8 @@ import AdminRegistryPage from './AdminRegistryPage';
 
 const mocks = vi.hoisted(() => ({
   result: { data: [], error: null },
+  childResult: { data: [], error: null },
+  childCalls: [],
   write: { data: [{ id: 'new' }], error: null },
   calls: [],
   writes: [],
@@ -20,6 +22,13 @@ vi.mock('@/lib/supabase', () => ({
           mocks.calls.push({ table, cols, col });
           return Promise.resolve(mocks.result);
         },
+        // Consulta de hijos: se filtra por el padre y luego se ordena
+        eq: (column, value) => ({
+          order: (col) => {
+            mocks.childCalls.push({ table, cols, col, eq: [column, value] });
+            return Promise.resolve(mocks.childResult);
+          },
+        }),
       }),
       insert: (payload) => ({
         select: () => {
@@ -40,7 +49,10 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('@/pages/WindFarmsPage', () => ({ default: () => <p>parques</p> }));
-vi.mock('@/i18n/tx', () => ({ tx: (s) => s, dateLocale: () => 'es-MX' }));
+vi.mock('@/i18n/tx', () => ({
+  tx: (s, vars) => (vars ? s.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => vars[k] ?? '') : s),
+  dateLocale: () => 'es-MX',
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k }) }));
 
 const renderAt = (id) =>
@@ -58,6 +70,8 @@ const VESTAS = { id: 'a', name: 'VESTAS', location: 'CDMX', contact: null, manuf
 
 beforeEach(() => {
   mocks.calls.length = 0;
+  mocks.childCalls.length = 0;
+  mocks.childResult = { data: [], error: null };
   mocks.writes.length = 0;
   mocks.toast.mockClear();
   mocks.result = { data: [], error: null };
@@ -221,5 +235,136 @@ describe('AdminRegistryPage: edición', () => {
       expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'No tienes permiso para modificar este registro.' })),
     );
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('AdminRegistryPage: modelos de un fabricante (hoja de hijos)', () => {
+  const MODELO = { id: 'm1', model: 'V100/2000', platform: null, type: null, tower_height_m: 80, capacity_mw: 1.8, rotor_diameter_m: 100, rated_power_kw: 2000, voltage_v: null, frequency_hz: null };
+  const open = async () => {
+    mocks.result = { data: [VESTAS], error: null };
+    renderAt('fabricantes');
+    fireEvent.click(within(await cardOf('VESTAS')).getByRole('button', { name: /Ver modelos/ }));
+    return screen.findByRole('dialog');
+  };
+
+  it('«Ver modelos» abre la hoja con los modelos de ese fabricante (consulta filtrada por manufacturer_id)', async () => {
+    mocks.childResult = { data: [MODELO], error: null };
+    const dialog = await open();
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Modelos de VESTAS' })).toBeInTheDocument();
+    const card = (await within(dialog).findByRole('heading', { level: 3, name: 'V100/2000' })).closest('li');
+    expect(mocks.childCalls[0]).toEqual({
+      table: 'manufacturer_models',
+      cols: 'id, model, platform, type, tower_height_m, capacity_mw, rotor_diameter_m, rated_power_kw, voltage_v, frequency_hz',
+      col: 'model',
+      eq: ['manufacturer_id', 'a'],
+    });
+    // solo los campos con valor (sin guiones por plataforma, tipo, voltaje ni frecuencia)
+    expect(card).toHaveTextContent('Altura de torre (m)');
+    expect(card).toHaveTextContent('80');
+    expect(card).not.toHaveTextContent('Voltaje');
+    expect(within(card).queryByText('—')).toBeNull();
+  });
+
+  it('fabricante sin modelos: estado vacío con su texto y acceso a «Agregar modelo»', async () => {
+    const dialog = await open();
+    expect(await within(dialog).findByText('Este fabricante aún no tiene modelos.')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Agregar modelo' })).toBeInTheDocument();
+  });
+
+  it('agrega un modelo: ficha técnica numérica, enlazado al fabricante, y refresca modelos y contador del padre', async () => {
+    const dialog = await open();
+    await within(dialog).findByText('Este fabricante aún no tiene modelos.');
+    const parentCalls = mocks.calls.length;
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar modelo' }));
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Agregar modelo' })).toBeInTheDocument();
+    fireEvent.change(field('Modelo'), { target: { value: '  V110/2000  ' } });
+    fireEvent.change(field('Altura de torre'), { target: { value: '95.5' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar modelo' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toEqual({
+      op: 'insert',
+      table: 'manufacturer_models',
+      payload: {
+        model: 'V110/2000', platform: null, type: null, tower_height_m: 95.5, rotor_diameter_m: null,
+        capacity_mw: null, rated_power_kw: null, voltage_v: null, frequency_hz: null, manufacturer_id: 'a',
+      },
+    });
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Modelo creado', description: 'V110/2000' }));
+    await waitFor(() => expect(mocks.childCalls).toHaveLength(2)); // recarga la lista de modelos
+    await waitFor(() => expect(mocks.calls.length).toBeGreaterThan(parentCalls)); // y el contador del fabricante
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Modelos de VESTAS' })).toBeInTheDocument(); // vuelve a la lista
+  });
+
+  it('edita un modelo: precarga los valores y actualiza por id sin tocar el enlace al fabricante', async () => {
+    mocks.childResult = { data: [MODELO], error: null };
+    const dialog = await open();
+    fireEvent.click(within(await within(dialog).findByRole('heading', { level: 3, name: 'V100/2000' }).then((h) => h.closest('li'))).getByRole('button', { name: /Editar/ }));
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Editar modelo' })).toBeInTheDocument();
+    expect(field('Modelo')).toHaveValue('V100/2000');
+    expect(field('Altura de torre')).toHaveValue(80);
+    expect(field('Voltaje')).toHaveValue(null);
+    fireEvent.change(field('Voltaje'), { target: { value: '690' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'manufacturer_models', col: 'id', val: 'm1' });
+    expect(mocks.writes[0].payload).toMatchObject({ model: 'V100/2000', voltage_v: 690, tower_height_m: 80 });
+    expect(mocks.writes[0].payload).not.toHaveProperty('manufacturer_id');
+  });
+
+  it('rechaza números cero o negativos y el nombre vacío sin escribir en la base', async () => {
+    const dialog = await open();
+    await within(dialog).findByText('Este fabricante aún no tiene modelos.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar modelo' }));
+    fireEvent.change(field('Modelo'), { target: { value: 'X1' } });
+    fireEvent.change(field('Capacidad'), { target: { value: '0' } });
+    fireEvent.submit(field('Modelo').closest('form'));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Los valores numéricos deben ser mayores que cero.' })),
+    );
+    fireEvent.change(field('Capacidad'), { target: { value: '' } });
+    fireEvent.change(field('Modelo'), { target: { value: ' ' } });
+    fireEvent.submit(field('Modelo').closest('form'));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Completa los campos obligatorios.' })));
+    expect(mocks.writes).toHaveLength(0);
+  });
+
+  it('modelo repetido del mismo fabricante: mensaje claro y se queda en el formulario', async () => {
+    mocks.write = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "manufacturer_models_manufacturer_model_key"' } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const dialog = await open();
+    await within(dialog).findByText('Este fabricante aún no tiene modelos.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar modelo' }));
+    fireEvent.change(field('Modelo'), { target: { value: 'V90/3000' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar modelo' }));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Ya existe un registro con ese nombre.' })));
+    expect(JSON.stringify(mocks.toast.mock.calls)).not.toContain('manufacturer_models_manufacturer_model_key');
+    expect(within(dialog).getByRole('button', { name: 'Guardar modelo' })).toBeInTheDocument();
+  });
+
+  it('Escape: del formulario vuelve a la lista; desde la lista cierra la hoja', async () => {
+    const dialog = await open();
+    await within(dialog).findByText('Este fabricante aún no tiene modelos.');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar modelo' }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(await within(dialog).findByRole('heading', { level: 2, name: 'Modelos de VESTAS' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('error al leer los modelos: alerta sin detalle técnico y reintento', async () => {
+    mocks.childResult = { data: null, error: { message: 'permission denied for table manufacturer_models' } };
+    const dialog = await open();
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert).not.toHaveTextContent('permission denied');
+    mocks.childResult = { data: [MODELO], error: null };
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reintentar' }));
+    await within(dialog).findByRole('heading', { level: 3, name: 'V100/2000' });
+  });
+
+  it('los registros sin hijos (materiales) no muestran «Ver modelos»', async () => {
+    mocks.result = { data: [{ id: '1', category: 'tool', name: 'Llave', description: null, brands: null }], error: null };
+    renderAt('materiales');
+    await cardOf('Llave');
+    expect(screen.queryByRole('button', { name: /Ver modelos/ })).toBeNull();
   });
 });

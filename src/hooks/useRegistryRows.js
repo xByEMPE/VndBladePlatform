@@ -4,26 +4,31 @@ import { supabase } from '@/lib/supabase';
 /**
  * Lee las filas de un registro administrativo según su `source` (ver adminRegistries.js).
  * Sin `source` no consulta nada y devuelve filas vacías. RLS decide qué filas se ven.
+ * `scope` ({ column, value }) limita las filas a las de un padre (p. ej. los modelos de un fabricante); si se pasa
+ * `column` pero aún no hay `value`, no consulta.
  * `reload` vuelve a consultar SIN vaciar la lista (las tarjetas no parpadean tras guardar); la carga inicial y el
  * reintento tras un error sí muestran el estado «cargando».
  * @param {import('@/config/adminRegistries').RegistrySource | undefined} source
+ * @param {{ column: string, value: string | undefined } | undefined} [scope]
  * @returns {{ rows: Array<Record<string, unknown>>, loading: boolean, error: Error | null, reload: () => void }}
  */
-export const useRegistryRows = (source) => {
-  const [state, setState] = useState({ rows: [], loading: Boolean(source), error: null });
+export const useRegistryRows = (source, scope) => {
+  const scopeColumn = scope?.column;
+  const scopeValue = scope?.value;
+  const idle = !source || Boolean(scopeColumn && !scopeValue);
+  const [state, setState] = useState({ rows: [], loading: !idle, error: null });
   const [nonce, setNonce] = useState(0);
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
-    if (!source) {
+    if (idle) {
       setState({ rows: [], loading: false, error: null });
       return undefined;
     }
     let cancelled = false;
     setState((s) => ({ rows: s.error ? [] : s.rows, loading: s.rows.length === 0 || Boolean(s.error), error: null }));
-    supabase
-      .from(source.table)
-      .select(source.select)
+    const base = supabase.from(source.table).select(source.select);
+    (scopeColumn ? base.eq(scopeColumn, scopeValue) : base)
       .order(source.order)
       .then(({ data, error }) => {
         if (cancelled) return;
@@ -37,7 +42,7 @@ export const useRegistryRows = (source) => {
     return () => {
       cancelled = true;
     };
-  }, [source, nonce]);
+  }, [idle, source, scopeColumn, scopeValue, nonce]);
 
   return { ...state, reload };
 };

@@ -10,6 +10,8 @@ export const formValues = (form, row) =>
 
 /**
  * Campos del formulario de un registro (alta y edición comparten el mismo). Las etiquetas salen de las columnas.
+ * Tipos de campo: texto (por defecto), 'textarea', 'select' (con las `options` de la columna) y 'number'.
+ * `wide` ocupa las dos columnas (el nombre y los textarea siempre la ocupan).
  * @param {{
  *   idPrefix: string, form: import('@/config/adminRegistries').RegistryForm,
  *   columns: Array<import('@/config/adminRegistries').RegistryColumn>,
@@ -18,14 +20,14 @@ export const formValues = (form, row) =>
  */
 const RegistryForm = ({ idPrefix, form, columns, values, onChange }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {form.fields.map(({ key, input = 'text', required }) => {
+    {form.fields.map(({ key, input = 'text', required, wide }) => {
       const col = columns.find((c) => c.key === key);
       const id = `${idPrefix}-${key}`;
       const label = tx(col.label);
-      const wide = input === 'textarea' ? 'sm:col-span-2' : undefined;
+      const span = wide || input === 'textarea' || key === 'name' ? 'sm:col-span-2' : undefined;
       if (input === 'textarea') {
         return (
-          <Field key={key} id={id} label={label} required={required} className={wide}>
+          <Field key={key} id={id} label={label} required={required} className={span}>
             <textarea
               id={id}
               rows={3}
@@ -39,7 +41,7 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange }) => (
       }
       if (input === 'select') {
         return (
-          <Field key={key} id={id} label={label} required={required}>
+          <Field key={key} id={id} label={label} required={required} className={span}>
             <select id={id} value={values[key] ?? ''} onChange={(e) => onChange(key, e.target.value)} required={required} className={INPUT}>
               {Object.entries(col.options ?? {}).map(([value, text]) => (
                 <option key={value} value={value}>
@@ -50,9 +52,24 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange }) => (
           </Field>
         );
       }
-      return (
-        <TextField key={key} id={id} label={label} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={key === 'name' ? 'sm:col-span-2' : undefined} />
-      );
+      if (input === 'number') {
+        return (
+          <Field key={key} id={id} label={label} required={required} className={span}>
+            <input
+              id={id}
+              type="number"
+              inputMode="decimal"
+              step="any"
+              min="0"
+              value={values[key] ?? ''}
+              onChange={(e) => onChange(key, e.target.value)}
+              required={required}
+              className={INPUT}
+            />
+          </Field>
+        );
+      }
+      return <TextField key={key} id={id} label={label} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} />;
     })}
   </div>
 );

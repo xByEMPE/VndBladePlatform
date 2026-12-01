@@ -76,6 +76,8 @@ const DataRegistry = ({ registry }) => {
       form={registry.form}
       onCreate={create}
       onUpdate={update}
+      childSpec={registry.children}
+      onChildrenChanged={reload}
     />
   );
 };

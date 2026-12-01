@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pencil } from 'lucide-react';
+import { Layers, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import BentoCard from '@/components/ui/BentoCard';
@@ -10,13 +10,15 @@ import { cn } from '@/lib/utils';
 import { cellText, isEmpty } from './registryFormat';
 
 /** Tarjeta de un registro, con el mismo patrón que las tarjetas de Parques Eólicos (WindFarmCard). */
-const RegistryCard = ({ card, columns, row, onEdit }) => {
+const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabel }) => {
   const col = (key) => columns.find((c) => c.key === key);
   const badge = card.badge ? col(card.badge) : null;
   const badgeValue = badge ? row[badge.key] : null;
   const sub = card.subtitle;
   const SubIcon = sub?.icon;
   const subValue = sub ? Number(row[sub.key] ?? 0) : null;
+  const fields = card.hideEmpty ? card.fields.filter(({ key }) => !isEmpty(row[key])) : card.fields;
+  const hasActions = Boolean(onEdit || onOpenChildren);
 
   return (
     <li className="flex">
@@ -38,14 +40,9 @@ const RegistryCard = ({ card, columns, row, onEdit }) => {
           )}
         </div>
 
-        {card.fields.length > 0 && (
-          <dl
-            className={cn(
-              'grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4',
-              card.compact ? 'pb-3' : 'py-4',
-            )}
-          >
-            {card.fields.map(({ key, span = 1 }) => {
+        {fields.length > 0 && (
+          <dl className={cn('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4', card.compact ? 'pb-3' : 'py-4')}>
+            {fields.map(({ key, span = 1 }) => {
               const c = col(key);
               const empty = isEmpty(row[key]);
               return (
@@ -60,13 +57,22 @@ const RegistryCard = ({ card, columns, row, onEdit }) => {
           </dl>
         )}
 
-        {onEdit && (
-          <div className="border-t border-line-subtle p-3">
-            <button type="button" onClick={() => onEdit(row)} className={`${BTN_SECONDARY} w-full`}>
-              <Pencil size={15} aria-hidden="true" />
-              {tx('Editar')}
-              <span className="sr-only"> {row[card.title]}</span>
-            </button>
+        {hasActions && (
+          <div className="mt-auto flex gap-2 border-t border-line-subtle p-3">
+            {onEdit && (
+              <button type="button" onClick={() => onEdit(row)} className={`${BTN_SECONDARY} min-w-0 flex-1`}>
+                <Pencil size={15} aria-hidden="true" />
+                {tx('Editar')}
+                <span className="sr-only"> {row[card.title]}</span>
+              </button>
+            )}
+            {onOpenChildren && (
+              <button type="button" onClick={() => onOpenChildren(row)} className={`${BTN_SECONDARY} min-w-0 flex-1`}>
+                <Layers size={15} aria-hidden="true" />
+                {tx(childrenLabel)}
+                <span className="sr-only"> {row[card.title]}</span>
+              </button>
+            )}
           </div>
         )}
       </BentoCard>
@@ -76,19 +82,34 @@ const RegistryCard = ({ card, columns, row, onEdit }) => {
 
 /**
  * Rejilla de tarjetas de un registro. Las tarjetas compactas (catálogos largos) usan más columnas.
- * @param {{ card: import('@/config/adminRegistries').RegistryCard, columns: Array<import('@/config/adminRegistries').RegistryColumn>, rows: Array<Record<string, unknown>>, onEdit?: (row: Record<string, unknown>) => void }} props
+ * @param {{
+ *   card: import('@/config/adminRegistries').RegistryCard,
+ *   columns: Array<import('@/config/adminRegistries').RegistryColumn>,
+ *   rows: Array<Record<string, unknown>>,
+ *   onEdit?: (row: Record<string, unknown>) => void,
+ *   onOpenChildren?: (row: Record<string, unknown>) => void, childrenLabel?: string,
+ *   gridClassName?: string
+ * }} props
  */
-const RegistryCards = ({ card, columns, rows, onEdit }) => {
+const RegistryCards = ({ card, columns, rows, onEdit, onOpenChildren, childrenLabel, gridClassName }) => {
   useTranslation(); // re-renderiza al cambiar de idioma
   return (
     <ul
       className={cn(
         'grid grid-cols-1 gap-4',
-        card.compact ? 'sm:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3',
+        gridClassName ?? (card.compact ? 'sm:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'),
       )}
     >
       {rows.map((row, i) => (
-        <RegistryCard key={row.id ?? i} card={card} columns={columns} row={row} onEdit={onEdit} />
+        <RegistryCard
+          key={row.id ?? i}
+          card={card}
+          columns={columns}
+          row={row}
+          onEdit={onEdit}
+          onOpenChildren={onOpenChildren}
+          childrenLabel={childrenLabel}
+        />
       ))}
     </ul>
   );

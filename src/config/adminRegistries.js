@@ -20,11 +20,16 @@ import {
  * Tarjeta (vista por defecto, como Parques Eólicos): `title` y `badge` son claves de columna; `subtitle` muestra un
  * número con icono y su unidad (singular, plural); `fields` son columnas en una rejilla de 2 (span 1 o 2); `compact`
  * reduce la tarjeta a título + campos en línea (catálogos de una sola columna útil, como Servicios).
- * @typedef {{ title: string, badge?: string, compact?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
- * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea' o 'select',
- * este último con las `options` de la columna); `defaults` son los valores iniciales del alta; `texts` son los textos fijos (español).
- * @typedef {{ texts: { new: string, newHint: string, save: string, edit: string, created: string, updated: string }, defaults?: Record<string, string>, fields: Array<{ key: string, input?: 'text' | 'textarea' | 'select', required?: boolean }> }} RegistryForm
- * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, source?: RegistrySource }} AdminRegistry
+ * `hideEmpty` omite los campos sin valor (fichas técnicas con muchos datos opcionales).
+ * @typedef {{ title: string, badge?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
+ * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea', 'select',
+ * este último con las `options` de la columna, o 'number' —magnitud > 0—; `wide` ocupa las dos columnas); `defaults` son los
+ * valores iniciales del alta; `texts` son los textos fijos (español).
+ * @typedef {{ texts: { new: string, newHint: string, save: string, edit: string, created: string, updated: string }, defaults?: Record<string, string>, fields: Array<{ key: string, input?: 'text' | 'textarea' | 'select' | 'number', required?: boolean, wide?: boolean }> }} RegistryForm
+ * Hijos de un registro (fase 3): se abren desde la tarjeta del padre en una hoja con mini-tarjetas, alta y edición.
+ * `linkColumn` es la columna de la tabla hija que apunta al padre; `title` lleva `{{name}}` (nombre del padre).
+ * @typedef {{ openLabel: string, title: string, empty: string, linkColumn: string, source: RegistrySource, columns: RegistryColumn[], card: RegistryCard, form: RegistryForm }} RegistryChildren
+ * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} AdminRegistry
  */
 
 const DEFAULT_COLUMNS = [
@@ -72,6 +77,49 @@ export const ADMIN_REGISTRIES = Object.freeze([
         edit: 'Editar fabricante', created: 'Fabricante creado', updated: 'Fabricante actualizado',
       },
       fields: [{ key: 'name', required: true }, { key: 'location' }, { key: 'contact', input: 'textarea' }],
+    },
+    children: {
+      openLabel: 'Ver modelos',
+      title: 'Modelos de {{name}}',
+      empty: 'Este fabricante aún no tiene modelos.',
+      linkColumn: 'manufacturer_id',
+      source: {
+        table: 'manufacturer_models',
+        select: 'id, model, platform, type, tower_height_m, capacity_mw, rotor_diameter_m, rated_power_kw, voltage_v, frequency_hz',
+        order: 'model',
+      },
+      columns: [
+        { key: 'model', label: 'Modelo' },
+        { key: 'platform', label: 'Plataforma' },
+        { key: 'type', label: 'Tipo' },
+        { key: 'tower_height_m', label: 'Altura de torre (m)', type: 'number' },
+        { key: 'rotor_diameter_m', label: 'Diámetro de rotor (m)', type: 'number' },
+        { key: 'capacity_mw', label: 'Capacidad (MW)', type: 'number' },
+        { key: 'rated_power_kw', label: 'Potencia nominal (kW)', type: 'number' },
+        { key: 'voltage_v', label: 'Voltaje (V)', type: 'number' },
+        { key: 'frequency_hz', label: 'Frecuencia (Hz)', type: 'number' },
+      ],
+      card: {
+        title: 'model',
+        compact: true,
+        hideEmpty: true,
+        fields: [
+          { key: 'platform' }, { key: 'type' }, { key: 'tower_height_m' }, { key: 'rotor_diameter_m' },
+          { key: 'capacity_mw' }, { key: 'rated_power_kw' }, { key: 'voltage_v' }, { key: 'frequency_hz' },
+        ],
+      },
+      form: {
+        texts: {
+          new: 'Agregar modelo', newHint: 'Captura la ficha técnica del modelo.', save: 'Guardar modelo',
+          edit: 'Editar modelo', created: 'Modelo creado', updated: 'Modelo actualizado',
+        },
+        fields: [
+          { key: 'model', required: true, wide: true }, { key: 'platform' }, { key: 'type' },
+          { key: 'tower_height_m', input: 'number' }, { key: 'rotor_diameter_m', input: 'number' },
+          { key: 'capacity_mw', input: 'number' }, { key: 'rated_power_kw', input: 'number' },
+          { key: 'voltage_v', input: 'number' }, { key: 'frequency_hz', input: 'number' },
+        ],
+      },
     },
     source: {
       table: 'manufacturers',

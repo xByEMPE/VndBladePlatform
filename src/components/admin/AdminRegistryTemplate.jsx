@@ -13,6 +13,7 @@ import { BTN_PRIMARY, BTN_SECONDARY, FADE, FOCUS, OVERLINE } from '@/components/
 import { BTN_INFO, FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import RegistryCards from './RegistryCards';
+import RegistryChildrenSheet from './RegistryChildrenSheet';
 import RegistryForm, { formValues } from './RegistryForm';
 import { cellText } from './registryFormat';
 
@@ -33,11 +34,15 @@ const rowTitle = (card, row) => String(row?.[card?.title ?? 'name'] ?? '');
  *   form?: import('@/config/adminRegistries').RegistryForm,
  *   rows: Array<Record<string, unknown>>, loading?: boolean, error?: Error | null, onRetry?: () => void,
  *   onCreate?: (values: Record<string, string>) => Promise<boolean>,
- *   onUpdate?: (id: string, values: Record<string, string>) => Promise<boolean>
+ *   onUpdate?: (id: string, values: Record<string, string>) => Promise<boolean>,
+ *   childSpec?: import('@/config/adminRegistries').RegistryChildren, onChildrenChanged?: () => void
  * }} props
+ * Con `childSpec`, cada tarjeta ofrece abrir sus hijos (hoja con mini-tarjetas); `onChildrenChanged` refresca los
+ * contadores del padre tras guardar un hijo.
  */
 const AdminRegistryTemplate = ({
   title, description, icon: Icon, columns, card, form, rows, loading = false, error = null, onRetry, onCreate, onUpdate,
+  childSpec, onChildrenChanged,
 }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [query, setQuery] = useState('');
@@ -46,6 +51,7 @@ const AdminRegistryTemplate = ({
   const [editing, setEditing] = useState(null); // fila en edición
   const [editValues, setEditValues] = useState({});
   const [saving, setSaving] = useState(false);
+  const [childOf, setChildOf] = useState(null); // fila padre cuya hoja de hijos está abierta
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -216,12 +222,33 @@ const AdminRegistryTemplate = ({
               ) : filtered.length === 0 ? (
                 <EmptyState>{tx('No hay registros para mostrar')}</EmptyState>
               ) : (
-                <RegistryCards card={card} columns={columns} rows={filtered} onEdit={editable ? openEdit : undefined} />
+                <RegistryCards
+                  card={card}
+                  columns={columns}
+                  rows={filtered}
+                  onEdit={editable ? openEdit : undefined}
+                  onOpenChildren={childSpec ? setChildOf : undefined}
+                  childrenLabel={childSpec?.openLabel}
+                />
               )}
             </div>
           </BentoCard>
         </div>
       </div>
+
+      {/* Hoja de hijos (p. ej. modelos de un fabricante) */}
+      <AnimatePresence>
+        {childOf && childSpec && (
+          <RegistryChildrenSheet
+            key={childOf.id}
+            parent={childOf}
+            parentTitle={rowTitle(card, childOf)}
+            spec={childSpec}
+            onClose={() => setChildOf(null)}
+            onChanged={onChildrenChanged ?? (() => {})}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Hoja de edición */}
       <AnimatePresence>
