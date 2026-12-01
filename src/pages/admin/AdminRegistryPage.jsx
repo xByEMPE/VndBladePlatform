@@ -9,10 +9,11 @@ import EmptyState from '@/components/ui/EmptyState';
 import BentoCard from '@/components/ui/BentoCard';
 import WindFarmsPage from '@/pages/WindFarmsPage';
 import { useRegistryRows } from '@/hooks/useRegistryRows';
+import { useRegistryMutations } from '@/hooks/useRegistryMutations';
 
 /**
  * Vista de un registro administrativo. Los registros con `source` (fabricantes, materiales, servicios) leen sus filas
- * de la base en solo lectura; «Reg. P.E» muestra la gestión de parques eólicos; el resto sigue en estado vacío.
+ * de la base y permiten alta y edición; «Reg. P.E» muestra la gestión de parques eólicos; el resto sigue en estado vacío.
  */
 const AdminRegistryPage = () => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
@@ -34,7 +35,7 @@ const AdminRegistryPage = () => {
   }
 
   if (registry.source) {
-    return <ReadOnlyRegistry registry={registry} />;
+    return <DataRegistry registry={registry} />;
   }
 
   return (
@@ -57,9 +58,10 @@ const AdminRegistryPage = () => {
   );
 };
 
-/** Registro con fuente de datos: tabla de solo lectura (fase 1; alta y edición llegan en la fase 2). */
-const ReadOnlyRegistry = ({ registry }) => {
+/** Registro con fuente de datos: tarjetas con alta y edición (RLS decide quién puede escribir). */
+const DataRegistry = ({ registry }) => {
   const { rows, loading, error, reload } = useRegistryRows(registry.source);
+  const { create, update } = useRegistryMutations(registry, reload);
   return (
     <AdminRegistryTemplate
       title={registry.label}
@@ -71,7 +73,9 @@ const ReadOnlyRegistry = ({ registry }) => {
       loading={loading}
       error={error}
       onRetry={reload}
-      readOnly
+      form={registry.form}
+      onCreate={create}
+      onUpdate={update}
     />
   );
 };

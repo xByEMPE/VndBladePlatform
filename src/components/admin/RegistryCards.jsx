@@ -1,14 +1,16 @@
 import React from 'react';
+import { Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import BentoCard from '@/components/ui/BentoCard';
 import StatusPill from '@/components/ui/StatusPill';
 import { OVERLINE } from '@/components/projects/formKit';
+import { BTN_SECONDARY } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import { cellText, isEmpty } from './registryFormat';
 
 /** Tarjeta de un registro, con el mismo patrón que las tarjetas de Parques Eólicos (WindFarmCard). */
-const RegistryCard = ({ card, columns, row }) => {
+const RegistryCard = ({ card, columns, row, onEdit }) => {
   const col = (key) => columns.find((c) => c.key === key);
   const badge = card.badge ? col(card.badge) : null;
   const badgeValue = badge ? row[badge.key] : null;
@@ -57,6 +59,16 @@ const RegistryCard = ({ card, columns, row }) => {
             })}
           </dl>
         )}
+
+        {onEdit && (
+          <div className="border-t border-line-subtle p-3">
+            <button type="button" onClick={() => onEdit(row)} className={`${BTN_SECONDARY} w-full`}>
+              <Pencil size={15} aria-hidden="true" />
+              {tx('Editar')}
+              <span className="sr-only"> {row[card.title]}</span>
+            </button>
+          </div>
+        )}
       </BentoCard>
     </li>
   );
@@ -64,9 +76,9 @@ const RegistryCard = ({ card, columns, row }) => {
 
 /**
  * Rejilla de tarjetas de un registro. Las tarjetas compactas (catálogos largos) usan más columnas.
- * @param {{ card: import('@/config/adminRegistries').RegistryCard, columns: Array<import('@/config/adminRegistries').RegistryColumn>, rows: Array<Record<string, unknown>> }} props
+ * @param {{ card: import('@/config/adminRegistries').RegistryCard, columns: Array<import('@/config/adminRegistries').RegistryColumn>, rows: Array<Record<string, unknown>>, onEdit?: (row: Record<string, unknown>) => void }} props
  */
-const RegistryCards = ({ card, columns, rows }) => {
+const RegistryCards = ({ card, columns, rows, onEdit }) => {
   useTranslation(); // re-renderiza al cambiar de idioma
   return (
     <ul
@@ -76,7 +88,7 @@ const RegistryCards = ({ card, columns, rows }) => {
       )}
     >
       {rows.map((row, i) => (
-        <RegistryCard key={row.id ?? i} card={card} columns={columns} row={row} />
+        <RegistryCard key={row.id ?? i} card={card} columns={columns} row={row} onEdit={onEdit} />
       ))}
     </ul>
   );

@@ -21,7 +21,10 @@ import {
  * número con icono y su unidad (singular, plural); `fields` son columnas en una rejilla de 2 (span 1 o 2); `compact`
  * reduce la tarjeta a título + campos en línea (catálogos de una sola columna útil, como Servicios).
  * @typedef {{ title: string, badge?: string, compact?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
- * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, source?: RegistrySource }} AdminRegistry
+ * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea' o 'select',
+ * este último con las `options` de la columna); `defaults` son los valores iniciales del alta; `texts` son los textos fijos (español).
+ * @typedef {{ texts: { new: string, newHint: string, save: string, edit: string, created: string, updated: string }, defaults?: Record<string, string>, fields: Array<{ key: string, input?: 'text' | 'textarea' | 'select', required?: boolean }> }} RegistryForm
+ * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, source?: RegistrySource }} AdminRegistry
  */
 
 const DEFAULT_COLUMNS = [
@@ -63,6 +66,13 @@ export const ADMIN_REGISTRIES = Object.freeze([
       subtitle: { key: 'models_count', icon: Wind, unit: ['modelo', 'modelos'] },
       fields: [{ key: 'location', span: 2 }, { key: 'contact', span: 2 }],
     },
+    form: {
+      texts: {
+        new: 'Nuevo fabricante', newHint: 'Da de alta un fabricante de aerogeneradores.', save: 'Guardar fabricante',
+        edit: 'Editar fabricante', created: 'Fabricante creado', updated: 'Fabricante actualizado',
+      },
+      fields: [{ key: 'name', required: true }, { key: 'location' }, { key: 'contact', input: 'textarea' }],
+    },
     source: {
       table: 'manufacturers',
       select: 'id, name, location, contact, manufacturer_models(count)',
@@ -84,6 +94,19 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'brands', label: 'Marcas' },
     ],
     card: { title: 'name', badge: 'category', fields: [{ key: 'description', span: 2 }, { key: 'brands', span: 2 }] },
+    form: {
+      texts: {
+        new: 'Nuevo material', newHint: 'Da de alta un consumible, herramienta o sustancia.', save: 'Guardar material',
+        edit: 'Editar material', created: 'Material creado', updated: 'Material actualizado',
+      },
+      defaults: { category: 'consumable' },
+      fields: [
+        { key: 'category', input: 'select', required: true },
+        { key: 'name', required: true },
+        { key: 'description', input: 'textarea' },
+        { key: 'brands' },
+      ],
+    },
     source: { table: 'materials', select: 'id, category, name, description, brands', order: 'name' },
   },
   { id: 'rh', label: 'Recursos Humanos', icon: UserCog, columns: DEFAULT_COLUMNS },
@@ -98,6 +121,13 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'updated_at', label: 'Actualizado', type: 'date' },
     ],
     card: { title: 'name', compact: true, fields: [{ key: 'updated_at' }] },
+    form: {
+      texts: {
+        new: 'Nuevo servicio', newHint: 'Da de alta un servicio del catálogo.', save: 'Guardar servicio',
+        edit: 'Editar servicio', created: 'Servicio creado', updated: 'Servicio actualizado',
+      },
+      fields: [{ key: 'name', required: true }],
+    },
     source: { table: 'services', select: 'id, name, updated_at', order: 'name' },
   },
   { id: 'vehiculos', label: 'Vehículos', icon: Truck, columns: DEFAULT_COLUMNS },
