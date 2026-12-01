@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "serve": "node serve-spa.js",
     "dev:spa": "vite --host 0.0.0.0",
+    "dev:docker": "vite --mode docker",
     "test:spa": "node test-spa.js",
     "lint": "eslint --ext .js,.jsx src",
     "test": "vitest"

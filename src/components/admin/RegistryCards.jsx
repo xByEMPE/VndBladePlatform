@@ -1,0 +1,85 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { tx } from '@/i18n/tx';
+import BentoCard from '@/components/ui/BentoCard';
+import StatusPill from '@/components/ui/StatusPill';
+import { OVERLINE } from '@/components/projects/formKit';
+import { cn } from '@/lib/utils';
+import { cellText, isEmpty } from './registryFormat';
+
+/** Tarjeta de un registro, con el mismo patrón que las tarjetas de Parques Eólicos (WindFarmCard). */
+const RegistryCard = ({ card, columns, row }) => {
+  const col = (key) => columns.find((c) => c.key === key);
+  const badge = card.badge ? col(card.badge) : null;
+  const badgeValue = badge ? row[badge.key] : null;
+  const sub = card.subtitle;
+  const SubIcon = sub?.icon;
+  const subValue = sub ? Number(row[sub.key] ?? 0) : null;
+
+  return (
+    <li className="flex">
+      <BentoCard className="flex w-full flex-col">
+        <div className={cn('flex items-start justify-between gap-3 px-4', card.compact ? 'py-3' : 'border-b border-line-subtle py-3.5')}>
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 break-words text-base font-semibold text-ink" title={String(row[card.title] ?? '')}>
+              {row[card.title] ?? '—'}
+            </h3>
+            {sub && (
+              <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-ink-muted">
+                <SubIcon size={14} className="shrink-0 text-status-progress" aria-hidden="true" />
+                <span className="tabular-nums">{subValue}</span> {tx(subValue === 1 ? sub.unit[0] : sub.unit[1])}
+              </p>
+            )}
+          </div>
+          {badge && !isEmpty(badgeValue) && (
+            <StatusPill status={badge.tones?.[badgeValue] ?? 'pending'} label={cellText(badge, badgeValue)} className="shrink-0" />
+          )}
+        </div>
+
+        {card.fields.length > 0 && (
+          <dl
+            className={cn(
+              'grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4',
+              card.compact ? 'pb-3' : 'py-4',
+            )}
+          >
+            {card.fields.map(({ key, span = 1 }) => {
+              const c = col(key);
+              const empty = isEmpty(row[key]);
+              return (
+                <div key={key} className={cn('min-w-0', span === 2 && 'col-span-2')}>
+                  <dt className={OVERLINE}>{tx(c.label)}</dt>
+                  <dd className={cn('mt-0.5 line-clamp-2 break-words text-sm', empty ? 'text-ink-muted' : 'text-ink')}>
+                    {cellText(c, row[key])}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        )}
+      </BentoCard>
+    </li>
+  );
+};
+
+/**
+ * Rejilla de tarjetas de un registro. Las tarjetas compactas (catálogos largos) usan más columnas.
+ * @param {{ card: import('@/config/adminRegistries').RegistryCard, columns: Array<import('@/config/adminRegistries').RegistryColumn>, rows: Array<Record<string, unknown>> }} props
+ */
+const RegistryCards = ({ card, columns, rows }) => {
+  useTranslation(); // re-renderiza al cambiar de idioma
+  return (
+    <ul
+      className={cn(
+        'grid grid-cols-1 gap-4',
+        card.compact ? 'sm:grid-cols-2 xl:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3',
+      )}
+    >
+      {rows.map((row, i) => (
+        <RegistryCard key={row.id ?? i} card={card} columns={columns} row={row} />
+      ))}
+    </ul>
+  );
+};
+
+export default RegistryCards;

@@ -23,5 +23,37 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # API REST local (equivale a /rest/v1 de Supabase) sobre la misma base, con RLS real. Requiere el rol `authenticator`:
+  #   bash docker/local-db/api/apply_api.sh   (una vez; también crea el usuario local dev.local@vindgroup.test)
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: avances-local-postgrest
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgres@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: local-dev-only-jwt-secret-not-for-cloud-0123456789
+
+  # Fachada en http://127.0.0.1:54341 : /rest/v1 -> PostgREST y /auth/v1 -> login local mínimo (ver api/gateway.mjs).
+  gateway:
+    image: node:22-alpine
+    container_name: avances-local-gateway
+    depends_on:
+      - postgrest
+    restart: unless-stopped
+    command: ["node", "/app/gateway.mjs"]
+    environment:
+      JWT_SECRET: local-dev-only-jwt-secret-not-for-cloud-0123456789
+      POSTGREST_URL: http://postgrest:3000
+      LOCAL_DEV_PASSWORD: local-dev
+    ports:
+      - "127.0.0.1:54341:54341"
+    volumes:
+      - ./api:/app:ro
 volumes:
   pgdata:
