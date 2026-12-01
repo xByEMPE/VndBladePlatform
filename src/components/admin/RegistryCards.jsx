@@ -16,7 +16,9 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
   const badgeValue = badge ? row[badge.key] : null;
   const sub = card.subtitle;
   const SubIcon = sub?.icon;
-  const subValue = sub ? Number(row[sub.key] ?? 0) : null;
+  // Subtítulo numérico (con unidad en singular/plural) o de texto (sin `unit`: p. ej. el puesto de un colaborador)
+  const subValue = sub?.unit ? Number(row[sub.key] ?? 0) : null;
+  const subText = sub && !sub.unit && !isEmpty(row[sub.key]) ? String(row[sub.key]) : null;
   const fields = card.hideEmpty ? card.fields.filter(({ key }) => !isEmpty(row[key])) : card.fields;
   const hasActions = Boolean(onEdit || onOpenChildren);
 
@@ -28,10 +30,16 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
             <h3 className="line-clamp-2 break-words text-base font-semibold text-ink" title={String(row[card.title] ?? '')}>
               {row[card.title] ?? '—'}
             </h3>
-            {sub && (
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm text-ink-muted">
+            {sub && (sub.unit || subText) && (
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-muted">
                 <SubIcon size={14} className="shrink-0 text-status-progress" aria-hidden="true" />
-                <span className="tabular-nums">{subValue}</span> {tx(subValue === 1 ? sub.unit[0] : sub.unit[1])}
+                {sub.unit ? (
+                  <span className="truncate">
+                    <span className="tabular-nums">{subValue}</span> {tx(subValue === 1 ? sub.unit[0] : sub.unit[1])}
+                  </span>
+                ) : (
+                  <span className="line-clamp-2 break-words" title={subText}>{subText}</span>
+                )}
               </p>
             )}
           </div>

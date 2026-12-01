@@ -9,13 +9,14 @@ import EmptyState from '@/components/ui/EmptyState';
 import Reveal from '@/components/ui/Reveal';
 import SearchField from '@/components/ui/SearchField';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { BTN_PRIMARY, BTN_SECONDARY, FADE, FOCUS, OVERLINE } from '@/components/projects/formKit';
+import { BTN_PRIMARY, BTN_SECONDARY, FADE, FOCUS, INPUT, OVERLINE } from '@/components/projects/formKit';
 import { BTN_INFO, FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import RegistryCards from './RegistryCards';
 import RegistryChildrenSheet from './RegistryChildrenSheet';
 import RegistryForm, { formValues } from './RegistryForm';
 import { cellText } from './registryFormat';
+import { applyFilters, buildFilters } from './registryFilters';
 
 const ACTIVE = 'Activo';
 const PENDING = 'Pendiente';
@@ -37,15 +38,17 @@ const rowTitle = (card, row) => String(row?.[card?.title ?? 'name'] ?? '');
  *   onUpdate?: (id: string, values: Record<string, string>) => Promise<boolean>,
  *   childSpec?: import('@/config/adminRegistries').RegistryChildren, onChildrenChanged?: () => void,
  *   tabs?: { items: Array<{ id: string, label: string, count?: number | null }>, active: string, onChange: (id: string) => void },
- *   relations?: Record<string, Array<{ id: string, label: string }>>
+ *   relations?: Record<string, Array<{ id: string, label: string }>>,
+ *   filters?: Array<{ key: string }>
  * }} props
+ * Con `filters` (claves de columna), la lista ofrece un selector por filtro (con «Todos» y, si hace falta, «Sin dato»).
  * Con `tabs`, el registro tiene varias listas (secciones) y se muestran como pestañas bajo el encabezado.
  * Con `childSpec`, cada tarjeta ofrece abrir sus hijos (hoja con mini-tarjetas); `onChildrenChanged` refresca los
  * contadores del padre tras guardar un hijo.
  */
 const AdminRegistryTemplate = ({
   title, description, icon: Icon, columns, card, form, rows, loading = false, error = null, onRetry, onCreate, onUpdate,
-  childSpec, onChildrenChanged, tabs, relations,
+  childSpec, onChildrenChanged, tabs, relations, filters,
 }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [query, setQuery] = useState('');
@@ -56,10 +59,17 @@ const AdminRegistryTemplate = ({
   const [saving, setSaving] = useState(false);
   const [childOf, setChildOf] = useState(null); // fila padre cuya hoja de hijos está abierta
 
+  // Filtros (listas largas: estado, técnico, empresa…): se combinan entre sí y con la búsqueda
+  const [filterValues, setFilterValues] = useState({});
+  const filterDefs = useMemo(() => buildFilters(rows, columns, filters), [rows, columns, filters]);
+  const filtersActive = Object.values(filterValues).some((v) => v !== '');
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return !q ? rows : rows.filter((row) => columns.some((col) => cellText(col, row[col.key]).toLowerCase().includes(q)));
-  }, [rows, columns, query]);
+    const searchable = columns.filter((col) => col.searchable !== false); // los ids de relación no se buscan
+    const byFilters = applyFilters(rows, filterValues);
+    return !q ? byFilters : byFilters.filter((row) => searchable.some((col) => cellText(col, row[col.key]).toLowerCase().includes(q)));
+  }, [rows, columns, query, filterValues]);
 
   const hasStatus = columns.some((c) => c.key === 'status');
   const activeCount = rows.filter((r) => r.status === ACTIVE).length;
@@ -110,7 +120,7 @@ const AdminRegistryTemplate = ({
     </>
   ) : (
     <>
-      <span className="font-semibold text-info">{loading ? '…' : query.trim() ? `${filtered.length} / ${rows.length}` : rows.length}</span>{' '}
+      <span className="font-semibold text-info">{loading ? '…' : query.trim() || filtersActive ? `${filtered.length} / ${rows.length}` : rows.length}</span>{' '}
       {tx('Registros')}
     </>
   );
@@ -228,6 +238,33 @@ const AdminRegistryTemplate = ({
                 <p className="mt-1 text-xs tabular-nums text-ink-muted">{counter}</p>
               </div>
               <SearchField value={query} onChange={setQuery} label={tx('Buscar')} placeholder={tx('Buscar...')} />
+              {filterDefs.length > 0 && !loading && !error && (
+                <div role="group" aria-label={tx('Filtros')} className="flex flex-wrap items-end gap-3">
+                  {filterDefs.map((f) => (
+                    <label key={f.key} className="block min-w-[10rem] flex-1 sm:max-w-[16rem]">
+                      <span className={OVERLINE}>{f.label}</span>
+                      <select
+                        value={filterValues[f.key] ?? ''}
+                        onChange={(e) => setFilterValues((p) => ({ ...p, [f.key]: e.target.value }))}
+                        className={cn(INPUT, 'mt-1')}
+                      >
+                        <option value="">{tx('Todos')}</option>
+                        {f.options.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  {filtersActive && (
+                    <button type="button" onClick={() => setFilterValues({})} className={BTN_SECONDARY}>
+                      <X size={15} aria-hidden="true" />
+                      {tx('Limpiar filtros')}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="p-4 sm:p-5">
@@ -318,7 +355,7 @@ const AdminRegistryTemplate = ({
               </div>
 
               <form id="registry-edit-form" onSubmit={submitEdit} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} relations={relations} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
+                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} relations={relations} excludeId={editing.id} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
               </form>
 
               <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-line-subtle bg-surface-panel px-4 py-3 sm:flex-row sm:justify-end sm:px-6">

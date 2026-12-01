@@ -13,7 +13,7 @@ const toPayload = (fields, values) =>
       const v = String(values[key] ?? '').trim();
       if (v === '') return [key, null];
       if (input === 'boolean') return [key, v === 'true'];
-      return [key, input === 'number' ? Number(v) : v];
+      return [key, input === 'number' || input === 'integer' ? Number(v) : v];
     }),
   );
 
@@ -35,8 +35,13 @@ export const useRegistryMutations = (registry, reload, extra) => {
         toast({ title: tx('Revisa el formulario'), description: tx('Completa los campos obligatorios.'), variant: 'destructive' });
         return false;
       }
-      // Los números de las fichas técnicas son magnitudes físicas: la base exige > 0 cuando se capturan.
-      if (form.fields.some((f) => f.input === 'number' && payload[f.key] !== null && !(Number.isFinite(payload[f.key]) && payload[f.key] > 0))) {
+      // Los números son magnitudes o consecutivos (fichas técnicas, no. de empleado): deben ser > 0; los 'integer', enteros.
+      const badNumber = (f) => {
+        const v = payload[f.key];
+        if ((f.input !== 'number' && f.input !== 'integer') || v === null) return false;
+        return !(Number.isFinite(v) && v > 0) || (f.input === 'integer' && !Number.isInteger(v));
+      };
+      if (form.fields.some(badNumber)) {
         toast({ title: tx('Revisa el formulario'), description: tx('Los valores numéricos deben ser mayores que cero.'), variant: 'destructive' });
         return false;
       }

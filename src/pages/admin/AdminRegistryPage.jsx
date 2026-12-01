@@ -91,6 +91,7 @@ const DataRegistry = ({ registry, config, tabs, onCount }) => {
       onRetry={reload}
       form={config.form}
       relations={relations}
+      filters={config.filters}
       onCreate={create}
       onUpdate={update}
       childSpec={config.children}

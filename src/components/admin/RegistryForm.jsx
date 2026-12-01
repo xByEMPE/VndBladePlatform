@@ -10,17 +10,18 @@ export const formValues = (form, row) =>
 
 /**
  * Campos del formulario de un registro (alta y edición comparten el mismo). Las etiquetas salen de las columnas.
- * Tipos de campo: texto (por defecto), 'email', 'tel', 'textarea', 'number', 'select' y 'boolean' (ambos con las
+ * Tipos de campo: texto (por defecto), 'email', 'tel', 'date', 'textarea', 'number', 'integer', 'select' y 'boolean' (ambos con las
  * `options` de la columna) y 'relation' (elige una fila de otra tabla: sus opciones llegan en `relations`).
  * `wide` ocupa las dos columnas (el nombre y los textarea siempre la ocupan).
  * @param {{
  *   idPrefix: string, form: import('@/config/adminRegistries').RegistryForm,
  *   columns: Array<import('@/config/adminRegistries').RegistryColumn>,
  *   values: Record<string, string>, onChange: (key: string, value: string) => void,
- *   relations?: Record<string, Array<{ id: string, label: string }>>
+ *   relations?: Record<string, Array<{ id: string, label: string }>>, excludeId?: string
  * }} props
+ * `excludeId` quita esa fila de las opciones de 'relation' (una fila no puede ser su propio jefe directo).
  */
-const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {} }) => (
+const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {}, excludeId }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     {form.fields.map(({ key, input = 'text', required, wide, relation }) => {
       const col = columns.find((c) => c.key === key);
@@ -53,7 +54,7 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {
           <Field key={key} id={id} label={label} required={required} className={span}>
             <select id={id} value={values[key] ?? ''} onChange={set} required={required} className={INPUT}>
               <option value="">{tx(relation.empty)}</option>
-              {(relations[key] ?? []).map((o) => (
+              {(relations[key] ?? []).filter((o) => o.id !== excludeId).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}
                 </option>
@@ -62,14 +63,25 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {
           </Field>
         );
       }
-      if (input === 'number') {
+      if (input === 'number' || input === 'integer') {
+        const whole = input === 'integer';
         return (
           <Field key={key} id={id} label={label} required={required} className={span}>
-            <input id={id} type="number" inputMode="decimal" step="any" min="0" value={values[key] ?? ''} onChange={set} required={required} className={INPUT} />
+            <input
+              id={id}
+              type="number"
+              inputMode={whole ? 'numeric' : 'decimal'}
+              step={whole ? '1' : 'any'}
+              min="0"
+              value={values[key] ?? ''}
+              onChange={set}
+              required={required}
+              className={INPUT}
+            />
           </Field>
         );
       }
-      const type = input === 'email' || input === 'tel' ? input : 'text';
+      const type = input === 'email' || input === 'tel' || input === 'date' ? input : 'text';
       return <TextField key={key} id={id} label={label} type={type} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} />;
     })}
   </div>

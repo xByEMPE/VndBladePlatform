@@ -7,7 +7,9 @@ export const cellText = (col, value) => {
   if (isEmpty(value)) return '—';
   if (col.type === 'enum') return col.options?.[value] ? tx(col.options[value]) : String(value);
   if (col.type === 'date') {
-    const d = new Date(value);
+    // «2020-01-15» (columna `date`) se lee como fecha local: con new Date() sería UTC y en México mostraría el día anterior
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+    const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
     return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString(dateLocale());
   }
   if (col.type === 'number') return Number(value).toLocaleString(dateLocale());

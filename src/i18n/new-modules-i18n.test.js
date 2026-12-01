@@ -19,6 +19,7 @@ const registryTexts = () =>
       ...(p.columns ?? []).flatMap((c) => [c.label, ...Object.values(c.options ?? {})]),
       ...(p.card?.subtitle?.unit ?? []),
       ...Object.values(p.form?.texts ?? {}),
+      ...(p.form?.fields ?? []).map((f) => f.relation?.empty),
       ...(p.form?.deleteNote ? [p.form.deleteNote.text] : []),
       ...(p.children
         ? [p.children.openLabel, p.children.title, p.children.empty, ...Object.values(p.children.form.texts), ...p.children.columns.map((c) => c.label)]
@@ -44,6 +45,7 @@ const FILES = [
   'src/components/layout/SideNav.jsx',
   'src/components/admin/AdminRegistryTemplate.jsx',
   'src/components/admin/RegistryCards.jsx',
+  'src/components/admin/registryFilters.js',
   'src/components/admin/RegistryChildrenSheet.jsx',
   'src/hooks/useRegistryMutations.js',
   'src/pages/admin/AdminRegistryPage.jsx',

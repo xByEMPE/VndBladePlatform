@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   isResult: { data: [], error: null },
   isCalls: [],
   headCount: 0,
+  byTable: {}, // resultado por tabla (opciones de relación); sin entrada usa \`result\`
   write: { data: [{ id: 'new' }], error: null },
   calls: [],
   writes: [],
@@ -34,7 +35,7 @@ vi.mock('@/lib/supabase', () => ({
         }),
         order: (col) => {
           mocks.calls.push({ table, cols, col });
-          return Promise.resolve(mocks.result);
+          return Promise.resolve(mocks.byTable[table] ?? mocks.result);
         },
         // Consulta de hijos: se filtra por el padre y luego se ordena
         eq: (column, value) => ({
@@ -78,7 +79,11 @@ const renderAt = (id) =>
     </MemoryRouter>,
   );
 const cardOf = async (name) => (await screen.findByRole('heading', { level: 3, name })).closest('li');
-const field = (label) => screen.getByLabelText(new RegExp(`^${label}`));
+// Campo de un formulario abierto (no los filtros de la lista, que pueden llamarse igual: «Empresa», «Técnico»…)
+const field = (label) => {
+  const matches = screen.getAllByLabelText(new RegExp(`^${label}`));
+  return matches.find((el) => el.closest('form')) ?? matches[0];
+};
 
 const VESTAS = { id: 'a', name: 'VESTAS', location: 'CDMX', contact: null, manufacturer_models: [{ count: 7 }] };
 
@@ -87,6 +92,7 @@ beforeEach(() => {
   mocks.childCalls.length = 0;
   mocks.childResult = { data: [], error: null };
   mocks.isCalls.length = 0;
+  mocks.byTable = {};
   mocks.isResult = { data: [], error: null };
   mocks.headCount = 0;
   mocks.writes.length = 0;
@@ -512,5 +518,215 @@ describe('AdminRegistryPage: Clientes con contactos y pestaña «Contactos sin a
       table: 'company_contacts',
       payload: { name: 'Sin dueño', job_title: null, email: null, phone: null, company_id: null, is_active: true },
     });
+  });
+});
+
+describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => {
+  const ANA = {
+    id: 'u1', full_name: 'Ana Ruiz', first_name: 'Ana', last_name: 'Ruiz', second_last_name: null, employee_number: 1042,
+    hire_date: '2020-01-15', work_email: 'ana@vnd.com', work_phone: null, department: 'Operaciones', area: null,
+    position_type: null, shift_type: null, is_technician: false, specialty: null, technician_role: null, is_active: true,
+    job_position_id: 'p1', manager_id: 'u2',
+    job_positions: { name: 'PLANNER', company: 'VND GROUP' }, manager: { full_name: 'Luis Mora' },
+    // aunque llegara (no debe: el select no lo pide), la tarjeta nunca muestra datos personales
+    curp: 'RUIA900101MDFXXX00', nss: '12345678901',
+  };
+  const LUIS = { ...ANA, id: 'u2', full_name: 'Luis Mora', manager_id: null, manager: null, job_positions: null, job_position_id: null, hire_date: null, work_email: null, department: null, employee_number: null };
+  const PUESTOS = [
+    { id: 'p1', name: 'PLANNER', company: 'VND GROUP' },
+    { id: 'p2', name: 'PLANNER', company: 'SALVACON' },
+  ];
+  const tab = (name) => screen.getByRole('tab', { name: new RegExp(name) });
+  const nombre = () => screen.getByLabelText(/^Nombre(?!\()/); // «Nombre*», no «Nombre(s)»
+
+  it('Colaboradores: pide solo la ficha laboral (nunca datos personales) y muestra puesto, empresa y jefe', async () => {
+    mocks.result = { data: [ANA, LUIS], error: null };
+    renderAt('rh');
+    const card = await cardOf('Ana Ruiz');
+    expect(tab('Colaboradores')).toHaveAttribute('aria-selected', 'true');
+    const select = mocks.calls.find((c) => c.table === 'collaborators').cols;
+    expect(select).toContain('job_positions(name, company)');
+    expect(select).toContain('manager:collaborators!manager_id(full_name)');
+    for (const sensible of ['*', 'curp', 'nss', 'rfc', 'birth_date', 'gender', 'marital', 'children', 'blood', 'health', 'residence', 'personal_', 'home_phone', 'emergency', 'risk_premium', 'contract', 'education', 'degree']) {
+      expect(select, sensible).not.toContain(sensible);
+    }
+    expect(card).toHaveTextContent('PLANNER');
+    expect(card).toHaveTextContent('VND GROUP');
+    expect(card).toHaveTextContent('Luis Mora');
+    expect(card).toHaveTextContent('ana@vnd.com');
+    expect(card).toHaveTextContent('15/1/2020'); // fecha de columna date: sin correrse un día por la zona horaria
+    expect(card).not.toHaveTextContent('RUIA900101');
+    expect(card).not.toHaveTextContent('12345678901');
+    expect(within(card).getByText('Activo')).toHaveAttribute('data-status', 'done');
+    // el jefe sin datos: la tarjeta oculta lo vacío (sin guiones)
+    expect(within(await cardOf('Luis Mora')).queryByText('—')).toBeNull();
+  });
+
+  it('la búsqueda encuentra por puesto, empresa o jefe, pero no por id', async () => {
+    mocks.result = { data: [ANA, LUIS], error: null };
+    renderAt('rh');
+    await cardOf('Ana Ruiz');
+    const search = screen.getByPlaceholderText('Buscar...');
+    fireEvent.change(search, { target: { value: 'planner' } });
+    expect(screen.queryByRole('heading', { level: 3, name: 'Luis Mora' })).toBeNull();
+    fireEvent.change(search, { target: { value: 'p1' } }); // el id del puesto no se busca
+    expect(screen.getByText('No hay registros para mostrar')).toBeInTheDocument();
+  });
+
+  it('alta: puesto (nombre · empresa) y jefe como relaciones, número entero, fecha y booleanos', async () => {
+    mocks.result = { data: [ANA], error: null };
+    mocks.byTable = { job_positions: { data: PUESTOS, error: null } };
+    renderAt('rh');
+    await cardOf('Ana Ruiz');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo colaborador/ }));
+    const puesto = await screen.findByLabelText(/^Puesto/);
+    await waitFor(() => expect(within(puesto).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin puesto', 'PLANNER · VND GROUP', 'PLANNER · SALVACON']));
+    fireEvent.change(nombre(), { target: { value: ' Beto Díaz ' } });
+    fireEvent.change(puesto, { target: { value: 'p2' } });
+    fireEvent.change(screen.getByLabelText(/^Jefe directo/), { target: { value: 'u1' } });
+    fireEvent.change(field('No. de empleado'), { target: { value: '2001' } });
+    fireEvent.change(field('Fecha de ingreso'), { target: { value: '2024-03-05' } });
+    fireEvent.change(field('Técnico'), { target: { value: 'true' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar colaborador' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0].table).toBe('collaborators');
+    expect(mocks.writes[0].payload).toMatchObject({
+      full_name: 'Beto Díaz', job_position_id: 'p2', manager_id: 'u1', employee_number: 2001, hire_date: '2024-03-05',
+      is_technician: true, is_active: true, work_email: null,
+    });
+    expect(Object.keys(mocks.writes[0].payload)).not.toEqual(expect.arrayContaining(['curp', 'nss', 'rfc']));
+  });
+
+  it('edición: un colaborador no puede ser su propio jefe y el no. de empleado debe ser entero', async () => {
+    mocks.result = { data: [ANA, LUIS], error: null };
+    renderAt('rh');
+    fireEvent.click(within(await cardOf('Ana Ruiz')).getByRole('button', { name: /Editar/ }));
+    const jefe = await screen.findByLabelText(/^Jefe directo/);
+    await waitFor(() => expect(within(jefe).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin jefe directo', 'Luis Mora']));
+    expect(jefe).toHaveValue('u2');
+    expect(field('Fecha de ingreso')).toHaveValue('2020-01-15');
+    fireEvent.change(field('No. de empleado'), { target: { value: '10.5' } });
+    fireEvent.submit(nombre().closest('form'));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Los valores numéricos deben ser mayores que cero.' })));
+    expect(mocks.writes).toHaveLength(0);
+    fireEvent.change(field('No. de empleado'), { target: { value: '1043' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'collaborators', val: 'u1' });
+    expect(mocks.writes[0].payload).toMatchObject({ employee_number: 1043, manager_id: 'u2', job_position_id: 'p1' });
+  });
+
+  it('Puestos: pestaña propia con conteo de colaboradores (singular/plural) y alta', async () => {
+    mocks.result = { data: [ANA], error: null };
+    renderAt('rh');
+    await cardOf('Ana Ruiz');
+    mocks.result = {
+      error: null,
+      data: [
+        { id: 'p1', name: 'PLANNER', company: 'VND GROUP', is_active: true, collaborators: [{ count: 3 }] },
+        { id: 'p2', name: 'AUDITOR', company: null, is_active: false, collaborators: [{ count: 1 }] },
+        { id: 'p3', name: 'VACANTE', company: 'ZONA EPI', is_active: true, collaborators: [] },
+      ],
+    };
+    fireEvent.click(tab('Puestos'));
+    const planner = await cardOf('PLANNER');
+    expect(mocks.calls.find((c) => c.table === 'job_positions' && c.cols.includes('collaborators(count)'))).toBeTruthy();
+    expect(planner).toHaveTextContent('3 colaboradores');
+    expect(planner).toHaveTextContent('VND GROUP');
+    expect(await cardOf('AUDITOR')).toHaveTextContent('1 colaborador');
+    expect(await cardOf('AUDITOR')).not.toHaveTextContent('1 colaboradores');
+    expect(within(await cardOf('AUDITOR')).getByText('Inactivo')).toHaveAttribute('data-status', 'cancelled');
+    expect(await cardOf('VACANTE')).toHaveTextContent('0 colaboradores');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo puesto/ }));
+    fireEvent.change(field('Puesto'), { target: { value: 'COORDINADOR' } });
+    fireEvent.change(field('Empresa'), { target: { value: 'SALVACON' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar puesto' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toEqual({ op: 'insert', table: 'job_positions', payload: { name: 'COORDINADOR', company: 'SALVACON', is_active: true } });
+  });
+
+  it('nombre de puesto repetido en la misma empresa: mensaje claro', async () => {
+    mocks.write = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "job_positions_name_company_key"' } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderAt('rh');
+    await screen.findByText('No hay registros para mostrar');
+    fireEvent.click(tab('Puestos'));
+    await screen.findByText('No hay registros para mostrar');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo puesto/ }));
+    fireEvent.change(field('Puesto'), { target: { value: 'PLANNER' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar puesto' }));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Ya existe un registro con ese nombre.' })));
+    expect(JSON.stringify(mocks.toast.mock.calls)).not.toContain('job_positions_name_company_key');
+  });
+});
+
+describe('AdminRegistryPage: filtros de Recursos Humanos', () => {
+  const base = {"first_name":null,"last_name":null,"second_last_name":null,"employee_number":null,"hire_date":null,"work_email":null,"work_phone":null,"department":null,"area":null,"position_type":null,"shift_type":null,"specialty":null,"technician_role":null,"job_position_id":null,"manager_id":null,"manager":null};
+  const mk = (id, name, extra) => ({ ...base, id, full_name: name, is_active: true, is_technician: false, job_positions: null, ...extra });
+  const DATOS = [
+    mk('a', 'Ana Activa', { is_technician: true, job_positions: { name: 'TECNICO', company: 'VND GROUP' } }),
+    mk('b', 'Beto Baja', { is_active: false, is_technician: true, job_positions: { name: 'TECNICO', company: 'SALVACON' } }),
+    mk('c', 'Carla Oficina', { job_positions: { name: 'ADMIN', company: 'SALVACON' } }),
+    mk('d', 'Dani Sin Puesto', {}),
+  ];
+  const filtro = (nombre) => within(screen.getByRole('group', { name: 'Filtros' })).getByLabelText(nombre);
+  const nombres = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+  const open = async () => {
+    mocks.result = { data: DATOS, error: null };
+    renderAt('rh');
+    await cardOf('Ana Activa');
+  };
+
+  it('ofrece Estado, Técnico y Empresa; las empresas salen de los datos y «Sin dato» aparece si hay colaboradores sin puesto', async () => {
+    await open();
+    expect(within(filtro('Estado')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Activo', 'Inactivo']);
+    expect(within(filtro('Técnico')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Sí', 'No']);
+    expect(within(filtro('Empresa')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'SALVACON', 'VND GROUP', 'Sin dato']);
+    expect(nombres()).toHaveLength(4);
+  });
+
+  it('filtra por estado, por técnico y por empresa, y los filtros se combinan entre sí', async () => {
+    await open();
+    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
+    expect(nombres()).toEqual(['Beto Baja']);
+    fireEvent.change(filtro('Estado'), { target: { value: '' } });
+    fireEvent.change(filtro('Técnico'), { target: { value: 'true' } });
+    expect(nombres()).toEqual(['Ana Activa', 'Beto Baja']);
+    fireEvent.change(filtro('Empresa'), { target: { value: 'SALVACON' } });
+    expect(nombres()).toEqual(['Beto Baja']);
+    expect(screen.getByText('1 / 4')).toBeInTheDocument();
+  });
+
+  it('«Sin dato» encuentra a quien no tiene puesto; se combina con la búsqueda; «Limpiar filtros» restablece', async () => {
+    await open();
+    fireEvent.change(filtro('Empresa'), { target: { value: '__empty__' } });
+    expect(nombres()).toEqual(['Dani Sin Puesto']);
+    fireEvent.change(filtro('Empresa'), { target: { value: 'SALVACON' } });
+    fireEvent.change(screen.getByPlaceholderText('Buscar...'), { target: { value: 'carla' } });
+    expect(nombres()).toEqual(['Carla Oficina']);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(filtro('Empresa')).toHaveValue('');
+    expect(nombres()).toEqual(['Carla Oficina']); // la búsqueda sigue; solo se quitaron los filtros
+    expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
+  });
+
+  it('sin coincidencias muestra el estado vacío; cada pestaña tiene sus propios filtros', async () => {
+    await open();
+    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
+    fireEvent.change(filtro('Técnico'), { target: { value: 'false' } });
+    expect(screen.getByText('No hay registros para mostrar')).toBeInTheDocument();
+    mocks.result = { data: [{ id: 'p1', name: 'ADMIN', company: 'SALVACON', is_active: true, collaborators: [] }], error: null };
+    fireEvent.click(screen.getByRole('tab', { name: /Puestos/ }));
+    await cardOf('ADMIN');
+    expect(within(filtro('Estado')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Activo']);
+    expect(filtro('Estado')).toHaveValue('');
+    expect(within(screen.getByRole('group', { name: 'Filtros' })).queryByLabelText('Técnico')).toBeNull();
+  });
+
+  it('los registros sin filtros definidos (fabricantes) no muestran la barra de filtros', async () => {
+    mocks.result = { data: [VESTAS], error: null };
+    renderAt('fabricantes');
+    await cardOf('VESTAS');
+    expect(screen.queryByRole('group', { name: 'Filtros' })).toBeNull();
   });
 });

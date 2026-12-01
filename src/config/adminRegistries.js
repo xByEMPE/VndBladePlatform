@@ -11,17 +11,19 @@ import {
   Gauge,
   Cpu,
   Wind,
+  Briefcase,
 } from 'lucide-react';
 
 /**
  * Registros del Centro Administrativo. Cada entrada define una vista de tabla.
  * Los registros sin `source` aún no tienen fuente de datos: sus vistas muestran el estado vacío.
- * @typedef {{ key: string, label: string, type?: 'text' | 'number' | 'date' | 'enum', options?: Record<string, string>, tones?: Record<string, string> }} RegistryColumn
+ * `searchable: false` excluye la columna de la búsqueda (ids de relación).
+ * @typedef {{ key: string, label: string, type?: 'text' | 'number' | 'date' | 'enum', options?: Record<string, string>, tones?: Record<string, string>, searchable?: boolean }} RegistryColumn
  * Tarjeta (vista por defecto, como Parques Eólicos): `title` y `badge` son claves de columna; `subtitle` muestra un
  * número con icono y su unidad (singular, plural); `fields` son columnas en una rejilla de 2 (span 1 o 2); `compact`
  * reduce la tarjeta a título + campos en línea (catálogos de una sola columna útil, como Servicios).
  * `hideEmpty` omite los campos sin valor (fichas técnicas con muchos datos opcionales).
- * @typedef {{ title: string, badge?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
+ * @typedef {{ title: string, badge?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit?: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
  * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea', 'select',
  * este último con las `options` de la columna, o 'number' —magnitud > 0—; `wide` ocupa las dos columnas); `defaults` son los
  * valores iniciales del alta; `texts` son los textos fijos (español).
@@ -33,7 +35,9 @@ import {
  * completo (`source`, `columns`, `card`, `form`, `children`) con su propia búsqueda. `badgeCount` muestra en la pestaña
  * cuántas filas tiene aunque no esté abierta. Un campo de formulario 'relation' elige una fila de otra tabla
  * (`relation`: table, label, order y `empty`, el texto de la opción vacía).
- * @typedef {{ id: string, label: string, badgeCount?: boolean, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
+ * `filters` (claves de columna) añade selectores de filtro a la lista: en una columna 'enum' usan sus opciones y en las demás
+ * los valores que haya en las filas.
+ * @typedef {{ id: string, label: string, badgeCount?: boolean, filters?: Array<{ key: string }>, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
  * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, sections?: RegistrySection[], source?: RegistrySource }} AdminRegistry
  */
 
@@ -61,6 +65,7 @@ const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress',
 /** Estado activo/inactivo de clientes y contactos (columna booleana `is_active`): valor -> etiqueta y color de la píldora. */
 const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
 const ACTIVE_TONES = Object.freeze({ true: 'done', false: 'cancelled' });
+const YES_NO_OPTIONS = Object.freeze({ true: 'Sí', false: 'No' });
 
 const CLIENT_COLUMNS = [
   { key: 'name', label: 'Nombre' },
@@ -76,7 +81,40 @@ const CONTACT_COLUMNS = [
   { key: 'job_title', label: 'Puesto' },
   { key: 'email', label: 'Correo' },
   { key: 'phone', label: 'Teléfono' },
-  { key: 'company_id', label: 'Cliente' },
+  { key: 'company_id', label: 'Cliente', searchable: false },
+  { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+];
+
+/** Ficha laboral de un colaborador. Las columnas con `searchable: false` son ids de relación (solo sirven al formulario). */
+const COLLABORATOR_COLUMNS = [
+  { key: 'full_name', label: 'Nombre' },
+  { key: 'position_name', label: 'Puesto' },
+  { key: 'position_company', label: 'Empresa' },
+  { key: 'manager_name', label: 'Jefe directo' },
+  { key: 'employee_number', label: 'No. de empleado' },
+  { key: 'area', label: 'Área' },
+  { key: 'department', label: 'Departamento' },
+  { key: 'work_email', label: 'Correo de trabajo' },
+  { key: 'work_phone', label: 'Teléfono de trabajo' },
+  { key: 'hire_date', label: 'Fecha de ingreso', type: 'date' },
+  { key: 'specialty', label: 'Especialidad' },
+  { key: 'technician_role', label: 'Rol técnico' },
+  { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+  // solo formulario
+  { key: 'first_name', label: 'Nombre(s)' },
+  { key: 'last_name', label: 'Apellido paterno' },
+  { key: 'second_last_name', label: 'Apellido materno' },
+  { key: 'job_position_id', label: 'Puesto', searchable: false },
+  { key: 'manager_id', label: 'Jefe directo', searchable: false },
+  { key: 'position_type', label: 'Tipo de puesto' },
+  { key: 'shift_type', label: 'Turno' },
+  { key: 'is_technician', label: 'Técnico', type: 'enum', options: YES_NO_OPTIONS },
+];
+
+const JOB_POSITION_COLUMNS = [
+  { key: 'name', label: 'Puesto' },
+  { key: 'company', label: 'Empresa' },
+  { key: 'collaborators_count', label: 'Colaboradores', type: 'number' },
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
 ];
 
@@ -276,7 +314,92 @@ export const ADMIN_REGISTRIES = Object.freeze([
     },
     source: { table: 'materials', select: 'id, category, name, description, brands', order: 'name' },
   },
-  { id: 'rh', label: 'Recursos Humanos', icon: UserCog, columns: DEFAULT_COLUMNS },
+  {
+    id: 'rh',
+    label: 'Recursos Humanos',
+    icon: UserCog,
+    description: 'Consulta la ficha laboral de los colaboradores y el catálogo de puestos.',
+    columns: COLLABORATOR_COLUMNS,
+    sections: [
+      {
+        // Solo la ficha LABORAL: los datos personales (CURP, NSS, RFC, salud, contactos de emergencia…) ni se piden a la
+        // base ni se muestran hasta que el permiso de RH se ajuste en el backend (select explícito, nunca `*`).
+        id: 'colaboradores',
+        label: 'Colaboradores',
+        columns: COLLABORATOR_COLUMNS,
+        filters: [{ key: 'is_active' }, { key: 'is_technician' }, { key: 'position_company' }],
+        card: {
+          title: 'full_name',
+          badge: 'is_active',
+          hideEmpty: true,
+          subtitle: { key: 'position_name', icon: Briefcase },
+          fields: [
+            { key: 'position_company' }, { key: 'employee_number' }, { key: 'manager_name', span: 2 },
+            { key: 'area' }, { key: 'department' }, { key: 'work_email', span: 2 }, { key: 'work_phone' },
+            { key: 'hire_date' }, { key: 'specialty' }, { key: 'technician_role' },
+          ],
+        },
+        form: {
+          texts: {
+            new: 'Nuevo colaborador', newHint: 'Da de alta la ficha laboral de un colaborador.', save: 'Guardar colaborador',
+            edit: 'Editar colaborador', created: 'Colaborador creado', updated: 'Colaborador actualizado',
+          },
+          defaults: { is_active: 'true', is_technician: 'false' },
+          fields: [
+            { key: 'full_name', required: true, wide: true }, { key: 'first_name' }, { key: 'last_name' }, { key: 'second_last_name' },
+            { key: 'job_position_id', input: 'relation', relation: { table: 'job_positions', label: ['name', 'company'], order: 'name', empty: 'Sin puesto' } },
+            { key: 'manager_id', input: 'relation', relation: { table: 'collaborators', label: 'full_name', order: 'full_name', empty: 'Sin jefe directo' } },
+            { key: 'employee_number', input: 'integer' }, { key: 'hire_date', input: 'date' },
+            { key: 'work_email', input: 'email' }, { key: 'work_phone', input: 'tel' },
+            { key: 'department' }, { key: 'area' }, { key: 'position_type' }, { key: 'shift_type' },
+            { key: 'specialty' }, { key: 'technician_role' },
+            { key: 'is_technician', input: 'boolean', required: true }, { key: 'is_active', input: 'boolean', required: true },
+          ],
+        },
+        source: {
+          table: 'collaborators',
+          select:
+            'id, full_name, first_name, last_name, second_last_name, employee_number, hire_date, work_email, work_phone, department, area, ' +
+            'position_type, shift_type, is_technician, specialty, technician_role, is_active, job_position_id, manager_id, ' +
+            'job_positions(name, company), manager:collaborators!manager_id(full_name)',
+          order: 'full_name',
+          map: ({ job_positions, manager, ...row }) => ({
+            ...row,
+            position_name: job_positions?.name ?? null,
+            position_company: job_positions?.company ?? null,
+            manager_name: manager?.full_name ?? null,
+          }),
+        },
+      },
+      {
+        id: 'puestos',
+        label: 'Puestos',
+        columns: JOB_POSITION_COLUMNS,
+        filters: [{ key: 'is_active' }, { key: 'company' }],
+        card: {
+          title: 'name',
+          badge: 'is_active',
+          hideEmpty: true,
+          subtitle: { key: 'collaborators_count', icon: Users, unit: ['colaborador', 'colaboradores'] },
+          fields: [{ key: 'company', span: 2 }],
+        },
+        form: {
+          texts: {
+            new: 'Nuevo puesto', newHint: 'Da de alta un puesto del catálogo.', save: 'Guardar puesto',
+            edit: 'Editar puesto', created: 'Puesto creado', updated: 'Puesto actualizado',
+          },
+          defaults: { is_active: 'true' },
+          fields: [{ key: 'name', required: true }, { key: 'company' }, { key: 'is_active', input: 'boolean', required: true }],
+        },
+        source: {
+          table: 'job_positions',
+          select: 'id, name, company, is_active, collaborators(count)',
+          order: 'name',
+          map: ({ collaborators, ...row }) => ({ ...row, collaborators_count: collaborators?.[0]?.count ?? 0 }),
+        },
+      },
+    ],
+  },
   { id: 'proyectos', label: 'Proyectos (ID. Proyecto)', icon: FolderKanban, columns: DEFAULT_COLUMNS },
   {
     id: 'servicios',

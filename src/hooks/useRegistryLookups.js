@@ -18,9 +18,10 @@ export const useRelationOptions = (form) => {
     let cancelled = false;
     Promise.all(
       relationFields.map(async ({ key, relation }) => {
-        const { data, error } = await supabase.from(relation.table).select(`id, ${relation.label}`).order(relation.order);
+        const labels = [].concat(relation.label); // una columna, o varias que se unen con « · » (puesto · empresa)
+        const { data, error } = await supabase.from(relation.table).select(`id, ${labels.join(', ')}`).order(relation.order);
         if (error) console.error(`Error cargando opciones de ${relation.table}:`, error);
-        return [key, (data ?? []).map((r) => ({ id: r.id, label: String(r[relation.label] ?? '') }))];
+        return [key, (data ?? []).map((r) => ({ id: r.id, label: labels.map((l) => r[l]).filter(Boolean).join(' · ') }))];
       }),
     ).then((entries) => {
       if (!cancelled) setOptions(Object.fromEntries(entries));
