@@ -8,6 +8,24 @@ import { ADMIN_REGISTRIES } from '../config/adminRegistries';
 
 // Módulos de Auditoría, Configuración/roles y Perfil: todo texto fijo que pasa por tx() debe tener
 // su traducción al inglés en literals.en.json (si falta, en inglés se vería en español).
+// Un registro puede traer sus listas en `sections` y cada lista puede traer `children`.
+const registryTexts = () =>
+  ADMIN_REGISTRIES.flatMap((r) => {
+    const parts = [r, ...(r.sections ?? [])];
+    return parts.flatMap((p) => [
+      p.description,
+      ...(p.sections ? [] : [p.label]),
+      ...(p.id !== r.id ? [p.label] : []),
+      ...(p.columns ?? []).flatMap((c) => [c.label, ...Object.values(c.options ?? {})]),
+      ...(p.card?.subtitle?.unit ?? []),
+      ...Object.values(p.form?.texts ?? {}),
+      ...(p.form?.deleteNote ? [p.form.deleteNote.text] : []),
+      ...(p.children
+        ? [p.children.openLabel, p.children.title, p.children.empty, ...Object.values(p.children.form.texts), ...p.children.columns.map((c) => c.label)]
+        : []),
+    ]);
+  }).filter(Boolean);
+
 const FILES = [
   'src/pages/AuditLogsPage.jsx',
   'src/pages/audit/AuditFilters.jsx',
@@ -53,14 +71,9 @@ const FROM_CONSTANTS = [
   'Palas', 'LV', 'Inspecciones',
   // Etiquetas de los registros del Centro Administrativo
   ...ADMIN_REGISTRIES.map((r) => r.label),
-  // Columnas y etiquetas de enum de los registros (la plantilla las pasa por tx)
-  ...ADMIN_REGISTRIES.flatMap((r) => r.columns.flatMap((c) => [c.label, ...Object.values(c.options ?? {})])),
-  // Descripciones de página y unidades de las tarjetas de los registros
-  ...ADMIN_REGISTRIES.flatMap((r) => [r.description, ...(r.card?.subtitle?.unit ?? []), ...Object.values(r.form?.texts ?? {}),
-    ...(r.children
-      ? [r.children.openLabel, r.children.title, r.children.empty, ...Object.values(r.children.form.texts), ...r.children.columns.map((c) => c.label)]
-      : []),
-  ]).filter(Boolean),
+  // Textos de los registros que la plantilla pasa por tx: columnas, etiquetas de enum, descripciones, unidades de las
+  // tarjetas, textos de formularios, secciones (pestañas) y los hijos (hojas de contactos, modelos…)
+  ...registryTexts(),
 ];
 
 const TX_CALL = /\btx\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/g;

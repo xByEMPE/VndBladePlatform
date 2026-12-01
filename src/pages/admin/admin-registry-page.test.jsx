@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   result: { data: [], error: null },
   childResult: { data: [], error: null },
   childCalls: [],
+  isResult: { data: [], error: null },
+  isCalls: [],
+  headCount: 0,
   write: { data: [{ id: 'new' }], error: null },
   calls: [],
   writes: [],
@@ -17,7 +20,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table) => ({
-      select: (cols) => ({
+      select: (cols, opts) =>
+        opts?.head
+          ? // Conteo para la pestaña: select('id', { count: 'exact', head: true }).is(columna, null)
+            { is: () => Promise.resolve({ count: mocks.headCount, error: null }) }
+          : {
+        // Lista filtrada por columna nula (contactos sin cliente)
+        is: (column, value) => ({
+          order: (col) => {
+            mocks.isCalls.push({ table, cols, col, is: [column, value] });
+            return Promise.resolve(mocks.isResult);
+          },
+        }),
         order: (col) => {
           mocks.calls.push({ table, cols, col });
           return Promise.resolve(mocks.result);
@@ -29,7 +43,7 @@ vi.mock('@/lib/supabase', () => ({
             return Promise.resolve(mocks.childResult);
           },
         }),
-      }),
+      },
       insert: (payload) => ({
         select: () => {
           mocks.writes.push({ op: 'insert', table, payload });
@@ -72,6 +86,9 @@ beforeEach(() => {
   mocks.calls.length = 0;
   mocks.childCalls.length = 0;
   mocks.childResult = { data: [], error: null };
+  mocks.isCalls.length = 0;
+  mocks.isResult = { data: [], error: null };
+  mocks.headCount = 0;
   mocks.writes.length = 0;
   mocks.toast.mockClear();
   mocks.result = { data: [], error: null };
@@ -366,5 +383,134 @@ describe('AdminRegistryPage: modelos de un fabricante (hoja de hijos)', () => {
     renderAt('materiales');
     await cardOf('Llave');
     expect(screen.queryByRole('button', { name: /Ver modelos/ })).toBeNull();
+  });
+});
+
+describe('AdminRegistryPage: Clientes con contactos y pestaña «Contactos sin asignar»', () => {
+  const ACME = { id: 'c1', name: 'ACME', legal_name: 'ACME SA de CV', tax_id: 'AAA010101AAA', address: null, is_active: true, company_contacts: [{ count: 2 }] };
+  const BETA = { id: 'c2', name: 'BETA', legal_name: null, tax_id: null, address: null, is_active: false, company_contacts: [] };
+  const HUERFANO = { id: 'k1', name: 'Ana Pérez', job_title: 'Compras', email: 'ana@x.com', phone: null, is_active: true, company_id: null };
+  const tab = (name) => screen.getByRole('tab', { name: new RegExp(name) });
+
+  it('muestra las pestañas Clientes y «Contactos sin asignar» (con su conteo) y abre en Clientes', async () => {
+    mocks.result = { data: [ACME, BETA], error: null };
+    mocks.headCount = 105;
+    renderAt('cliente');
+    const acme = await cardOf('ACME');
+    expect(tab('Clientes')).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(tab('Contactos sin asignar')).toHaveTextContent('105'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Cliente' })).toBeInTheDocument();
+    expect(mocks.calls[0]).toEqual({
+      table: 'companies',
+      cols: 'id, name, legal_name, tax_id, address, is_active, company_contacts(count)',
+      col: 'name',
+    });
+    expect(acme).toHaveTextContent('2 contactos');
+    expect(within(acme).getByText('Activo')).toHaveAttribute('data-status', 'done');
+    const beta = await cardOf('BETA');
+    expect(within(beta).getByText('Inactivo')).toHaveAttribute('data-status', 'cancelled');
+    expect(beta).toHaveTextContent('0 contactos');
+  });
+
+  it('«Ver contactos» abre la hoja del cliente y agrega un contacto enlazado a él', async () => {
+    mocks.result = { data: [ACME], error: null };
+    renderAt('cliente');
+    fireEvent.click(within(await cardOf('ACME')).getByRole('button', { name: /Ver contactos/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Contactos de ACME' })).toBeInTheDocument();
+    expect(mocks.childCalls[0]).toEqual({
+      table: 'company_contacts',
+      cols: 'id, name, job_title, email, phone, is_active',
+      col: 'name',
+      eq: ['company_id', 'c1'],
+    });
+    expect(await within(dialog).findByText('Este cliente aún no tiene contactos.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agregar contacto' }));
+    fireEvent.change(field('Nombre'), { target: { value: 'Luis Gómez' } });
+    fireEvent.change(field('Correo'), { target: { value: 'luis@acme.com' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar contacto' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toEqual({
+      op: 'insert',
+      table: 'company_contacts',
+      payload: { name: 'Luis Gómez', job_title: null, email: 'luis@acme.com', phone: null, is_active: true, company_id: 'c1' },
+    });
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Contacto creado', description: 'Luis Gómez' }));
+  });
+
+  it('el estado activo/inactivo se guarda como booleano al editar un cliente', async () => {
+    mocks.result = { data: [ACME], error: null };
+    renderAt('cliente');
+    fireEvent.click(within(await cardOf('ACME')).getByRole('button', { name: /Editar/ }));
+    expect(field('Estado')).toHaveValue('true');
+    fireEvent.change(field('Estado'), { target: { value: 'false' } });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'companies', val: 'c1' });
+    expect(mocks.writes[0].payload).toMatchObject({ name: 'ACME', is_active: false });
+  });
+
+  it('«Contactos sin asignar»: lista los contactos con company_id nulo y permite asignarles un cliente', async () => {
+    mocks.result = { data: [ACME, BETA], error: null }; // clientes (también alimentan el selector)
+    mocks.isResult = { data: [HUERFANO], error: null };
+    mocks.headCount = 1;
+    renderAt('cliente');
+    await cardOf('ACME');
+    fireEvent.click(tab('Contactos sin asignar'));
+    const card = await cardOf('Ana Pérez');
+    expect(mocks.isCalls[0]).toEqual({
+      table: 'company_contacts',
+      cols: 'id, name, job_title, email, phone, is_active, company_id',
+      col: 'name',
+      is: ['company_id', null],
+    });
+    expect(tab('Contactos sin asignar')).toHaveAttribute('aria-selected', 'true');
+    expect(card).toHaveTextContent('Compras');
+    expect(card).toHaveTextContent('ana@x.com');
+    // editar: el selector de cliente ofrece «Sin cliente» y los clientes de la base
+    fireEvent.click(within(card).getByRole('button', { name: /Editar/ }));
+    const select = await screen.findByLabelText(/^Cliente/);
+    await waitFor(() => expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin cliente', 'ACME', 'BETA']));
+    expect(select).toHaveValue('');
+    fireEvent.change(select, { target: { value: 'c2' } });
+    mocks.isResult = { data: [], error: null }; // al recargar ya no es huérfano
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'company_contacts', val: 'k1' });
+    expect(mocks.writes[0].payload).toMatchObject({ name: 'Ana Pérez', company_id: 'c2', is_active: true });
+    await waitFor(() => expect(screen.queryByRole('heading', { level: 3, name: 'Ana Pérez' })).toBeNull());
+    await waitFor(() => expect(tab('Contactos sin asignar')).toHaveTextContent('0')); // la pestaña refleja el nuevo conteo
+  });
+
+  it('cada pestaña tiene su propia búsqueda (al cambiar de pestaña empieza limpia)', async () => {
+    mocks.result = { data: [ACME, BETA], error: null };
+    mocks.isResult = { data: [HUERFANO], error: null };
+    renderAt('cliente');
+    await cardOf('ACME');
+    fireEvent.change(screen.getByPlaceholderText('Buscar...'), { target: { value: 'beta' } });
+    expect(screen.queryByRole('heading', { level: 3, name: 'ACME' })).toBeNull();
+    fireEvent.click(tab('Contactos sin asignar'));
+    await cardOf('Ana Pérez');
+    expect(screen.getByPlaceholderText('Buscar...')).toHaveValue('');
+    fireEvent.click(tab('Clientes'));
+    await cardOf('ACME');
+    expect(screen.getByPlaceholderText('Buscar...')).toHaveValue('');
+  });
+
+  it('«Nuevo contacto» en «Contactos sin asignar» guarda sin cliente (NULL) por omisión', async () => {
+    mocks.result = { data: [ACME], error: null };
+    renderAt('cliente');
+    await cardOf('ACME');
+    fireEvent.click(tab('Contactos sin asignar'));
+    await screen.findByText('No hay registros para mostrar');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo contacto/ }));
+    fireEvent.change(field('Nombre'), { target: { value: 'Sin dueño' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar contacto' }));
+    await waitFor(() => expect(mocks.writes).toHaveLength(1));
+    expect(mocks.writes[0]).toEqual({
+      op: 'insert',
+      table: 'company_contacts',
+      payload: { name: 'Sin dueño', job_title: null, email: null, phone: null, company_id: null, is_active: true },
+    });
   });
 });

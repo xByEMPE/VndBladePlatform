@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Construction } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -10,10 +10,12 @@ import BentoCard from '@/components/ui/BentoCard';
 import WindFarmsPage from '@/pages/WindFarmsPage';
 import { useRegistryRows } from '@/hooks/useRegistryRows';
 import { useRegistryMutations } from '@/hooks/useRegistryMutations';
+import { useRelationOptions, useRowCount } from '@/hooks/useRegistryLookups';
 
 /**
  * Vista de un registro administrativo. Los registros con `source` (fabricantes, materiales, servicios) leen sus filas
- * de la base y permiten alta y edición; «Reg. P.E» muestra la gestión de parques eólicos; el resto sigue en estado vacío.
+ * de la base y permiten alta y edición; los que tienen `sections` (Cliente) las muestran como pestañas, cada una con su
+ * propia lista y búsqueda; «Reg. P.E» muestra la gestión de parques eólicos; el resto sigue en estado vacío.
  */
 const AdminRegistryPage = () => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
@@ -34,8 +36,12 @@ const AdminRegistryPage = () => {
     );
   }
 
+  if (registry.sections) {
+    return <SectionedRegistry registry={registry} />;
+  }
+
   if (registry.source) {
-    return <DataRegistry registry={registry} />;
+    return <DataRegistry registry={registry} config={registry} />;
   }
 
   return (
@@ -58,28 +64,63 @@ const AdminRegistryPage = () => {
   );
 };
 
-/** Registro con fuente de datos: tarjetas con alta y edición (RLS decide quién puede escribir). */
-const DataRegistry = ({ registry }) => {
-  const { rows, loading, error, reload } = useRegistryRows(registry.source);
-  const { create, update } = useRegistryMutations(registry, reload);
+/**
+ * Una lista con fuente de datos: tarjetas con alta y edición (RLS decide quién puede escribir).
+ * `config` es el registro mismo o una de sus secciones (source, columns, card, form, children).
+ */
+const DataRegistry = ({ registry, config, tabs, onCount }) => {
+  const { rows, loading, error, reload } = useRegistryRows(config.source);
+  const { create, update } = useRegistryMutations(config, reload);
+  const relations = useRelationOptions(config.form);
+
+  // Avisa a la pestaña cuántas filas tiene (p. ej. «Contactos sin asignar» baja al asignarle un cliente a un contacto)
+  useEffect(() => {
+    if (!loading && !error) onCount?.(rows.length);
+  }, [loading, error, rows.length, onCount]);
+
   return (
     <AdminRegistryTemplate
       title={registry.label}
       description={registry.description}
       icon={registry.icon}
-      columns={registry.columns}
-      card={registry.card}
+      columns={config.columns}
+      card={config.card}
       rows={rows}
       loading={loading}
       error={error}
       onRetry={reload}
-      form={registry.form}
+      form={config.form}
+      relations={relations}
       onCreate={create}
       onUpdate={update}
-      childSpec={registry.children}
+      childSpec={config.children}
       onChildrenChanged={reload}
+      tabs={tabs}
     />
   );
+};
+
+/** Registro con varias listas: pestañas bajo el encabezado, cada sección con su propia búsqueda y datos. */
+const SectionedRegistry = ({ registry }) => {
+  const [activeId, setActiveId] = useState(registry.sections[0].id);
+  const active = registry.sections.find((s) => s.id === activeId) ?? registry.sections[0];
+
+  // Conteo de las pestañas con `badgeCount`: se consulta al entrar y lo corrige la lista cuando está abierta
+  const counted = registry.sections.find((s) => s.badgeCount);
+  const [count, setCount] = useRowCount(counted?.source, Boolean(counted));
+  const onCount = useCallback((n) => active.badgeCount && setCount(n), [active.badgeCount, setCount]);
+
+  const tabs = useMemo(
+    () => ({
+      items: registry.sections.map((s) => ({ id: s.id, label: s.label, count: s.badgeCount ? count : null })),
+      active: active.id,
+      onChange: setActiveId,
+    }),
+    [registry.sections, active.id, count],
+  );
+
+  // `key`: cada pestaña monta su propia lista (su búsqueda y sus datos empiezan limpios)
+  return <DataRegistry key={active.id} registry={registry} config={active} tabs={tabs} onCount={onCount} />;
 };
 
 export default AdminRegistryPage;

@@ -5,13 +5,14 @@ import { tx } from '@/i18n/tx';
 
 /**
  * Valores del formulario -> columnas de la tabla: texto recortado y vacío como NULL; los campos 'number' van como
- * número (NaN si no lo es, para que la validación lo rechace).
+ * número (NaN si no lo es, para que la validación lo rechace) y los 'boolean' ('true'/'false') como booleano.
  */
 const toPayload = (fields, values) =>
   Object.fromEntries(
     fields.map(({ key, input }) => {
       const v = String(values[key] ?? '').trim();
       if (v === '') return [key, null];
+      if (input === 'boolean') return [key, v === 'true'];
       return [key, input === 'number' ? Number(v) : v];
     }),
   );

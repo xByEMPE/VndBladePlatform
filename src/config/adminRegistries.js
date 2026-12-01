@@ -29,7 +29,12 @@ import {
  * Hijos de un registro (fase 3): se abren desde la tarjeta del padre en una hoja con mini-tarjetas, alta y edición.
  * `linkColumn` es la columna de la tabla hija que apunta al padre; `title` lleva `{{name}}` (nombre del padre).
  * @typedef {{ openLabel: string, title: string, empty: string, linkColumn: string, source: RegistrySource, columns: RegistryColumn[], card: RegistryCard, form: RegistryForm }} RegistryChildren
- * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} AdminRegistry
+ * Secciones (pestañas) de un registro con varias listas (Clientes y «Contactos sin asignar»; RH): cada una es como un registro
+ * completo (`source`, `columns`, `card`, `form`, `children`) con su propia búsqueda. `badgeCount` muestra en la pestaña
+ * cuántas filas tiene aunque no esté abierta. Un campo de formulario 'relation' elige una fila de otra tabla
+ * (`relation`: table, label, order y `empty`, el texto de la opción vacía).
+ * @typedef {{ id: string, label: string, badgeCount?: boolean, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
+ * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, sections?: RegistrySection[], source?: RegistrySource }} AdminRegistry
  */
 
 const DEFAULT_COLUMNS = [
@@ -43,7 +48,8 @@ const DEFAULT_COLUMNS = [
  * `manufacturer_models(count)`); `map` aplana cada fila a las claves de `columns` (así la búsqueda y el orden de la
  * plantilla trabajan sobre valores simples). Sin `source`, el registro sigue en estado vacío.
  * Tipos de columna: 'text' (por defecto), 'number', 'date' y 'enum' (con `options`: valor -> etiqueta en español).
- * @typedef {{ table: string, select: string, order: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
+ * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente).
+ * @typedef {{ table: string, select: string, order: string, isNull?: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
  */
 
 /** Categorías de `materials.category` (CHECK de la base) y su etiqueta en español. */
@@ -51,6 +57,36 @@ const MATERIAL_CATEGORIES = Object.freeze({ consumable: 'Consumible', tool: 'Her
 
 /** Color de la píldora de cada categoría (estados de lib/status: no se inventan colores nuevos). */
 const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress', substance: 'review' });
+
+/** Estado activo/inactivo de clientes y contactos (columna booleana `is_active`): valor -> etiqueta y color de la píldora. */
+const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
+const ACTIVE_TONES = Object.freeze({ true: 'done', false: 'cancelled' });
+
+const CLIENT_COLUMNS = [
+  { key: 'name', label: 'Nombre' },
+  { key: 'legal_name', label: 'Razón social' },
+  { key: 'tax_id', label: 'RFC' },
+  { key: 'address', label: 'Dirección' },
+  { key: 'contacts_count', label: 'Contactos', type: 'number' },
+  { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+];
+
+const CONTACT_COLUMNS = [
+  { key: 'name', label: 'Nombre' },
+  { key: 'job_title', label: 'Puesto' },
+  { key: 'email', label: 'Correo' },
+  { key: 'phone', label: 'Teléfono' },
+  { key: 'company_id', label: 'Cliente' },
+  { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+];
+
+const CONTACT_CARD = {
+  title: 'name',
+  badge: 'is_active',
+  compact: true,
+  hideEmpty: true,
+  fields: [{ key: 'job_title', span: 2 }, { key: 'email', span: 2 }, { key: 'phone', span: 2 }],
+};
 
 /** @type {ReadonlyArray<AdminRegistry>} */
 export const ADMIN_REGISTRIES = Object.freeze([
@@ -129,7 +165,90 @@ export const ADMIN_REGISTRIES = Object.freeze([
     },
   },
   { id: 'componentes', label: 'Componentes', icon: Cpu, columns: DEFAULT_COLUMNS },
-  { id: 'cliente', label: 'Cliente', icon: Users, columns: DEFAULT_COLUMNS },
+  {
+    id: 'cliente',
+    label: 'Cliente',
+    icon: Users,
+    description: 'Consulta los clientes y sus contactos, y los contactos que aún no tienen un cliente asignado.',
+    columns: CLIENT_COLUMNS,
+    sections: [
+      {
+        id: 'clientes',
+        label: 'Clientes',
+        columns: CLIENT_COLUMNS,
+        card: {
+          title: 'name',
+          badge: 'is_active',
+          hideEmpty: true,
+          subtitle: { key: 'contacts_count', icon: Users, unit: ['contacto', 'contactos'] },
+          fields: [{ key: 'legal_name', span: 2 }, { key: 'tax_id' }, { key: 'address', span: 2 }],
+        },
+        form: {
+          texts: {
+            new: 'Nuevo cliente', newHint: 'Da de alta un cliente.', save: 'Guardar cliente',
+            edit: 'Editar cliente', created: 'Cliente creado', updated: 'Cliente actualizado',
+          },
+          defaults: { is_active: 'true' },
+          fields: [
+            { key: 'name', required: true }, { key: 'legal_name' }, { key: 'tax_id' },
+            { key: 'is_active', input: 'boolean', required: true }, { key: 'address', input: 'textarea' },
+          ],
+        },
+        children: {
+          openLabel: 'Ver contactos',
+          title: 'Contactos de {{name}}',
+          empty: 'Este cliente aún no tiene contactos.',
+          linkColumn: 'company_id',
+          source: { table: 'company_contacts', select: 'id, name, job_title, email, phone, is_active', order: 'name' },
+          columns: CONTACT_COLUMNS,
+          card: CONTACT_CARD,
+          form: {
+            texts: {
+              new: 'Agregar contacto', newHint: 'Captura los datos del contacto del cliente.', save: 'Guardar contacto',
+              edit: 'Editar contacto', created: 'Contacto creado', updated: 'Contacto actualizado',
+            },
+            defaults: { is_active: 'true' },
+            fields: [
+              { key: 'name', required: true }, { key: 'job_title' }, { key: 'email', input: 'email' },
+              { key: 'phone', input: 'tel' }, { key: 'is_active', input: 'boolean', required: true },
+            ],
+          },
+        },
+        source: {
+          table: 'companies',
+          select: 'id, name, legal_name, tax_id, address, is_active, company_contacts(count)',
+          order: 'name',
+          map: ({ company_contacts, ...row }) => ({ ...row, contacts_count: company_contacts?.[0]?.count ?? 0 }),
+        },
+      },
+      {
+        // Contactos que Salvacon no ligó a ningún cliente (company_id nulo): aquí no se pierden de vista y se les asigna uno.
+        id: 'sin-cliente',
+        label: 'Contactos sin asignar',
+        badgeCount: true,
+        columns: CONTACT_COLUMNS,
+        card: CONTACT_CARD,
+        form: {
+          texts: {
+            new: 'Nuevo contacto', newHint: 'Captura un contacto; puedes asignarle un cliente más tarde.', save: 'Guardar contacto',
+            edit: 'Editar contacto', created: 'Contacto creado', updated: 'Contacto actualizado',
+          },
+          defaults: { is_active: 'true' },
+          fields: [
+            { key: 'name', required: true }, { key: 'job_title' }, { key: 'email', input: 'email' }, { key: 'phone', input: 'tel' },
+            { key: 'company_id', input: 'relation', relation: { table: 'companies', label: 'name', order: 'name', empty: 'Sin cliente' } },
+            { key: 'is_active', input: 'boolean', required: true },
+          ],
+        },
+        source: {
+          table: 'company_contacts',
+          select: 'id, name, job_title, email, phone, is_active, company_id',
+          order: 'name',
+          isNull: 'company_id',
+        },
+      },
+    ],
+  },
   {
     id: 'materiales',
     label: 'Materiales',

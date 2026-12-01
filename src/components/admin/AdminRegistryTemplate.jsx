@@ -35,14 +35,17 @@ const rowTitle = (card, row) => String(row?.[card?.title ?? 'name'] ?? '');
  *   rows: Array<Record<string, unknown>>, loading?: boolean, error?: Error | null, onRetry?: () => void,
  *   onCreate?: (values: Record<string, string>) => Promise<boolean>,
  *   onUpdate?: (id: string, values: Record<string, string>) => Promise<boolean>,
- *   childSpec?: import('@/config/adminRegistries').RegistryChildren, onChildrenChanged?: () => void
+ *   childSpec?: import('@/config/adminRegistries').RegistryChildren, onChildrenChanged?: () => void,
+ *   tabs?: { items: Array<{ id: string, label: string, count?: number | null }>, active: string, onChange: (id: string) => void },
+ *   relations?: Record<string, Array<{ id: string, label: string }>>
  * }} props
+ * Con `tabs`, el registro tiene varias listas (secciones) y se muestran como pestañas bajo el encabezado.
  * Con `childSpec`, cada tarjeta ofrece abrir sus hijos (hoja con mini-tarjetas); `onChildrenChanged` refresca los
  * contadores del padre tras guardar un hijo.
  */
 const AdminRegistryTemplate = ({
   title, description, icon: Icon, columns, card, form, rows, loading = false, error = null, onRetry, onCreate, onUpdate,
-  childSpec, onChildrenChanged,
+  childSpec, onChildrenChanged, tabs, relations,
 }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [query, setQuery] = useState('');
@@ -140,6 +143,28 @@ const AdminRegistryTemplate = ({
             />
           </Reveal>
 
+          {tabs && (
+            <div role="tablist" aria-label={tx('Secciones')} className="inline-flex flex-wrap rounded-md border border-line-subtle p-0.5">
+              {tabs.items.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tabs.active === t.id}
+                  onClick={() => tabs.onChange(t.id)}
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-sm px-4 py-2 text-sm font-medium transition-colors',
+                    FOCUS,
+                    tabs.active === t.id ? 'bg-brand/10 text-brand' : 'text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {tx(t.label)}
+                  {typeof t.count === 'number' && <span className="text-xs tabular-nums opacity-80">{t.count}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+
           {form && onCreate && (
             <BentoCard
               as={motion.section}
@@ -170,7 +195,7 @@ const AdminRegistryTemplate = ({
 
               {createOpen && (
                 <form id="registry-create-panel" onSubmit={submitCreate} className="space-y-4 border-t border-line-subtle p-4 sm:p-5">
-                  <RegistryForm idPrefix="create" form={form} columns={columns} values={createValues} onChange={(k, v) => setCreateValues((p) => ({ ...p, [k]: v }))} />
+                  <RegistryForm idPrefix="create" form={form} columns={columns} values={createValues} relations={relations} onChange={(k, v) => setCreateValues((p) => ({ ...p, [k]: v }))} />
                   <div className="flex flex-col-reverse gap-3 border-t border-line-subtle pt-4 sm:flex-row sm:justify-end">
                     <button type="button" onClick={() => setCreateValues(formValues(form))} className={BTN_SECONDARY}>
                       <RotateCcw size={15} aria-hidden="true" />
@@ -293,7 +318,7 @@ const AdminRegistryTemplate = ({
               </div>
 
               <form id="registry-edit-form" onSubmit={submitEdit} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
+                <RegistryForm idPrefix="edit" form={form} columns={columns} values={editValues} relations={relations} onChange={(k, v) => setEditValues((p) => ({ ...p, [k]: v }))} />
               </form>
 
               <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-line-subtle bg-surface-panel px-4 py-3 sm:flex-row sm:justify-end sm:px-6">

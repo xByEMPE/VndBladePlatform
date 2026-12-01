@@ -10,39 +10,35 @@ export const formValues = (form, row) =>
 
 /**
  * Campos del formulario de un registro (alta y edición comparten el mismo). Las etiquetas salen de las columnas.
- * Tipos de campo: texto (por defecto), 'textarea', 'select' (con las `options` de la columna) y 'number'.
+ * Tipos de campo: texto (por defecto), 'email', 'tel', 'textarea', 'number', 'select' y 'boolean' (ambos con las
+ * `options` de la columna) y 'relation' (elige una fila de otra tabla: sus opciones llegan en `relations`).
  * `wide` ocupa las dos columnas (el nombre y los textarea siempre la ocupan).
  * @param {{
  *   idPrefix: string, form: import('@/config/adminRegistries').RegistryForm,
  *   columns: Array<import('@/config/adminRegistries').RegistryColumn>,
- *   values: Record<string, string>, onChange: (key: string, value: string) => void
+ *   values: Record<string, string>, onChange: (key: string, value: string) => void,
+ *   relations?: Record<string, Array<{ id: string, label: string }>>
  * }} props
  */
-const RegistryForm = ({ idPrefix, form, columns, values, onChange }) => (
+const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {} }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {form.fields.map(({ key, input = 'text', required, wide }) => {
+    {form.fields.map(({ key, input = 'text', required, wide, relation }) => {
       const col = columns.find((c) => c.key === key);
       const id = `${idPrefix}-${key}`;
       const label = tx(col.label);
       const span = wide || input === 'textarea' || key === 'name' ? 'sm:col-span-2' : undefined;
+      const set = (e) => onChange(key, e.target.value);
       if (input === 'textarea') {
         return (
           <Field key={key} id={id} label={label} required={required} className={span}>
-            <textarea
-              id={id}
-              rows={3}
-              value={values[key] ?? ''}
-              onChange={(e) => onChange(key, e.target.value)}
-              required={required}
-              className={cn(INPUT, 'h-auto min-h-[5rem] py-2')}
-            />
+            <textarea id={id} rows={3} value={values[key] ?? ''} onChange={set} required={required} className={cn(INPUT, 'h-auto min-h-[5rem] py-2')} />
           </Field>
         );
       }
-      if (input === 'select') {
+      if (input === 'select' || input === 'boolean') {
         return (
           <Field key={key} id={id} label={label} required={required} className={span}>
-            <select id={id} value={values[key] ?? ''} onChange={(e) => onChange(key, e.target.value)} required={required} className={INPUT}>
+            <select id={id} value={values[key] ?? ''} onChange={set} required={required} className={INPUT}>
               {Object.entries(col.options ?? {}).map(([value, text]) => (
                 <option key={value} value={value}>
                   {tx(text)}
@@ -52,24 +48,29 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange }) => (
           </Field>
         );
       }
-      if (input === 'number') {
+      if (input === 'relation') {
         return (
           <Field key={key} id={id} label={label} required={required} className={span}>
-            <input
-              id={id}
-              type="number"
-              inputMode="decimal"
-              step="any"
-              min="0"
-              value={values[key] ?? ''}
-              onChange={(e) => onChange(key, e.target.value)}
-              required={required}
-              className={INPUT}
-            />
+            <select id={id} value={values[key] ?? ''} onChange={set} required={required} className={INPUT}>
+              <option value="">{tx(relation.empty)}</option>
+              {(relations[key] ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </Field>
         );
       }
-      return <TextField key={key} id={id} label={label} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} />;
+      if (input === 'number') {
+        return (
+          <Field key={key} id={id} label={label} required={required} className={span}>
+            <input id={id} type="number" inputMode="decimal" step="any" min="0" value={values[key] ?? ''} onChange={set} required={required} className={INPUT} />
+          </Field>
+        );
+      }
+      const type = input === 'email' || input === 'tel' ? input : 'text';
+      return <TextField key={key} id={id} label={label} type={type} value={values[key]} onChange={(v) => onChange(key, v)} required={required} className={span} />;
     })}
   </div>
 );

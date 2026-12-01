@@ -28,7 +28,8 @@ export const useRegistryRows = (source, scope) => {
     let cancelled = false;
     setState((s) => ({ rows: s.error ? [] : s.rows, loading: s.rows.length === 0 || Boolean(s.error), error: null }));
     const base = supabase.from(source.table).select(source.select);
-    (scopeColumn ? base.eq(scopeColumn, scopeValue) : base)
+    const filtered = scopeColumn ? base.eq(scopeColumn, scopeValue) : source.isNull ? base.is(source.isNull, null) : base;
+    filtered
       .order(source.order)
       .then(({ data, error }) => {
         if (cancelled) return;
