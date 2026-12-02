@@ -737,52 +737,42 @@ describe('AdminRegistryPage: filtros de Recursos Humanos', () => {
   });
 });
 
-describe('AdminRegistryPage: Servicios con estado y altas que dependen de DEFAULT de la base', () => {
+describe('AdminRegistryPage: Servicios sin campo Estado', () => {
   const SERVICIOS = [
-    { id: 's1', name: 'Montaje', updated_at: '2026-11-27T10:00:00Z', is_active: true },
-    { id: 's2', name: 'Servicio Dummy', updated_at: '2026-11-27T10:00:00Z', is_active: false },
+    { id: 's1', name: 'Montaje', updated_at: '2026-11-27T10:00:00Z' },
+    { id: 's2', name: 'Servicio Dummy', updated_at: '2026-11-27T10:00:00Z' },
   ];
-  const filtro = (nombre) => within(screen.getByRole('group', { name: 'Filtros' })).getByLabelText(nombre);
 
-  it('lee is_active: píldora Activo/Inactivo en la tarjeta y filtro por estado', async () => {
+  it('no pide ni muestra is_active: sin píldora, sin filtro de estado', async () => {
     mocks.result = { data: SERVICIOS, error: null };
     renderAt('servicios');
     const montaje = await cardOf('Montaje');
-    expect(mocks.calls[0].cols).toBe('id, name, category, updated_at, is_active');
-    expect(within(montaje).getByText('Activo')).toHaveAttribute('data-status', 'done');
-    expect(within(await cardOf('Servicio Dummy')).getByText('Inactivo')).toHaveAttribute('data-status', 'cancelled');
-    expect(within(filtro('Estado')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Activo', 'Inactivo']);
-    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
-    expect(screen.queryByRole('heading', { level: 3, name: 'Montaje' })).toBeNull();
-    expect(screen.getByRole('heading', { level: 3, name: 'Servicio Dummy' })).toBeInTheDocument();
+    expect(mocks.calls[0].cols).toBe('id, name, category, updated_at');
+    expect(within(montaje).queryByText('Activo')).toBeNull();
+    expect(within(montaje).queryByText('Inactivo')).toBeNull();
+    expect(screen.queryByLabelText('Estado')).toBeNull();
   });
 
-  it('alta de servicio: envía is_active explícito (por omisión true) y permite crearlo inactivo', async () => {
+  it('alta: no envía is_active (lo llena el DEFAULT de la base) y el formulario no tiene Estado', async () => {
     renderAt('servicios');
     await screen.findByText('No hay registros para mostrar');
     fireEvent.click(screen.getByRole('button', { name: /Nuevo servicio/ }));
-    expect(field('Estado')).toHaveValue('true');
+    expect(screen.queryByLabelText('Estado')).toBeNull();
     fireEvent.change(field('Nombre'), { target: { value: 'Servicio A' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0]).toEqual({ op: 'insert', table: 'services', payload: { name: 'Servicio A', category: null, is_active: true } });
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo servicio/ }));
-    fireEvent.change(field('Nombre'), { target: { value: 'Servicio B' } });
-    fireEvent.change(field('Estado'), { target: { value: 'false' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
-    await waitFor(() => expect(mocks.writes).toHaveLength(2));
-    expect(mocks.writes[1].payload).toEqual({ name: 'Servicio B', category: null, is_active: false });
+    expect(mocks.writes[0]).toEqual({ op: 'insert', table: 'services', payload: { name: 'Servicio A', category: null } });
   });
 
-  it('edición de servicio: cambia el estado a inactivo', async () => {
+  it('edición: no toca is_active', async () => {
     mocks.result = { data: SERVICIOS, error: null };
     renderAt('servicios');
     fireEvent.click(within(await cardOf('Montaje')).getByRole('button', { name: /Editar/ }));
-    expect(field('Estado')).toHaveValue('true');
-    fireEvent.change(field('Estado'), { target: { value: 'false' } });
+    expect(screen.queryByLabelText('Estado')).toBeNull();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'services', val: 's1', payload: { name: 'Montaje', is_active: false } });
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'services', val: 's1', payload: { name: 'Montaje' } });
+    expect(mocks.writes[0].payload).not.toHaveProperty('is_active');
   });
 
   it('companies.roles (NOT NULL con DEFAULT en la base) nunca se envía: ni en el alta ni en la edición de un cliente', async () => {
@@ -885,17 +875,14 @@ describe('AdminRegistryPage: Servicios con categoría', () => {
     expect(await cardOf('Sin categoría')).not.toHaveTextContent('Categoría —');
   });
 
-  it('filtro por categoría con las categorías que hay (y «Sin dato»), combinable con el estado', async () => {
+  it('filtro por categoría con las categorías que hay (y «Sin dato»)', async () => {
     mocks.result = { data: SERV, error: null };
     renderAt('servicios');
     await cardOf('Inspección interna');
     expect(within(filtro('Categoría')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Mantenimiento', 'Servicios de palas', 'Sin dato']);
     fireEvent.change(filtro('Categoría'), { target: { value: 'Servicios de palas' } });
     expect(nombres()).toEqual(['Inspección interna', 'Tensionado']);
-    fireEvent.change(filtro('Estado'), { target: { value: 'false' } });
-    expect(nombres()).toEqual(['Tensionado']);
     fireEvent.change(filtro('Categoría'), { target: { value: '__empty__' } });
-    fireEvent.change(filtro('Estado'), { target: { value: '' } });
     expect(nombres()).toEqual(['Sin categoría']);
   });
 
@@ -911,7 +898,7 @@ describe('AdminRegistryPage: Servicios con categoría', () => {
     fireEvent.change(campo, { target: { value: '  Supervisión ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar servicio' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0].payload).toEqual({ name: 'Nuevo', category: 'Supervisión', is_active: true });
+    expect(mocks.writes[0].payload).toEqual({ name: 'Nuevo', category: 'Supervisión' });
   });
 
   it('edición: precarga la categoría y permite cambiarla', async () => {
@@ -956,60 +943,53 @@ describe('AdminRegistryPage: Componentes (catálogo con orden y estado)', () => 
     expect(screen.queryByRole('button', { name: /Eliminar/ })).toBeNull();
   });
 
-  it('alta: nombre obligatorio, orden entero opcional y estado activo por omisión', async () => {
+  it('es de solo lectura: sin botón de alta, sin editar y sin eliminar', async () => {
     mocks.result = { data: COMP, error: null };
     renderAt('componentes');
     await cardOf('Palas');
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo componente/ }));
-    expect(field('Estado')).toHaveValue('true');
-    fireEvent.change(field('Nombre'), { target: { value: ' Freno ' } });
-    fireEvent.change(field('Orden'), { target: { value: '17' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar componente' }));
-    await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0]).toEqual({ op: 'insert', table: 'components', payload: { name: 'Freno', sort_order: 17, is_active: true } });
-    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Componente creado', description: 'Freno' }));
-  });
-
-  it('orden vacío se guarda como NULL; el orden debe ser un entero mayor que cero', async () => {
-    mocks.result = { data: COMP, error: null };
-    renderAt('componentes');
-    await cardOf('Palas');
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo componente/ }));
-    fireEvent.change(field('Nombre'), { target: { value: 'X' } });
-    fireEvent.change(field('Orden'), { target: { value: '2.5' } });
-    fireEvent.submit(field('Nombre').closest('form'));
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Los valores numéricos deben ser mayores que cero.' })));
-    fireEvent.change(field('Orden'), { target: { value: '0' } });
-    fireEvent.submit(field('Nombre').closest('form'));
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(2)); // 0 tampoco es válido
+    expect(screen.queryByRole('button', { name: /Nuevo componente|Nuevo registro/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Eliminar/ })).toBeNull();
     expect(mocks.writes).toHaveLength(0);
-    fireEvent.change(field('Orden'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar componente' }));
-    await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0].payload).toEqual({ name: 'X', sort_order: null, is_active: true });
   });
 
-  it('edición: reordenar y desactivar; nombre repetido avisa con un mensaje claro', async () => {
+  it('la Pala lista los modelos con su fabricante (de manufacturer_models -> manufacturers) y la longitud en «—»; los demás componentes no', async () => {
     mocks.result = { data: COMP, error: null };
+    mocks.byTable = {
+      manufacturer_models: {
+        data: [
+          { id: 'o1', model: 'V90', manufacturers: { name: 'VESTAS' } },
+          { id: 'o2', model: 'G114', manufacturers: { name: 'GAMESA' } },
+        ],
+        error: null,
+      },
+    };
     renderAt('componentes');
-    fireEvent.click(within(await cardOf('Rotor')).getByRole('button', { name: /Editar/ }));
-    expect(field('Orden')).toHaveValue(2);
-    fireEvent.change(field('Orden'), { target: { value: '5' } });
-    fireEvent.change(field('Estado'), { target: { value: 'false' } });
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
-    await waitFor(() => expect(mocks.writes).toHaveLength(1));
-    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'components', val: 'k2', payload: { name: 'Rotor', sort_order: 5, is_active: false } });
+    const palas = await cardOf('Palas');
+    await waitFor(() => expect(within(palas).getByText('V90')).toBeInTheDocument());
+    expect(mocks.calls.find((c) => c.table === 'manufacturer_models').cols).toBe('id, model, manufacturers(name)');
+    for (const etiqueta of ['Fabricante', 'Modelo', 'Longitud de pala']) expect(within(palas).getByText(etiqueta)).toBeInTheDocument();
+    const filas = within(palas).getAllByRole('row').slice(1).map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent));
+    expect(filas).toEqual([['GAMESA', 'G114', '—'], ['VESTAS', 'V90', '—']]);
+    const rotor = await cardOf('Rotor');
+    expect(within(rotor).queryByText('Fabricante')).toBeNull();
   });
+});
 
-  it('nombre repetido (UNIQUE): mensaje claro sin texto técnico', async () => {
-    mocks.write = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "components_name_key"' } };
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderAt('componentes');
-    await screen.findByText('No hay registros para mostrar');
-    fireEvent.click(screen.getByRole('button', { name: /Nuevo componente/ }));
-    fireEvent.change(field('Nombre'), { target: { value: 'Palas' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar componente' }));
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Ya existe un registro con ese nombre.' })));
-    expect(JSON.stringify(mocks.toast.mock.calls)).not.toContain('components_name_key');
+describe('AdminRegistryPage: Materiales con filtro por categoría', () => {
+  const MAT = [
+    { id: 'm1', category: 'consumable', name: 'Cinta', description: null, brands: null },
+    { id: 'm2', category: 'tool', name: 'Espátula', description: null, brands: null },
+    { id: 'm3', category: 'substance', name: 'Resina', description: null, brands: null },
+  ];
+  const filtro = (nombre) => within(screen.getByRole('group', { name: 'Filtros' })).getByLabelText(nombre);
+
+  it('ofrece el filtro de categoría con las categorías presentes y filtra las tarjetas', async () => {
+    mocks.result = { data: MAT, error: null };
+    renderAt('materiales');
+    await cardOf('Cinta');
+    expect(within(filtro('Categoría')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Consumible', 'Herramienta', 'Sustancia']);
+    fireEvent.change(filtro('Categoría'), { target: { value: 'tool' } });
+    expect(screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Espátula']);
   });
 });

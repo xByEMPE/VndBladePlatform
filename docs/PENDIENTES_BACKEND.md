@@ -11,6 +11,7 @@ Supabase (`tddtfhmkjlpbcqtahcgf`) y su réplica local en Docker (`docker/local-d
 | **RFC** del parque | No hay columna (`companies.tax_id` es de la empresa, no del parque) | Campo con aviso «Pendiente en base de datos»; no se guarda |
 | **Dirección fiscal** estructurada (calle, CP, país) | Solo `wind_farms.fiscal_location` (texto libre), vacío en los 79 parques | Campos con aviso «Pendiente»; no se guardan |
 | **Componentes de un parque** (LV, Palas, Inspecciones) | Existe el catálogo `components` (16 filas) pero **no hay vínculo** con parques (ni tabla de unión ni columna) | Botones que no guardan |
+| **Longitud de pala** (registro Componentes → «Palas») | Modelo y fabricante ya se leen de `manufacturer_models` → `manufacturers` (FK existentes). Falta la longitud: agregar `manufacturer_models.blade_length_m` (numeric, nula). Hoy solo hay `turbines.blade_length` (por turbina de proyecto) y `wtgmFile.blade_length_m` (con fabricante y modelo como texto, sin FK) | La tarjeta «Palas» lista fabricante y modelo, y la longitud sale «—»; al existir la columna basta con pedirla en `related.select` y mapearla a `length` |
 | **Procedimientos** e **Indicadores** (registros 10 y 11 del menú; Indicadores se enlaza con el parque en la pizarra) | No existen las tablas | Registros en estado vacío |
 | **Fecha completa de construcción** | Solo `construction_year` (año) | Campo de fecha; se guarda únicamente el año |
 | **No. ID** del parque | Solo el `id` uuid | No existe el campo |

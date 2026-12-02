@@ -9,8 +9,47 @@ import { BTN_SECONDARY } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import { cellText, isEmpty } from './registryFormat';
 
+/** Lista de filas de otra tabla dentro de la tarjeta (p. ej. fabricante, modelo y longitud de pala); valores vacíos como «—». */
+const RelatedList = ({ label, columns, rows = [] }) => {
+  const sorted = [...rows].sort(
+    (a, b) => String(a.manufacturer ?? '').localeCompare(String(b.manufacturer ?? ''), 'es', { sensitivity: 'base' })
+      || String(a.model ?? '').localeCompare(String(b.model ?? ''), 'es', { sensitivity: 'base', numeric: true }),
+  );
+  return (
+    <div className="col-span-2 min-w-0">
+      <dt className={OVERLINE}>{tx(label)}</dt>
+      <dd className="mt-1">
+        {sorted.length === 0 ? (
+          <span className="text-sm text-ink-muted">{tx('Sin modelos registrados')}</span>
+        ) : (
+          <div className="max-h-48 overflow-y-auto rounded-md border border-line-subtle">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface-panel">
+                <tr>
+                  {columns.map((c) => <th key={c.key} scope="col" className={cn(OVERLINE, 'px-2 py-1.5 font-medium')}>{tx(c.label)}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {sorted.map((r) => (
+                  <tr key={r.id} className="border-t border-line-subtle">
+                    {columns.map((c) => (
+                      <td key={c.key} className={cn('px-2 py-1.5', isEmpty(r[c.key]) ? 'text-ink-muted' : 'text-ink')}>
+                        {isEmpty(r[c.key]) ? '—' : String(r[c.key])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </dd>
+    </div>
+  );
+};
+
 /** Tarjeta de un registro, con el mismo patrón que las tarjetas de Parques Eólicos (WindFarmCard). */
-const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabel }) => {
+const RegistryCard = ({ card, columns, row, relatedRows, onEdit, onOpenChildren, childrenLabel }) => {
   const col = (key) => columns.find((c) => c.key === key);
   const badge = card.badge ? col(card.badge) : null;
   const badgeValue = badge ? row[badge.key] : null;
@@ -19,7 +58,8 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
   // Subtítulo numérico (con unidad en singular/plural) o de texto (sin `unit`: p. ej. el puesto de un colaborador)
   const subValue = sub?.unit ? Number(row[sub.key] ?? 0) : null;
   const subText = sub && !sub.unit && !isEmpty(row[sub.key]) ? String(row[sub.key]) : null;
-  const fields = card.hideEmpty ? card.fields.filter(({ key }) => !isEmpty(row[key])) : card.fields;
+  // `when` limita un campo a ciertas filas y lo muestra siempre (aunque esté vacío) para que se vea qué falta capturar
+  const fields = card.fields.filter(({ key, when }) => (when ? when(row) : !card.hideEmpty || !isEmpty(row[key])));
   const tagsCol = card.tags ? col(card.tags) : null;
   const tagValues = tagsCol && !isEmpty(row[tagsCol.key]) ? [].concat(row[tagsCol.key]) : [];
   const hasActions = Boolean(onEdit || onOpenChildren);
@@ -62,8 +102,9 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
 
         {fields.length > 0 && (
           <dl className={cn('grid flex-1 grid-cols-2 gap-x-4 gap-y-3 px-4', card.compact ? 'pb-3' : 'py-4')}>
-            {fields.map(({ key, span = 1 }) => {
+            {fields.map(({ key, span = 1, related }) => {
               const c = col(key);
+              if (related) return <RelatedList key={key} label={c.label} columns={related} rows={relatedRows} />;
               const empty = isEmpty(row[key]);
               return (
                 <div key={key} className={cn('min-w-0', span === 2 && 'col-span-2')}>
@@ -111,7 +152,7 @@ const RegistryCard = ({ card, columns, row, onEdit, onOpenChildren, childrenLabe
  *   gridClassName?: string
  * }} props
  */
-const RegistryCards = ({ card, columns, rows, onEdit, onOpenChildren, childrenLabel, gridClassName }) => {
+const RegistryCards = ({ card, columns, rows, relatedRows, onEdit, onOpenChildren, childrenLabel, gridClassName }) => {
   useTranslation(); // re-renderiza al cambiar de idioma
   return (
     <ul
@@ -126,6 +167,7 @@ const RegistryCards = ({ card, columns, rows, onEdit, onOpenChildren, childrenLa
           card={card}
           columns={columns}
           row={row}
+          relatedRows={relatedRows}
           onEdit={onEdit}
           onOpenChildren={onOpenChildren}
           childrenLabel={childrenLabel}

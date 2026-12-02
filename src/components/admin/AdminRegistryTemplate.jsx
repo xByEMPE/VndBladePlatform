@@ -48,7 +48,7 @@ const rowTitle = (card, row) => String(row?.[card?.title ?? 'name'] ?? '');
  */
 const AdminRegistryTemplate = ({
   title, description, icon: Icon, columns, card, form, rows, loading = false, error = null, onRetry, onCreate, onUpdate,
-  childSpec, onChildrenChanged, tabs, relations, filters,
+  childSpec, onChildrenChanged, tabs, relations, filters, readOnly = false, relatedRows,
 }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [query, setQuery] = useState('');
@@ -146,7 +146,7 @@ const AdminRegistryTemplate = ({
               title={tx(title)}
               description={description ? tx(description) : undefined}
               actions={
-                !form ? (
+                !form && !readOnly ? (
                   <button
                     type="button"
                     disabled
@@ -298,6 +298,7 @@ const AdminRegistryTemplate = ({
                   card={card}
                   columns={columns}
                   rows={filtered}
+                  relatedRows={relatedRows}
                   onEdit={editable ? openEdit : undefined}
                   onOpenChildren={childSpec ? setChildOf : undefined}
                   childrenLabel={childSpec?.openLabel}

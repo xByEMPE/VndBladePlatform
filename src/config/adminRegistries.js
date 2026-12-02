@@ -23,7 +23,7 @@ import {
  * número con icono y su unidad (singular, plural); `fields` son columnas en una rejilla de 2 (span 1 o 2); `compact`
  * reduce la tarjeta a título + campos en línea (catálogos de una sola columna útil, como Servicios).
  * `tags` es una columna de tipo 'tags' (lista de valores) que se pinta como chips bajo el título; `hideEmpty` omite los campos sin valor (fichas técnicas con muchos datos opcionales).
- * @typedef {{ title: string, badge?: string, tags?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit?: [string, string] }, fields: Array<{ key: string, span?: 1 | 2 }> }} RegistryCard
+ * @typedef {{ title: string, badge?: string, tags?: string, compact?: boolean, hideEmpty?: boolean, subtitle?: { key: string, icon: import('lucide-react').LucideIcon, unit?: [string, string] }, fields: Array<{ key: string, span?: 1 | 2, when?: (row: any) => boolean, related?: Array<{ key: string, label: string }> }> }} RegistryCard
  * Formulario de alta y edición (fase 2): `fields` son columnas de la tabla (`input`: 'text' por defecto, 'textarea', 'select',
  * este último con las `options` de la columna, o 'number' —magnitud > 0—; `wide` ocupa las dos columnas); `defaults` son los
  * valores iniciales del alta; `texts` son los textos fijos (español).
@@ -38,7 +38,7 @@ import {
  * `filters` (claves de columna) añade selectores de filtro a la lista: en una columna 'enum' usan sus opciones y en las demás
  * los valores que haya en las filas.
  * @typedef {{ id: string, label: string, badgeCount?: boolean, filters?: Array<{ key: string }>, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
- * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, sections?: RegistrySection[], filters?: Array<{ key: string }>, source?: RegistrySource }} AdminRegistry
+ * @typedef {{ id: string, label: string, description?: string, icon: import('lucide-react').LucideIcon, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, readOnly?: boolean, related?: RegistrySource, children?: RegistryChildren, sections?: RegistrySection[], filters?: Array<{ key: string }>, source?: RegistrySource }} AdminRegistry
  */
 
 const DEFAULT_COLUMNS = [
@@ -65,6 +65,16 @@ const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress',
 /** Estado activo/inactivo de clientes y contactos (columna booleana `is_active`): valor -> etiqueta y color de la píldora. */
 const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
 const ACTIVE_TONES = Object.freeze({ true: 'done', false: 'cancelled' });
+
+/** Columnas de la lista de modelos de la Pala (Fabricante, Modelo y Longitud). */
+const BLADE_MODEL_COLUMNS = Object.freeze([
+  { key: 'manufacturer', label: 'Fabricante' },
+  { key: 'model', label: 'Modelo' },
+  { key: 'length', label: 'Longitud de pala' },
+]);
+
+/** El componente «Pala(s)» del catálogo de componentes (el único que lleva Modelo, Longitud y Fabricante). */
+const isBladeRow = (row) => /^palas?$/i.test(String(row?.name ?? '').trim());
 const YES_NO_OPTIONS = Object.freeze({ true: 'Sí', false: 'No' });
 
 /**
@@ -221,17 +231,27 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'name', label: 'Nombre' },
       { key: 'sort_order', label: 'Orden' },
       { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+      // Solo la «Pala» lo muestra: lista de modelos con su fabricante (ver `related`)
+      { key: 'blade_models', label: 'Modelos de aerogenerador', searchable: false },
     ],
     filters: [{ key: 'is_active' }],
-    card: { title: 'name', badge: 'is_active', compact: true, hideEmpty: true, fields: [{ key: 'sort_order' }] },
-    form: {
-      texts: {
-        new: 'Nuevo componente', newHint: 'Da de alta un componente del aerogenerador.', save: 'Guardar componente',
-        edit: 'Editar componente', created: 'Componente creado', updated: 'Componente actualizado',
-      },
-      defaults: { is_active: 'true' },
-      fields: [{ key: 'name', required: true }, { key: 'sort_order', input: 'integer' }, { key: 'is_active', input: 'boolean', required: true }],
+    card: {
+      title: 'name', badge: 'is_active', compact: true, hideEmpty: true,
+      fields: [
+        { key: 'sort_order' },
+        { key: 'blade_models', when: isBladeRow, span: 2, related: BLADE_MODEL_COLUMNS },
+      ],
     },
+    // Sin duplicar datos: modelo y fabricante se leen de `manufacturer_models` -> `manufacturers` (FK existentes).
+    // La longitud de pala aún no existe en la base (pendiente `manufacturer_models.blade_length_m`): se ve como «—».
+    related: {
+      table: 'manufacturer_models',
+      select: 'id, model, manufacturers(name)',
+      order: 'model',
+      map: ({ manufacturers, ...m }) => ({ ...m, manufacturer: manufacturers?.name ?? null, length: null }),
+    },
+    // Solo lectura por ahora: sin `form` no hay alta ni edición, y `readOnly` oculta el botón de alta deshabilitado.
+    readOnly: true,
     source: { table: 'components', select: 'id, name, sort_order, is_active', order: ['sort_order', 'name'] },
   },
   {
@@ -331,6 +351,7 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'description', label: 'Descripción' },
       { key: 'brands', label: 'Marcas' },
     ],
+    filters: [{ key: 'category' }],
     card: { title: 'name', badge: 'category', fields: [{ key: 'description', span: 2 }, { key: 'brands', span: 2 }] },
     form: {
       texts: {
@@ -443,19 +464,19 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'name', label: 'Nombre' },
       { key: 'category', label: 'Categoría' },
       { key: 'updated_at', label: 'Actualizado', type: 'date' },
-      { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
     ],
-    filters: [{ key: 'category' }, { key: 'is_active' }],
-    card: { title: 'name', badge: 'is_active', compact: true, hideEmpty: true, fields: [{ key: 'category', span: 2 }, { key: 'updated_at' }] },
+    // Sin «Estado»: la columna `services.is_active` sigue en la base (NOT NULL DEFAULT true), así que las altas la
+    // llenan solas y la pantalla ya no la pide, la muestra ni la filtra.
+    filters: [{ key: 'category' }],
+    card: { title: 'name', compact: true, hideEmpty: true, fields: [{ key: 'category', span: 2 }, { key: 'updated_at' }] },
     form: {
       texts: {
         new: 'Nuevo servicio', newHint: 'Da de alta un servicio del catálogo.', save: 'Guardar servicio',
         edit: 'Editar servicio', created: 'Servicio creado', updated: 'Servicio actualizado',
       },
-      defaults: { is_active: 'true' },
-      fields: [{ key: 'name', required: true }, { key: 'category', suggest: true }, { key: 'is_active', input: 'boolean', required: true }],
+      fields: [{ key: 'name', required: true }, { key: 'category', suggest: true }],
     },
-    source: { table: 'services', select: 'id, name, category, updated_at, is_active', order: 'name' },
+    source: { table: 'services', select: 'id, name, category, updated_at', order: 'name' },
   },
   { id: 'vehiculos', label: 'Vehículos', icon: Truck, columns: DEFAULT_COLUMNS },
   { id: 'procedimientos', label: 'Procedimientos', icon: ClipboardList, columns: DEFAULT_COLUMNS },

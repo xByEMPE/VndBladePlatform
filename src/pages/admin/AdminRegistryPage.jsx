@@ -72,6 +72,8 @@ const DataRegistry = ({ registry, config, tabs, onCount }) => {
   const { rows, loading, error, reload } = useRegistryRows(config.source);
   const { create, update } = useRegistryMutations(config, reload);
   const relations = useRelationOptions(config.form);
+  // Filas de otra tabla que la tarjeta muestra como lista (p. ej. modelos de aerogenerador en la Pala); sin `related` no consulta
+  const { rows: relatedRows } = useRegistryRows(config.related);
 
   // Avisa a la pestaña cuántas filas tiene (p. ej. «Contactos sin asignar» baja al asignarle un cliente a un contacto)
   useEffect(() => {
@@ -90,6 +92,8 @@ const DataRegistry = ({ registry, config, tabs, onCount }) => {
       error={error}
       onRetry={reload}
       form={config.form}
+      readOnly={config.readOnly}
+      relatedRows={relatedRows}
       relations={relations}
       filters={config.filters}
       onCreate={create}

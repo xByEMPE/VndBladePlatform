@@ -71,13 +71,13 @@ export const useRegistryMutations = (registry, reload, extra) => {
   );
 
   const create = useCallback(
-    (values) => run(values, (payload) => supabase.from(source.table).insert({ ...payload, ...extra }).select('id'), form.texts.created),
-    [run, source.table, form.texts.created, extra],
+    (values) => run(values, (payload) => supabase.from(source.table).insert({ ...payload, ...extra }).select('id'), form?.texts?.created),
+    [run, source.table, form?.texts?.created, extra],
   );
   const update = useCallback(
     (id, values) =>
-      run(values, (payload) => supabase.from(source.table).update(payload).eq('id', id).select('id'), form.texts.updated),
-    [run, source.table, form.texts.updated],
+      run(values, (payload) => supabase.from(source.table).update(payload).eq('id', id).select('id'), form?.texts?.updated),
+    [run, source.table, form?.texts?.updated],
   );
 
   return { create, update };
