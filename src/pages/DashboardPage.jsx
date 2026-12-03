@@ -2,7 +2,7 @@ import { tx } from "@/i18n/tx";
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useMemo } from "react";
 import { MotionConfig } from "framer-motion";
-import { Activity } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
@@ -167,7 +167,7 @@ const DashboardPage = ({ role: propRole }) => {
             <BentoCard flat className="p-5 sm:p-6">
               <PageHeader
                 className="border-b-0 pb-0"
-                icon={<Activity size={24} />}
+                icon={<LayoutDashboard size={24} />}
                 overline={tx("Gestión de activos eólicos")}
                 title={isUserAdmin ? tx("Panel principal") : tx("Panel de Cliente")}
                 description={isUserAdmin

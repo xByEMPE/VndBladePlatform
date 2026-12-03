@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Activity, BarChart3, BookOpen, Database, ChevronDown, FolderKanban, Shield, Sliders } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, Database, ChevronDown, FolderKanban, LayoutDashboard, Shield, Sliders } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { getVisibleRegistries } from '@/config/adminRegistries';
@@ -10,7 +10,7 @@ import { FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 
 const OPERATIONS_ITEMS = [
-  { to: '/', label: 'Panel principal', icon: Activity, end: true },
+  { to: '/', label: 'Panel principal', icon: LayoutDashboard, end: true },
   { to: '/progress', label: 'Progreso General', icon: BarChart3 },
   { to: '/reports-portal', label: 'Portal de Reportes', icon: BookOpen },
   { to: '/projects', label: 'Inspecciones de Palas', icon: FolderKanban, adminOnly: true },

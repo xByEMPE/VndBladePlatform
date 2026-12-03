@@ -454,7 +454,7 @@ export const ADMIN_REGISTRIES = Object.freeze([
       },
     ],
   },
-  { id: 'proyectos', label: 'Proyectos (ID. Proyecto)', icon: FolderKanban, columns: DEFAULT_COLUMNS },
+  { id: 'proyectos', label: 'Proyectos', icon: FolderKanban, columns: DEFAULT_COLUMNS },
   {
     id: 'servicios',
     label: 'Servicios',
