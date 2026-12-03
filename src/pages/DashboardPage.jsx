@@ -18,7 +18,18 @@ import ProjectSummaryPanel from "@/components/dashboard/ProjectSummaryPanel";
  * Posición de cada proyecto: centro (promedio) de las coordenadas válidas de sus turbinas.
  * Los proyectos sin ninguna coordenada quedan con `position: null` (no se dibujan).
  */
-const buildProjectPositions = (projects, turbines) => {
+const ROMAN = { 1: 'i', 2: 'ii', 3: 'iii', 4: 'iv', 5: 'v', 6: 'vi', 7: 'vii', 8: 'viii', 9: 'ix', 10: 'x' };
+// Sin acentos/mayúsculas y con números arábigos finales como romanos ("OAXACA 2" = "OAXACA II").
+const normalizeName = (s) =>
+  (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+    .replace(/\b(\d{1,2})$/, (m, n) => ROMAN[Number(n)] || m);
+
+const buildProjectPositions = (projects, turbines, farms = []) => {
+  // Fuente principal: lat/lon del parque en wind_farms (se une por nombre: projects.wind_farm).
+  const farmByName = new Map();
+  farms.forEach(f => {
+    if (Number.isFinite(f.lat) && Number.isFinite(f.lon)) farmByName.set(normalizeName(f.name), { lat: f.lat, lon: f.lon });
+  });
   const byProject = new Map();
   turbines.forEach(t => {
     const pos = parseCoordinates(t.coordinates);
@@ -29,12 +40,14 @@ const buildProjectPositions = (projects, turbines) => {
   });
   return projects.map(p => {
     const pts = byProject.get(p.id) || [];
-    const position = pts.length
-      ? {
-          lat: pts.reduce((s, q) => s + q.lat, 0) / pts.length,
-          lon: pts.reduce((s, q) => s + q.lon, 0) / pts.length,
-        }
-      : null;
+    const farmPos = farmByName.get(normalizeName(p.wind_farm));
+    const position = farmPos
+      || (pts.length
+        ? {
+            lat: pts.reduce((s, q) => s + q.lat, 0) / pts.length,
+            lon: pts.reduce((s, q) => s + q.lon, 0) / pts.length,
+          }
+        : null);
     return { id: p.id, name: p.name, statusLabel: tx(p.status || 'Planeación'), position };
   });
 };
@@ -82,16 +95,19 @@ const DashboardPage = ({ role: propRole }) => {
           }
 
           // Mapa: cada proyecto activo se ubica en el centro de sus turbinas con coordenadas válidas.
-          const active = filteredProjects.filter(p => p.status !== 'Completado' && p.status !== 'Cancelado');
+          // Todos los parques asignados al usuario (ya filtrados por permisos), sin importar el estado.
+          const active = filteredProjects;
           let turbines = [];
+          let farms = [];
           if (active.length > 0) {
-            const { data } = await supabase
-              .from("turbines")
-              .select("project_id, coordinates")
-              .in("project_id", active.map(p => p.id));
-            turbines = data || [];
+            const [turbinesRes, farmsRes] = await Promise.all([
+              supabase.from("turbines").select("project_id, coordinates").in("project_id", active.map(p => p.id)),
+              supabase.from("wind_farms").select("name, lat, lon").not("lat", "is", null),
+            ]);
+            turbines = turbinesRes.data || [];
+            farms = farmsRes.data || [];
           }
-          setMapItems(buildProjectPositions(active, turbines));
+          setMapItems(buildProjectPositions(active, turbines, farms));
         }
       } catch (error) {
         console.error("Dashboard init error:", error);

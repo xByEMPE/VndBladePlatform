@@ -67,12 +67,7 @@ export const fetchFilteredProjects = async (user, role) => {
                 *,
                 project_access (
                     role,
-                    user_profiles (
-                        id,
-                        full_name,
-                        email,
-                        role
-                    )
+                    user_id
                 )
             `)
             .order('created_at', { ascending: false });
@@ -82,13 +77,25 @@ export const fetchFilteredProjects = async (user, role) => {
             return [];
         }
 
+        // Personal en staff_members y clientes en user_profiles: se resuelven aparte (no hay FK directa).
+        const userIds = [...new Set(rawProjects.flatMap(p => (p.project_access || []).map(pa => pa.user_id)))];
+        const people = new Map();
+        if (userIds.length > 0) {
+            const [staffRes, clientRes] = await Promise.all([
+                supabase.from('staff_members').select('user_id, full_name, email').in('user_id', userIds),
+                supabase.from('user_profiles').select('id, full_name, email').in('id', userIds),
+            ]);
+            (clientRes.data || []).forEach(c => people.set(c.id, c));
+            (staffRes.data || []).forEach(s => people.set(s.user_id, { id: s.user_id, full_name: s.full_name, email: s.email }));
+        }
+
         // Mapear estructura nueva a formato legacy 'staff' para compatibilidad
         const allProjects = rawProjects.map(p => ({
             ...p,
             staff: (p.staff_list && Array.isArray(p.staff_list)) ? p.staff_list : (p.project_access?.map(pa => ({
-                id: pa.user_profiles?.id,
-                full_name: pa.user_profiles?.full_name,
-                email: pa.user_profiles?.email,
+                id: pa.user_id,
+                full_name: people.get(pa.user_id)?.full_name,
+                email: people.get(pa.user_id)?.email,
                 role: pa.role // Rol en el proyecto
             })) || [])
         }));

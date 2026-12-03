@@ -35,7 +35,7 @@ const ActiveProjectsMap = ({ items, styleKey = DEFAULT_MAP_STYLE }) => {
   return (
     <BentoCard as="section" flat aria-labelledby="active-projects-map-title" className="flex flex-col">
       <div className="flex items-center justify-between border-b border-line-subtle px-5 py-4">
-        <Overline as="h2" id="active-projects-map-title">{tx('Parques eólicos activos')}</Overline>
+        <Overline as="h2" id="active-projects-map-title">{tx('Parques eólicos')}</Overline>
         <span className="text-xs text-ink-muted tabular-nums">
           {positioned.length} {tx('en mapa')}
           {unlocated > 0 && ` · ${unlocated} ${tx('sin ubicación')}`}
@@ -43,7 +43,7 @@ const ActiveProjectsMap = ({ items, styleKey = DEFAULT_MAP_STYLE }) => {
       </div>
 
       {positioned.length === 0 ? (
-        <EmptyState icon={MapPinOff}>{tx('Ningún proyecto activo tiene ubicación')}</EmptyState>
+        <EmptyState icon={MapPinOff}>{tx('Ningún proyecto tiene ubicación')}</EmptyState>
       ) : (
         <div className="relative h-[320px] overflow-hidden rounded-b-lg">
           <Map
@@ -52,7 +52,7 @@ const ActiveProjectsMap = ({ items, styleKey = DEFAULT_MAP_STYLE }) => {
             initialViewState={viewState}
             mapStyle={getMapStyle(styleKey).url}
             style={{ width: '100%', height: '100%' }}
-            aria-label={tx('Mapa de parques eólicos activos')}
+            aria-label={tx('Mapa de parques eólicos')}
           >
             <NavigationControl position="top-right" showCompass />
             {positioned.map((item) => (

@@ -48,12 +48,19 @@ const readBody = (req) => new Promise((resolve) => {
   });
 });
 
-const findProfile = async (filter) => {
-  const r = await fetch(`${POSTGREST.origin}/user_profiles?${filter}&select=id,email,full_name,role,is_active,created_at&limit=1`, {
+// Clientes viven en user_profiles; el personal (dev/management/technician) en staff_members (columna user_id).
+const lookup = async (table, filter, select) => {
+  const r = await fetch(`${POSTGREST.origin}/${table}?${filter}&select=${select}&limit=1`, {
     headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` },
   });
   const rows = r.ok ? await r.json() : [];
   return rows[0] && rows[0].is_active !== false ? rows[0] : null;
+};
+const findProfile = async (filter) => {
+  const client = await lookup('user_profiles', filter, 'id,email,full_name,role,is_active,created_at');
+  if (client) return client;
+  const staff = await lookup('staff_members', filter.replace(/^id=/, 'user_id='), 'user_id,email,full_name,role,is_active,created_at');
+  return staff ? { ...staff, id: staff.user_id } : null;
 };
 const userObject = (p) => ({
   id: p.id, aud: 'authenticated', role: 'authenticated', email: p.email, email_confirmed_at: p.created_at,
