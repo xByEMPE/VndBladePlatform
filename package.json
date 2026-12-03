@@ -12,6 +12,8 @@
     "dev:docker": "vite --mode docker",
     "test:spa": "node test-spa.js",
     "lint": "eslint --ext .js,.jsx src",
+    "light:tints": "node tools/gen-light-tints.mjs",
+    "light:tints:check": "node tools/gen-light-tints.mjs --check",
     "test": "vitest"
   },
   "dependencies": {

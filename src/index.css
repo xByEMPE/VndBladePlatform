@@ -218,6 +218,7 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px rgb(15 23 42 / 0.06);
 }
 
+/* ===== BEGIN generado: tools/gen-light-tints.mjs (no editar a mano; npm run light:tints) ===== */
 /* Modo claro: tintes TRANSLÚCIDOS pero VIVOS (generado a partir de las clases usadas en src/).
    Los rellenos y bordes translúcidos (bg-<color>/N, border-<color>/N, hover:bg-<color>/N) usan un
    tono vivo propio (--tint-*) con más opacidad que en oscuro, para que se noten sobre blanco; el texto
@@ -449,6 +450,7 @@
 :root.light [data-segment="pending"]:not(.force-dark *) {
   background-color: hsl(var(--tint-ink-muted));
 }
+/* ===== END generado ===== */
 
 /* Logos blancos con fondo transparente (Logo_Bancos, Isotipo_Bancos): en modo claro
    se pintan del carbón del logo (#1F2328 aprox.) para no desaparecer sobre blanco. */
