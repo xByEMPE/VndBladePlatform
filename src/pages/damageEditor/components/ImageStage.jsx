@@ -167,7 +167,9 @@ export const ImageStage = ({ t, zoom, pan, isDragging, setIsDragging, showLayers
                     bottom: '100%',
                     marginBottom: `${4 / zoom}px`,
                     backgroundColor: color,
-                    color: 'white',
+                    // En modo claro los rellenos Cat 1–4 son claros y llevan texto oscuro (--on-sev-N, index.css);
+                    // en oscuro la variable no existe y cae a blanco (igual que antes).
+                    color: `var(--on-sev-${String(detection.severity).replace(/\D/g, '') || 0}, white)`,
                     padding: `${4 / zoom}px ${8 / zoom}px`,
                     fontSize: `${(isEditing ? 14 : 12) / zoom}px`,
                     fontWeight: 'bold',

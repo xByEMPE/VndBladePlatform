@@ -110,6 +110,13 @@
   --sev-4: 21.9 68.4% 38.4%;          /* #A5501F */
   --sev-5: 3.2 71.3% 41%;             /* #B3261E */
 
+  /* Texto sobre los rellenos vivos de severidad (etiquetas de recuadros en el editor): oscuro en
+     Cat 1–4 (fondos claros); Cat 5 (rojo) conserva el blanco por defecto. */
+  --on-sev-1: #0b1018;
+  --on-sev-2: #0b1018;
+  --on-sev-3: #0b1018;
+  --on-sev-4: #0b1018;
+
   --scroll-thumb:       #94A3B8;
   --scroll-thumb-hover: #64748B;
   --scroll-track:       #E2E7EF;
