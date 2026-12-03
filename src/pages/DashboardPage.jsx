@@ -28,7 +28,7 @@ const buildProjectPositions = (projects, turbines, farms = []) => {
   // Fuente principal: lat/lon del parque en wind_farms (se une por nombre: projects.wind_farm).
   const farmByName = new Map();
   farms.forEach(f => {
-    if (Number.isFinite(f.lat) && Number.isFinite(f.lon)) farmByName.set(normalizeName(f.name), { lat: f.lat, lon: f.lon });
+    if (Number.isFinite(f.lat) && Number.isFinite(f.lon)) farmByName.set(normalizeName(f.name), f);
   });
   const byProject = new Map();
   turbines.forEach(t => {
@@ -40,15 +40,17 @@ const buildProjectPositions = (projects, turbines, farms = []) => {
   });
   return projects.map(p => {
     const pts = byProject.get(p.id) || [];
-    const farmPos = farmByName.get(normalizeName(p.wind_farm));
-    const position = farmPos
+    const farm = farmByName.get(normalizeName(p.wind_farm));
+    const position = (farm && { lat: farm.lat, lon: farm.lon })
       || (pts.length
         ? {
             lat: pts.reduce((s, q) => s + q.lat, 0) / pts.length,
             lon: pts.reduce((s, q) => s + q.lon, 0) / pts.length,
           }
         : null);
-    return { id: p.id, name: p.name, statusLabel: tx(p.status || 'Planeación'), position };
+    // Datos del parque para la tarjeta del mapa; sin registro en wind_farms se arma con lo que trae el proyecto.
+    const farmInfo = position && (farm || { name: p.wind_farm || p.name, turbine_count: p.turbine_count, ...position });
+    return { id: p.id, name: p.name, statusLabel: tx(p.status || 'Planeación'), position, farm: farmInfo };
   });
 };
 
@@ -102,7 +104,7 @@ const DashboardPage = ({ role: propRole }) => {
           if (active.length > 0) {
             const [turbinesRes, farmsRes] = await Promise.all([
               supabase.from("turbines").select("project_id, coordinates").in("project_id", active.map(p => p.id)),
-              supabase.from("wind_farms").select("name, lat, lon").not("lat", "is", null),
+              supabase.from("wind_farms").select("name, manufacturer, turbine_count, total_capacity_mw, city, state, lat, lon").not("lat", "is", null),
             ]);
             turbines = turbinesRes.data || [];
             farms = farmsRes.data || [];

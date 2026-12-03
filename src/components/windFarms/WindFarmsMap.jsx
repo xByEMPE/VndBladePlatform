@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Map, { Marker, NavigationControl } from 'react-map-gl/maplibre';
-import { Wind, MapPinOff, ExternalLink, Pencil, X } from 'lucide-react';
+import { Wind, MapPinOff } from 'lucide-react';
 import maplibregl from '@/lib/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { getMapStyle, DEFAULT_MAP_STYLE } from '@/lib/mapStyles';
-import { googleMapsUrl, formatCoords, placeLabel, formatMw } from './windFarmFormat';
-import { BTN_SECONDARY, FOCUS, OVERLINE } from '@/components/projects/formKit';
+import { FOCUS } from '@/components/projects/formKit';
+import WindFarmInfoCard from './WindFarmInfoCard';
 import EmptyState from '@/components/ui/EmptyState';
 
 const FIT_OPTIONS = { padding: 60, maxZoom: 12, duration: 400 };
@@ -119,54 +119,7 @@ const WindFarmsMap = ({ farms, onEdit, styleKey = DEFAULT_MAP_STYLE }) => {
           </Map>
 
           {selected && (
-            <div
-              role="dialog"
-              aria-label={selected.name}
-              className="absolute left-3 top-3 z-10 max-h-[calc(100%-1.5rem)] w-[260px] space-y-3 overflow-y-auto rounded-md border border-line-subtle bg-surface-panel p-4 text-sm text-ink shadow-lg"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedId(null)}
-                aria-label={tx('Cerrar')}
-                className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:text-ink ${FOCUS}`}
-              >
-                <X size={15} aria-hidden="true" />
-              </button>
-              <div className="min-w-0 pr-8">
-                <p className="truncate text-base font-semibold">{selected.name}</p>
-                <p className="truncate text-xs text-ink-muted">{selected.manufacturer || tx('Fabricante sin definir')}</p>
-              </div>
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-                <div>
-                  <dt className={OVERLINE}>{tx('WTGs')}</dt>
-                  <dd className="tabular-nums">{selected.turbine_count ?? '—'}</dd>
-                </div>
-                <div>
-                  <dt className={OVERLINE}>{tx('Capacidad total')}</dt>
-                  <dd className="tabular-nums">{formatMw(selected.total_capacity_mw)}</dd>
-                </div>
-              </dl>
-              <div className="flex items-end justify-between gap-2 border-t border-line-subtle pt-2">
-                <div className="min-w-0">
-                  <span className={OVERLINE}>{tx('Ubicación')}</span>
-                  <p className="truncate text-xs text-ink">{placeLabel(selected)}</p>
-                </div>
-                <a
-                  href={googleMapsUrl(selected.lat, selected.lon)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-sm text-xs tabular-nums text-brand underline-offset-2 hover:underline ${FOCUS}`}
-                >
-                  {formatCoords(selected.lat, selected.lon)}
-                  <ExternalLink size={12} aria-hidden="true" />
-                  <span className="sr-only">{tx('(abre Google Maps)')}</span>
-                </a>
-              </div>
-              <button type="button" onClick={() => onEdit(selected)} className={`${BTN_SECONDARY} w-full`}>
-                <Pencil size={15} aria-hidden="true" />
-                {tx('Editar parque')}
-              </button>
-            </div>
+            <WindFarmInfoCard farm={selected} onClose={() => setSelectedId(null)} onEdit={onEdit} />
           )}
         </div>
       )}

@@ -52,6 +52,7 @@ const FILES = [
   'src/hooks/useRegistryMutations.js',
   'src/pages/admin/AdminRegistryPage.jsx',
   'src/components/windFarms/WindFarmsMap.jsx',
+  'src/components/windFarms/WindFarmInfoCard.jsx',
   'src/components/windFarms/windFarmFormat.js',
   'src/components/dashboard/ActiveProjectsMap.jsx',
   'src/pages/operations/ProjectProgressPage.jsx',
