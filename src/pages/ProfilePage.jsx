@@ -13,7 +13,7 @@ import Overline from "@/components/ui/Overline";
 import Reveal from "@/components/ui/Reveal";
 import RoleChip from "@/components/ui/RoleChip";
 import { getRoleName, getSubRoleName } from "@/lib/roleLabel";
-import { getCurrentSubRole } from "@/utils/userManagement";
+import { fetchPerson } from "@/utils/people";
 import ChangePasswordCard from "@/pages/profile/ChangePasswordCard";
 import ProfileDataView from "@/pages/profile/ProfileDataView";
 
@@ -45,18 +45,13 @@ const ProfilePage = () => {
         setEmail(user.email || "");
         setMemberSince(user.created_at || "");
 
-        const { data: profile, error: profileError } = await supabase
-          .from("user_profiles")
-          .select("full_name, role")
-          .eq("id", user.id)
-          .single();
+        // Personal (staff_members) o cliente (user_profiles); el sub-rol ya viene en la fila del personal.
+        const profile = await fetchPerson(user.id);
+        if (!profile) throw new Error("Perfil no encontrado");
 
-        if (profileError) throw profileError;
-
-        setFullName(profile?.full_name || "");
-        setRole(profile?.role || "client");
-        // El sub-rol solo existe para gerencia; se pide aparte y sin romper el perfil si no se puede leer.
-        setSubRole(profile?.role === "management" ? await getCurrentSubRole() : null);
+        setFullName(profile.full_name || "");
+        setRole(profile.role || "client");
+        setSubRole(profile.role === "management" ? profile.sub_role ?? null : null);
       } catch (error) {
         console.error("Error cargando perfil:", error);
         toast({

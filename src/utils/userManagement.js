@@ -1,5 +1,6 @@
 // src/utils/userManagement.js
 import { supabase } from '../lib/supabase'
+import { fetchPerson } from './people'
 
 // Constantes para roles
 export const USER_ROLES = {
@@ -208,25 +209,18 @@ export const getCurrentUserRole = async () => {
       // Usar consulta directa si RPC falla
     }
 
-    // OPCIÓN 2: Consulta directa
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('role, email') 
-      .eq('id', user.id)
-      .maybeSingle()
-
-    if (error) {
+    // OPCIÓN 2: Consulta directa (personal en staff_members, clientes en user_profiles)
+    try {
+      const person = await fetchPerson(user.id)
+      if (!person) {
+        console.warn('User profile not found, defaulting to CLIENT role')
+        return USER_ROLES.CLIENT
+      }
+      return person.role || USER_ROLES.CLIENT
+    } catch (error) {
       console.warn('Error fetching user role directly:', error)
       return USER_ROLES.CLIENT
     }
-
-    if (!data) {
-      console.warn('User profile not found, defaulting to CLIENT role')
-      return USER_ROLES.CLIENT
-    }
-
-    const userRole = data?.role || USER_ROLES.CLIENT
-    return userRole
   } catch (error) {
     console.error('Error fetching current user role:', error)
     return USER_ROLES.CLIENT
@@ -240,14 +234,11 @@ export const getCurrentSubRole = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return null
 
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('sub_role')
-      .eq('id', user.id)
-      .maybeSingle()
+    // El sub-rol vive en staff_members; la RPC lo lee del usuario de la sesión.
+    const { data, error } = await supabase.rpc('get_current_sub_role')
 
     if (error) return null
-    return data?.sub_role ?? null
+    return data ?? null
   } catch (error) {
     return null
   }

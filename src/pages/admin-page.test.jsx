@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
 import AdminPage from './AdminPage';
 import { BTN_SUCCESS, BTN_DANGER } from '@/lib/classes';
 
@@ -25,14 +25,20 @@ const mocks = vi.hoisted(() => {
     update: vi.fn().mockResolvedValue({ error: null }),
     currentEmail: 'enrique.hernandez@bo.vindgroup.com.mx',
     invoke: vi.fn().mockResolvedValue({ data: { ok: true }, error: null }),
+    insert: vi.fn().mockResolvedValue({ error: null }),
   };
 });
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table) => ({
-      select: () => ({ order: () => Promise.resolve({ data: mocks.rows[table], error: null }) }),
+      // fetchAllPeople une staff_members + user_profiles; aquí todas las filas viven en user_profiles.
+      select: () => {
+        const res = Promise.resolve({ data: mocks.rows[table] ?? [], error: null });
+        return { then: res.then.bind(res), order: () => res };
+      },
       update: (values) => ({ eq: (col, val) => mocks.update(table, values, col, val) }),
+      insert: (values) => mocks.insert(table, values),
     }),
     rpc: mocks.rpc,
     functions: { invoke: (...a) => mocks.invoke(...a) },
@@ -56,7 +62,7 @@ const rowOf = (email) => screen.getByText(email).closest('tr');
 describe('AdminPage: cabecera y estadísticas', () => {
   it('PageHeader: icono en línea con sobretítulo celeste y título blanco sobrio (no el amarillo 4xl)', async () => {
     await renderPage();
-    const h1 = screen.getByRole('heading', { level: 1, name: 'Panel de Administración' });
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Gestión de Usuarios' });
     expect(h1).toHaveClass('text-ink');
     expect(h1.className).not.toMatch(/yellow|text-4xl/);
     const overline = screen.getByText('Gestión de activos eólicos');
@@ -67,7 +73,8 @@ describe('AdminPage: cabecera y estadísticas', () => {
   it('no hay badge de rol en la cabecera', async () => {
     await renderPage();
     const h1 = screen.getByRole('heading', { level: 1 });
-    expect(within(h1.parentElement).queryByText(/administrador|técnico|cliente/i)).toBeNull();
+    // Un badge sería un texto suelto con el nombre del rol (el subtítulo sí puede mencionar «clientes»).
+    expect(within(h1.parentElement).queryByText(/^\s*(administrador|gerencia|técnico|cliente)\s*$/i)).toBeNull();
   });
 
   it('5 KPIs: total de usuarios y un contador por cada rol, calculados por la lógica', async () => {
@@ -100,12 +107,14 @@ describe('AdminPage: iconos de las tarjetas con su color original', () => {
 });
 
 describe('AdminPage: tabla de usuarios', () => {
-  it('una sola columna de rol: el selector se tiñe con el color del rol (admin oro, técnico celeste, cliente verde)', async () => {
+  it('una sola columna de rol: el selector se tiñe con el color del rol (admin oro, técnico celeste); el cliente es chip verde de solo lectura', async () => {
     await renderPage();
     const roleSelect = (email) => within(rowOf(email)).getByRole('combobox');
     expect(roleSelect('ada@x.com')).toHaveClass('text-brand', 'bg-brand/10');
     expect(roleSelect('tec@x.com')).toHaveClass('text-info', 'bg-info/10');
-    expect(roleSelect('cli@x.com')).toHaveClass('text-status-done', 'bg-status-done/10');
+    // Clientes (user_profiles): su rol no se cambia aquí
+    expect(within(rowOf('cli@x.com')).queryByRole('combobox')).toBeNull();
+    expect(within(rowOf('cli@x.com')).getByText('roles.client')).toHaveClass('text-status-done');
     // ya no hay un segundo selector en la columna de acciones
     expect(within(rowOf('ada@x.com')).getAllByRole('combobox')).toHaveLength(1);
   });
@@ -124,12 +133,12 @@ describe('AdminPage: tabla de usuarios', () => {
     await renderPage();
     const table = screen.getByRole('table');
     fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.dev/ }));
     const tec = mocks.rows.user_profiles.find((u) => u.id === 'u2');
     try {
-      tec.role = 'client'; // lo que devolverá la base en la recarga silenciosa
+      tec.role = 'dev'; // lo que devolverá la base en la recarga silenciosa
       await act(async () => { resolveRpc({ data: true, error: null }); });
-      expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('roles.client');
+      expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('roles.dev');
       expect(screen.queryByText('admin.loading')).toBeNull();
       expect(screen.getByRole('table')).toBe(table); // misma tabla: no se volvió a montar
     } finally {
@@ -143,7 +152,7 @@ describe('AdminPage: tabla de usuarios', () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'No puedes cambiar tu propio rol' } });
     await renderPage();
     fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.dev/ }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: 'No puedes cambiar tu propio rol' })));
     expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('roles.technician');
   });
@@ -168,8 +177,8 @@ describe('AdminPage: tabla de usuarios', () => {
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
-    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client', new_sub_role: null }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.dev/ }));
+    await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'dev', new_sub_role: null }));
     expect(screen.queryByRole('listbox')).toBeNull(); // se cierra al elegir
   });
 
@@ -327,17 +336,19 @@ describe('AdminPage: cambio de correo asistido por dev', () => {
 describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, sin tocar cuentas dev', () => {
   const DEV_ROW = { id: 'u-dev9', email: 'dev9@x.com', full_name: 'Dev Nueve', role: 'dev', is_active: true, created_at: '2026-05-05T00:00:00Z' };
 
-  it('cambia el rol de technician y client, y cambia el correo de client', async () => {
+  it('cambia el rol del technician (sin ofrecer dev ni cliente) y cambia el correo de client', async () => {
     mocks.currentEmail = 'ada@x.com'; // fila u1 = admin, no es el Master
     mocks.update.mockClear();
     mocks.rpc.mockClear();
     try {
       await renderPage();
       expect(screen.getByRole('button', { name: 'Cambiar correo' })).toBeInTheDocument(); // solo la fila client
+      expect(within(rowOf('cli@x.com')).queryByRole('combobox')).toBeNull(); // el rol del cliente no se cambia aquí
       fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
-      expect(within(screen.getByRole('listbox')).queryByRole('option', { name: /roles\.dev/ })).toBeNull();
-      fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /roles\.client/ }));
-      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u2', new_role: 'client', new_sub_role: null }));
+      const listbox = screen.getByRole('listbox');
+      expect(within(listbox).queryByRole('option', { name: /roles\.dev/ })).toBeNull();
+      expect(within(listbox).queryByRole('option', { name: /roles\.client/ })).toBeNull();
+      expect(within(listbox).getByRole('option', { name: /roles\.management/ })).toBeInTheDocument();
 
     } finally {
       mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
@@ -392,6 +403,176 @@ describe('contratos', () => {
   it('la lógica de datos de la página sigue intacta (RPC y tablas)', () => {
     const src = read('./AdminPage.jsx');
     expect(src).toContain('supabase.rpc("update_user_role"');
-    expect(src).toContain('.from("user_profiles")');
+    // Personal (staff_members) y clientes (user_profiles) se cargan juntos con fetchAllPeople.
+    expect(src).toContain('fetchAllPeople()');
+  });
+});
+
+describe('AdminPage: eliminar usuario (doble confirmación)', () => {
+  const deleteCalls = () => mocks.invoke.mock.calls.filter(([name]) => name === 'admin-delete-user');
+
+  it('el Master Dev ve «Eliminar»; pide confirmar dos veces y el correo exacto antes de borrar', async () => {
+    mocks.invoke.mockReset();
+    mocks.invoke.mockResolvedValue({ data: { ok: true }, error: null });
+    await renderPage(); // el usuario actual por defecto es el Master Dev
+    fireEvent.click(within(rowOf('tec@x.com')).getByRole('button', { name: /Eliminar: tec@x.com/ }));
+
+    // Paso 1: aviso
+    let dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText('Paso 1 de 2')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sí, continuar' }));
+    expect(deleteCalls()).toHaveLength(0);
+
+    // Paso 2: escribir el correo
+    dialog = screen.getByRole('alertdialog');
+    const final = within(dialog).getByRole('button', { name: 'Eliminar definitivamente' });
+    expect(final).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Correo de confirmación'), { target: { value: 'otro@x.com' } });
+    expect(final).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Correo de confirmación'), { target: { value: ' TEC@x.com ' } });
+    expect(final).toBeEnabled();
+    fireEvent.click(final);
+
+    await waitFor(() => expect(deleteCalls()).toHaveLength(1));
+    expect(deleteCalls()[0][1]).toEqual({ body: { target_user_id: 'u2' } });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  });
+
+  it('Cancelar en el paso 1 no borra nada', async () => {
+    mocks.invoke.mockClear();
+    await renderPage();
+    fireEvent.click(within(rowOf('tec@x.com')).getByRole('button', { name: /Eliminar: tec@x.com/ }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(deleteCalls()).toHaveLength(0);
+  });
+
+  it('gerencia que no es RH no ve el botón', async () => {
+    const original = mocks.currentEmail;
+    try {
+      mocks.currentEmail = 'ada@x.com'; // u1 = gerencia sin sub-rol RH
+      await renderPage();
+      expect(screen.queryAllByRole('button', { name: /^Eliminar/ })).toHaveLength(0);
+    } finally {
+      mocks.currentEmail = original;
+    }
+  });
+
+  it('gerencia RH sí lo ve', async () => {
+    const original = mocks.currentEmail;
+    const ada = mocks.rows.user_profiles[0];
+    try {
+      mocks.currentEmail = 'ada@x.com';
+      ada.sub_role = 'hr';
+      await renderPage();
+      expect(within(rowOf('tec@x.com')).getByRole('button', { name: /Eliminar: tec@x.com/ })).toBeInTheDocument();
+      expect(within(rowOf('ada@x.com')).queryByRole('button', { name: /Eliminar/ })).toBeNull(); // su propia fila
+    } finally {
+      mocks.currentEmail = original;
+      delete ada.sub_role;
+    }
+  });
+});
+
+describe('AdminPage: «Registrar Usuario» (personal interno)', () => {
+  const MASTER = 'enrique.hernandez@bo.vindgroup.com.mx';
+  // «Registrar Usuario» es una tarjeta plegable: al abrirla aparece el formulario #register-staff-panel.
+  const toggle = () => screen.getByRole('button', { name: /Registrar Usuario/ });
+  const panel = () => document.getElementById('register-staff-panel');
+  const openDialog = async () => {
+    await renderPage();
+    fireEvent.click(toggle());
+    return panel();
+  };
+  const PASS = 'Inicial#2026'; // valor ficticio de prueba
+  const fill = (dialog, { name, email, role, password = PASS, confirm = password }) => {
+    fireEvent.change(within(dialog).getByLabelText('Nombre'), { target: { value: name } });
+    fireEvent.change(within(dialog).getByLabelText('Correo'), { target: { value: email } });
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Rol' }));
+    fireEvent.click(screen.getByRole('option', { name: role }));
+    fireEvent.change(within(dialog).getByLabelText('Contraseña inicial'), { target: { value: password } });
+    fireEvent.change(within(dialog).getByLabelText('Confirmar contraseña'), { target: { value: confirm } });
+  };
+  const createCalls = () => mocks.invoke.mock.calls.filter(([name]) => name === 'admin-create-staff-user');
+
+  it('es una tarjeta plegable como «Nuevo Proyecto»: empieza cerrada y se abre/cierra con su cabecera', async () => {
+    await renderPage();
+    expect(toggle()).toHaveAttribute('aria-expanded', 'false');
+    expect(panel()).toBeNull();
+    fireEvent.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle()).toHaveAttribute('aria-controls', 'register-staff-panel');
+    expect(panel()).not.toBeNull();
+    fireEvent.click(toggle());
+    expect(panel()).toBeNull();
+  });
+
+  it('crea la cuenta de una vez con admin-create-staff-user (nunca user_profiles ni invitaciones) y recarga la tabla', async () => {
+    mocks.invoke.mockReset(); // descarta respuestas «Once» que dejaron otras pruebas
+    mocks.invoke.mockResolvedValue({ data: { user_id: 'nuevo' }, error: null });
+    mocks.insert.mockClear();
+    const dialog = await openDialog();
+    fill(dialog, { name: 'Ana Pérez', email: '  Ana@X.com ', role: 'Técnico' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => expect(createCalls()).toHaveLength(1));
+    expect(createCalls()[0][1]).toEqual({
+      body: { full_name: 'Ana Pérez', email: 'ana@x.com', role: 'technician', sub_role: null, password: PASS },
+    });
+    expect(mocks.insert).not.toHaveBeenCalled();
+    await waitFor(() => expect(panel()).toBeNull()); // al registrar, la tarjeta se limpia y se pliega
+  });
+
+  it('Gerencia exige sub-rol y lo envía junto con el rol', async () => {
+    mocks.invoke.mockClear();
+    const dialog = await openDialog();
+    fill(dialog, { name: 'Luis', email: 'luis@x.com', role: 'Gerencia' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Gerencia requiere un sub-rol.');
+    expect(createCalls()).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Sub-rol' }));
+    fireEvent.click(screen.getByRole('option', { name: 'RH' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => expect(createCalls()).toHaveLength(1));
+    expect(createCalls()[0][1].body).toMatchObject({ role: 'management', sub_role: 'hr' });
+  });
+
+  it('la contraseña inicial debe ser fuerte y coincidir con la confirmación', async () => {
+    mocks.invoke.mockClear();
+    const dialog = await openDialog();
+    fill(dialog, { name: 'Ana', email: 'ana@x.com', role: 'Técnico', password: 'abc' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/al menos 8 caracteres/);
+    fill(dialog, { name: 'Ana', email: 'ana@x.com', role: 'Técnico', password: PASS, confirm: 'Otra#2026' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Las contraseñas no coinciden.');
+    expect(createCalls()).toHaveLength(0);
+  });
+
+  it('si la base rechaza el alta, el modal queda abierto con el mensaje de la función', async () => {
+    mocks.invoke.mockResolvedValueOnce({
+      data: null,
+      error: { name: 'FunctionsHttpError', context: { json: async () => ({ error: 'Ese correo ya tiene cuenta' }) } },
+    });
+    const dialog = await openDialog();
+    fill(dialog, { name: 'Ana', email: 'ana@x.com', role: 'Técnico' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Registrar' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Ese correo ya tiene cuenta');
+  });
+
+  it('solo el Master Dev ve «Desarrollador» como opción', async () => {
+    const original = mocks.currentEmail;
+    try {
+      mocks.currentEmail = MASTER;
+      let dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole('combobox', { name: 'Rol' }));
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Desarrollador', 'Gerencia', 'Técnico']);
+      cleanup();
+      mocks.currentEmail = 'ger@x.com';
+      dialog = await openDialog();
+      fireEvent.click(within(dialog).getByRole('combobox', { name: 'Rol' }));
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Gerencia', 'Técnico']);
+    } finally {
+      mocks.currentEmail = original;
+    }
   });
 });

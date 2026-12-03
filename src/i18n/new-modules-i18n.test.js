@@ -39,6 +39,8 @@ const FILES = [
   'src/pages/profile/ProfileDataView.jsx',
   'src/pages/admin/UsersSection.jsx',
   'src/pages/admin/ChangeEmailDialog.jsx',
+  'src/pages/admin/RegisterStaffPanel.jsx',
+  'src/pages/admin/DeleteUserDialog.jsx',
   'src/components/layout/UserProfile.jsx',
   'src/lib/roleLabel.js',
   'src/components/RegistryGuard.jsx',

@@ -504,8 +504,8 @@
     "client": "Client"
   },
   "admin": {
-    "title": "Admin Panel",
-    "subtitle": "Manage users, projects and system configuration",
+    "title": "User Management",
+    "subtitle": "Manage the platform's internal staff and clients",
     "stats": {
       "totalUsers": "Total Users",
       "developers": "Developers",
@@ -514,8 +514,7 @@
       "clients": "Clients"
     },
     "userManagement": {
-      "title": "User Management",
-      "subtitle": "Manage user roles, statuses and permissions",
+      "title": "Registered users",
       "searchPlaceholder": "Search by email or name...",
       "filterByRole": "Filter by role",
       "allRoles": "All roles",

@@ -2,6 +2,7 @@ import { tx } from "@/i18n/tx";
 import React, { useState, useEffect } from "react";
 import { Check, AlertCircle, Mail, Lock } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { fetchPerson } from "@/utils/people";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AuthShell from "@/components/auth/AuthShell";
@@ -247,14 +248,10 @@ const SetupPasswordPage = () => {
       }
 
 
-      // ✅ Verificar que el perfil se haya creado antes de continuar
+      // ✅ Verificar que el perfil se haya creado antes de continuar (personal en staff_members, cliente en
+      // user_profiles). Al personal nunca se le crea perfil de cliente.
       try {
-        const { data: profile, error: profileError } = await supabase
-          .from("user_profiles")
-          .select("role")
-          .eq("id", user.id)
-          .maybeSingle();
-
+        const profile = await fetchPerson(user.id);
 
         if (!profile) {
           const { error: insertError } = await supabase

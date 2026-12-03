@@ -498,8 +498,8 @@
     "damageType": "Tipo de daño"
   },
   "admin": {
-    "title": "Panel de Administración",
-    "subtitle": "Gestiona usuarios, proyectos y configuración del sistema",
+    "title": "Gestión de Usuarios",
+    "subtitle": "Gestiona el personal interno y los clientes de la plataforma",
     "stats": {
       "totalUsers": "Total Usuarios",
       "developers": "Desarrolladores",
@@ -508,8 +508,7 @@
       "clients": "Clientes"
     },
     "userManagement": {
-      "title": "Gestión de Usuarios",
-      "subtitle": "Administra roles, estados y permisos de usuario",
+      "title": "Usuarios registrados",
       "searchPlaceholder": "Buscar por email o nombre...",
       "filterByRole": "Filtrar por rol",
       "allRoles": "Todos los roles",

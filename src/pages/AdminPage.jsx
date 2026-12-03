@@ -4,7 +4,10 @@ import { Helmet } from "react-helmet";
 import { useTranslation } from "react-i18next";
 import { MotionConfig } from "framer-motion";
 import { Users, Shield, Terminal, Wrench, User } from "lucide-react";
+import RegisterStaffPanel from "@/pages/admin/RegisterStaffPanel";
+import DeleteUserDialog from "@/pages/admin/DeleteUserDialog";
 import { supabase } from "@/lib/supabase";
+import { fetchAllPeople } from "@/utils/people";
 import { toast } from "@/components/ui/use-toast";
 import { isMasterDevEmail } from "@/lib/masterDev";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -24,12 +27,16 @@ const AdminPage = () => {
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [emailTarget, setEmailTarget] = useState(null); // usuario al que se le cambia el correo (diálogo abierto)
+  const [deleteTarget, setDeleteTarget] = useState(null); // usuario a eliminar (doble confirmación abierta)
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const isMaster = isMasterDevEmail(currentUserEmail);
   // Gerencia gestiona usuarios como un dev que no es el Master, con una excepción: no toca cuentas dev.
   // La base también lo exige.
-  const currentRole = users.find((u) => u.id === currentUserId)?.role;
+  const currentRow = users.find((u) => u.id === currentUserId);
+  const currentRole = currentRow?.role;
   const callerIsDev = isMaster || currentRole === "dev";
+  // Eliminar usuarios: SOLO el Master Dev y gerencia con sub-rol RH (la base lo vuelve a validar).
+  const canDelete = isMaster || (currentRole === "management" && currentRow?.sub_role === "hr");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("all");
   const [stats, setStats] = useState({
@@ -51,15 +58,10 @@ const AdminPage = () => {
     try {
       if (!silent) setLoading(true);
 
-      // Cargar usuarios
-      const { data: usersData, error: usersError } = await supabase
-        .from("user_profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
+      // Cargar usuarios: personal (staff_members) + clientes (user_profiles), del más reciente al más antiguo.
+      const usersData = await fetchAllPeople();
 
-      if (usersError) throw usersError;
-
-      setUsers(usersData || []);
+      setUsers(usersData);
 
       // Calcular estadísticas: total y cuántos usuarios hay de cada rol
       const roleCounts = { dev: 0, management: 0, technician: 0, client: 0 };
@@ -119,6 +121,47 @@ const AdminPage = () => {
     }
   };
 
+  // «Registrar Usuario»: crea de una vez la cuenta de acceso del personal interno y su fila en staff_members
+  // (nunca en user_profiles), con la contraseña inicial que define quien registra. Lo hace la función
+  // admin-create-staff-user (en Docker la imita el gateway local); la base valida quién registra a quién.
+  // Devuelve "" si salió bien o el mensaje a mostrar dentro del modal.
+  const registerStaff = async ({ fullName, email, role, subRole, password }) => {
+    const normalized = email.trim().toLowerCase();
+    const { error } = await supabase.functions.invoke("admin-create-staff-user", {
+      body: { full_name: fullName.trim(), email: normalized, role, sub_role: subRole, password },
+    });
+    if (error) return (await functionErrorMessage(error)) || tx("No se pudo completar la operación.");
+    toast({
+      title: tx("Usuario registrado"),
+      description: tx("{{email}} ya puede iniciar sesión con su contraseña inicial.", { email: normalized }),
+    });
+    await loadAdminData({ silent: true });
+    return "";
+  };
+
+  // Mensaje legible del cuerpo de una Edge Function (o de su equivalente local en Docker).
+  const functionErrorMessage = async (error) => {
+    try {
+      return (await error?.context?.json?.())?.error || "";
+    } catch {
+      return "";
+    }
+  };
+
+  // Eliminar la cuenta completa (ficha, accesos y sesiones se van en cascada; la bitácora la conserva).
+  // Devuelve "" si salió bien o el mensaje a mostrar dentro del diálogo.
+  const deleteUser = async () => {
+    const target = deleteTarget;
+    const { error } = await supabase.functions.invoke("admin-delete-user", {
+      body: { target_user_id: target.id },
+    });
+    if (error) return (await functionErrorMessage(error)) || tx("No se pudo completar la operación.");
+    setDeleteTarget(null);
+    toast({ title: tx("Usuario eliminado"), description: target.full_name?.trim() || target.email });
+    await loadAdminData({ silent: true });
+    return "";
+  };
+
   const filteredUsers = users.filter((user) => {
     const matchesSearch =
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -148,14 +191,14 @@ const AdminPage = () => {
             <PageHeader
               icon={<Shield size={24} />}
               overline={tx("Gestión de activos eólicos")}
-              title={t("admin.title", "Panel de Administración")}
-              description={t("admin.subtitle", "Gestiona usuarios, proyectos y configuración del sistema")}
+              title={t("admin.title", "Gestión de Usuarios")}
+              description={t("admin.subtitle", "Gestiona el personal interno y los clientes de la plataforma")}
             />
           </Reveal>
 
           {/* Estadísticas */}
           <Reveal delay={0.05}>
-            <BentoCard as="section" flat aria-label={t("admin.title", "Panel de Administración")}>
+            <BentoCard as="section" flat aria-label={t("admin.title", "Gestión de Usuarios")}>
               <KpiGrid className="lg:grid-cols-5">
                 <KpiMetric className="p-5" label={t("admin.stats.totalUsers")} value={stats.totalUsers} icon={<Users size={18} />} iconClassName={ICON_BLUE} />
                 <KpiMetric
@@ -190,6 +233,11 @@ const AdminPage = () => {
             </BentoCard>
           </Reveal>
 
+          {/* Registrar Usuario: tarjeta plegable (mismo patrón que «Nuevo Proyecto»), debajo del panel de estadísticas */}
+          <Reveal delay={0.08}>
+            <RegisterStaffPanel allowDev={isMaster} onSubmit={registerStaff} />
+          </Reveal>
+
           {/* Gestión de Usuarios */}
           <Reveal delay={0.1}>
             <UsersSection
@@ -203,11 +251,17 @@ const AdminPage = () => {
               isMaster={isMaster}
               callerIsDev={callerIsDev}
               onRoleChange={updateUserRole}
+              canDelete={canDelete}
+              onDelete={setDeleteTarget}
             />
           </Reveal>
 
         </div>
       </div>
+
+      {deleteTarget && (
+        <DeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={deleteUser} />
+      )}
 
       {emailTarget && (
         <ChangeEmailDialog

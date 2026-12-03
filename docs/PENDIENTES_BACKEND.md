@@ -69,3 +69,48 @@ Mientras tanto, `docker/local-db/cloud_replica/` las reconstruye solo para Docke
   `wind_farms.developer` (36 valores distintos). La pantalla los captura como texto con **sugerencias de los valores
   existentes** para evitar variantes por error; si se vuelven catálogos (tabla o enum con CHECK), el formulario pasaría
   a un selector.
+
+## 6. Separación de personal interno y clientes (2026-12-02, aplicado SOLO en Docker)
+
+Borradores en `supabase/proposals/staff_01_split_staff_members.sql` + `staff_02_fix_single_identity.sql`, aplicados en
+`avances-local-db` y probados con RLS real (transacciones revertidas). **No están en la nube ni en `supabase/migrations/`.**
+
+- **Modelo nuevo:** `user_profiles` = solo clientes (CHECK `role = 'client'`). Personal interno (`dev`, `management` +
+  `sub_role`, `technician`) en `public.staff_members` (PK `user_id` → `auth.users`). Altas de personal pendientes en
+  `public.staff_invitations`. `project_access.user_id` ahora apunta a `auth.users` y queda como tabla de asignación.
+- **Alta:** `handle_new_user` toma el rol de una invitación pendiente por correo o de `raw_app_meta_data.role`; nunca
+  de `raw_user_meta_data` (lo controla el usuario). Sin coincidencia → cliente.
+- **RLS:** `is_admin`, `is_dev`, `is_staff`, `can_access_registry`, lectura/escritura de proyectos, auditoría,
+  `update_user_role` (ahora solo entre roles de personal), `list_selectable_staff` y triggers de `staff_list` leen
+  `staff_members`. Nueva RPC `get_current_sub_role()`.
+- **Pendiente D1 (decisión):** los clientes ven proyectos por `project_access`. Si esa tabla debe ser solo de personal
+  (§9 comentado en `staff_01`), hace falta otra vía para clientes (p. ej. por empresa).
+- **Pendientes:** enviar el correo de Auth al registrar personal (dashboard o Edge Function con service role); mover
+  un cliente a personal (no cubierto); cancelar invitaciones (sin UPDATE/DELETE por la regla de no eliminar); índice
+  único `lower(email)` en `staff_members`; `service_ai` ya no es rol de personal; función vieja
+  `private.sync_staff_list_user` sin uso.
+- **Para la nube:** convertir los dos borradores en una migración con marca de tiempo y repetir las pruebas allí.
+- **Alta directa de personal (2026-12-03, `staff_03`, solo Docker):** el personal NO entra por invitación de
+  Authentication; «Registrar Usuario» (en Gestión de Usuarios, `/settings`) crea la cuenta con contraseña inicial y su
+  fila en `staff_members`, y la persona la cambia en su Perfil. En Docker lo hace la RPC `register_staff_member` (inserta
+  en `auth.users`, bcrypt con `pgcrypto`) detrás de la ruta local `/functions/v1/admin-create-staff-user` del gateway.
+  **En la nube falta la Edge Function `admin-create-staff-user`** (service role → `auth.admin.createUser` con
+  `email_confirm: true`, `app_metadata: { role, sub_role }`, `user_metadata: { full_name }`), validando al que llama
+  con las mismas reglas; `handle_new_user` ya crea la fila de `staff_members`. NO llevar `register_staff_member` a la
+  nube. `staff_invitations` queda sin uso.
+- **`project_access.role` sobra (2026-12-03):** es una copia del rol al momento de asignar y no se actualiza; ninguna
+  regla de RLS la usa. El frontend ya NO la lee (el rol sale de `staff_members`/`user_profiles` vía
+  `fetchPeopleByIds`). Pendiente decidir si se elimina la columna; mientras exista, `ProjectsPage` y `DataCapturePage`
+  la siguen llenando al crear un proyecto.
+- **Eliminar usuarios (2026-12-03, `staff_04`, solo Docker):** solo el Master Dev y gerencia RH; nadie se elimina a sí
+  mismo, el Master no se elimina y RH no elimina cuentas dev. Borra la cuenta completa (cascada a ficha, accesos y
+  sesiones; la bitácora se conserva). Un trigger quita a la persona del `staff_list` de sus proyectos. En Docker lo
+  hace la RPC `delete_user_account` detrás de `/functions/v1/admin-delete-user` del gateway. **En la nube falta la
+  Edge Function `admin-delete-user`:** llamar `admin_delete_user_precheck` con el JWT de quien elimina y después
+  `auth.admin.deleteUser`. NO llevar `delete_user_account` a la nube.
+- **Datos a corregir en `projects.staff_list` (detectado 2026-12-03 en la réplica de Docker):** el proyecto «DEMO»
+  cita un `user_id` que ya no existe y «INSPECCION PALAS OAXACA 4» cita a un cliente. Desde `staff_01` el equipo solo
+  admite personal, así que editar el equipo de esos proyectos falla hasta limpiarlos (y eliminar a alguien que
+  comparta proyecto con ellos también fallaría). Revisar lo mismo en la nube antes de migrar.
+- **Cambio de rol cliente ↔ personal:** no existe (la tabla de Gestión de Usuarios bloquea el rol de los clientes y
+  `update_user_role` solo cambia roles de personal). Si algún día se necesita, es una operación aparte.

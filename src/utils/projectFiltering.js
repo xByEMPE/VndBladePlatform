@@ -1,5 +1,6 @@
 // src/utils/projectFiltering.js
 import { supabase } from '../lib/supabase';
+import { fetchPeopleByIds } from './people';
 
 /**
  * Filtra proyectos basado en los permisos del usuario
@@ -66,7 +67,6 @@ export const fetchFilteredProjects = async (user, role) => {
             .select(`
                 *,
                 project_access (
-                    role,
                     user_id
                 )
             `)
@@ -77,17 +77,8 @@ export const fetchFilteredProjects = async (user, role) => {
             return [];
         }
 
-        // Personal en staff_members y clientes en user_profiles: se resuelven aparte (no hay FK directa).
-        const userIds = [...new Set(rawProjects.flatMap(p => (p.project_access || []).map(pa => pa.user_id)))];
-        const people = new Map();
-        if (userIds.length > 0) {
-            const [staffRes, clientRes] = await Promise.all([
-                supabase.from('staff_members').select('user_id, full_name, email').in('user_id', userIds),
-                supabase.from('user_profiles').select('id, full_name, email').in('id', userIds),
-            ]);
-            (clientRes.data || []).forEach(c => people.set(c.id, c));
-            (staffRes.data || []).forEach(s => people.set(s.user_id, { id: s.user_id, full_name: s.full_name, email: s.email }));
-        }
+        // Nombre, correo y ROL salen de la ficha de la persona (staff_members o user_profiles), no de project_access.
+        const people = await fetchPeopleByIds(rawProjects.flatMap(p => (p.project_access || []).map(pa => pa.user_id)));
 
         // Mapear estructura nueva a formato legacy 'staff' para compatibilidad
         const allProjects = rawProjects.map(p => ({
@@ -96,7 +87,7 @@ export const fetchFilteredProjects = async (user, role) => {
                 id: pa.user_id,
                 full_name: people.get(pa.user_id)?.full_name,
                 email: people.get(pa.user_id)?.email,
-                role: pa.role // Rol en el proyecto
+                role: people.get(pa.user_id)?.role,
             })) || [])
         }));
 

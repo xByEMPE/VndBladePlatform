@@ -1,6 +1,8 @@
 // Gateway LOCAL (solo desarrollo): imita la parte de Supabase que usa la app, sin salir de tu máquina.
 //   /rest/v1/*  -> PostgREST (misma base local, con RLS real según el JWT)
 //   /auth/v1/*  -> login mínimo (password / refresh_token / user / logout) firmado con un secreto LOCAL de juguete
+//   /functions/v1/admin-create-staff-user -> alta de personal (RPC local register_staff_member)
+//   /functions/v1/admin-delete-user       -> eliminar cuenta (RPC local delete_user_account)
 // No es GoTrue: no valida contra auth.users ni envía correos. Solo acepta usuarios que existan en public.user_profiles
 // y la contraseña LOCAL_DEV_PASSWORD. Escucha únicamente en 127.0.0.1 (ver docker-compose.yml).
 import http from 'node:http';
@@ -100,6 +102,48 @@ const auth = async (req, res, path, url) => {
   return send(res, 404, { code: 404, msg: 'not implemented in local gateway' });
 };
 
+// /functions/v1/admin-create-staff-user: imita la Edge Function de la nube (que usará auth.admin.createUser).
+// Aquí se delega en la RPC local register_staff_member con el JWT de QUIEN REGISTRA (no el service role), así la
+// base valida permisos como siempre. Respuesta con la forma de una Edge Function: 200 { user_id } | 4xx { error }.
+// /functions/v1/admin-delete-user: imita la Edge Function de la nube (precheck + auth.admin.deleteUser); aquí
+// delega en la RPC local delete_user_account, también con el JWT de quien elimina.
+const STATUS_BY_CODE = { 42501: 403, 23505: 409, 22023: 400, P0002: 404 };
+const LOCAL_FUNCTIONS = {
+  '/functions/v1/admin-create-staff-user': {
+    rpc: 'register_staff_member',
+    args: (b) => ({
+      p_email: b.email ?? null,
+      p_full_name: b.full_name ?? null,
+      p_role: b.role ?? null,
+      p_sub_role: b.sub_role ?? null,
+      p_password: b.password ?? null,
+    }),
+    ok: (data) => ({ user_id: data }),
+    fail: 'No se pudo registrar al usuario',
+  },
+  '/functions/v1/admin-delete-user': {
+    rpc: 'delete_user_account',
+    args: (b) => ({ p_target: b.target_user_id ?? null }),
+    ok: (data) => ({ ok: true, ...data }),
+    fail: 'No se pudo eliminar al usuario',
+  },
+};
+const functions = async (req, res, path) => {
+  const fn = LOCAL_FUNCTIONS[path];
+  if (!fn || req.method !== 'POST') return send(res, 404, { error: 'función no disponible en el gateway local' });
+  const caller = (req.headers.authorization || '').replace(/^Bearer /i, '');
+  if (!verify(caller)) return send(res, 401, { error: 'Sesión no válida' });
+  const body = await readBody(req);
+  const r = await fetch(`${POSTGREST.origin}/rpc/${fn.rpc}`, {
+    method: 'POST',
+    headers: { apikey: req.headers.apikey || '', authorization: `Bearer ${caller}`, 'content-type': 'application/json' },
+    body: JSON.stringify(fn.args(body)),
+  });
+  const data = await r.json().catch(() => null);
+  if (r.ok) return send(res, 200, fn.ok(data));
+  return send(res, STATUS_BY_CODE[data?.code] ?? 400, { error: data?.message || fn.fail });
+};
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
@@ -113,6 +157,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://gateway');
   try {
     if (url.pathname.startsWith('/auth/v1/')) return await auth(req, res, url.pathname, url);
+    if (url.pathname.startsWith('/functions/v1/')) return await functions(req, res, url.pathname);
     if (url.pathname.startsWith('/rest/v1/')) {
       const upstream = http.request({
         host: POSTGREST.hostname, port: POSTGREST.port, method: req.method,

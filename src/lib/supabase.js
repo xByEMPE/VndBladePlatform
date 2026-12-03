@@ -63,7 +63,7 @@ export const uploadMultipleFiles = async (files, onProgress = () => {}) => {
   return results
 }
 
-// Obtiene el rol del usuario logueado desde la tabla user_profiles
+// Obtiene el rol del usuario logueado (RPC get_current_user_role: personal o cliente)
 export const fetchCurrentUserRole = async () => {
   try {
     const { data: { user }, error: authError } = await supabase.auth.getUser()
@@ -83,7 +83,14 @@ export const fetchCurrentUserRole = async () => {
 
     if (error) {
       console.error('Error with RPC, falling back to direct query:', error)
-      // Fallback: usar service role query si existe
+      // Fallback: consulta directa. Personal en staff_members (user_id); clientes en user_profiles (id).
+      const { data: staffRow, error: staffError } = await supabase
+        .from('staff_members')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      if (!staffError && staffRow?.role) return staffRow.role
+
       const { data: fallbackData, error: fallbackError } = await supabase
         .from('user_profiles')
         .select('role')

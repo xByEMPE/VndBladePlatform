@@ -2,14 +2,14 @@ import { tx } from '@/i18n/tx';
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, Settings, FileCheck2, ChevronDown } from 'lucide-react';
+import { User, FileCheck2, ChevronDown, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GLOW_BUTTON_ACTIVE, GLOW_BUTTON_BASE, GLOW_BUTTON_HOVER } from '@/lib/classes';
 
 /**
  * Cápsula interactiva de perfil del navbar con menú desplegable:
  * - Perfil: visible para todos los roles autenticados.
- * - Configuración: gerencia (solo lectura) y dev (gestión) vía `canConfigure`.
+ * - Gestión de Usuarios (antes «Configuración», /settings): gerencia y dev vía `canConfigure`.
  * - Auditoría y Registros: exclusivo para rol 'dev'.
  * @param {{ email: string, role: string, isDev?: boolean, canConfigure?: boolean }} props
  */
@@ -123,7 +123,7 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false }) => {
             <span>{tx("Perfil")}</span>
           </button>
 
-          {/* Visible para gerencia (solo lectura) y dev (gestión) */}
+          {/* Gestión de Usuarios (antes «Configuración», ruta /settings): gerencia y dev */}
           {(canConfigure || isDev) && (
             <button
               type="button"
@@ -131,8 +131,8 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false }) => {
               onClick={() => handleNavigate('/settings')}
               className={`mt-0.5 ${itemClass(pathname === '/settings')}`}
             >
-              <Settings className="h-4 w-4" />
-              <span>{tx("Configuración")}</span>
+              <UserPlus className="h-4 w-4" />
+              <span>{tx("Gestión de Usuarios")}</span>
             </button>
           )}
         </div>

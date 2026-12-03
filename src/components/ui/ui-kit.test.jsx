@@ -172,7 +172,7 @@ describe('UserProfile / getRoleLabel', () => {
     expect(capsule).toContainElement(screen.getByText('a@b.c'));
   });
 
-  it('menú: admin ve Configuración pero no Auditoría; dev ve ambas; technician/client ninguna', () => {
+  it('menú: gerencia ve Gestión de Usuarios (antes Configuración) pero no Auditoría; dev ve ambas; technician/client ninguna', () => {
     const open = (props) => {
       const { unmount } = render(<MemoryRouter><UserProfile email="a@b.c" role="X" {...props} /></MemoryRouter>);
       fireEvent.click(screen.getByRole('button', { expanded: false }));
@@ -180,8 +180,8 @@ describe('UserProfile / getRoleLabel', () => {
       unmount();
       return names;
     };
-    expect(open({ canConfigure: true })).toEqual(['Perfil', 'Configuración']);
-    expect(open({ canConfigure: true, isDev: true })).toEqual(['Auditoría y Registros', 'Perfil', 'Configuración']);
+    expect(open({ canConfigure: true })).toEqual(['Perfil', 'Gestión de Usuarios']);
+    expect(open({ canConfigure: true, isDev: true })).toEqual(['Auditoría y Registros', 'Perfil', 'Gestión de Usuarios']);
     expect(open({})).toEqual(['Perfil']);
   });
 

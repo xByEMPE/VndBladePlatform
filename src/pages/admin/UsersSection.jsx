@@ -2,9 +2,9 @@ import { tx, dateLocale } from "@/i18n/tx";
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
-import { Users, Lock } from "lucide-react";
+import { Users, Lock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BTN_INFO, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
+import { BTN_DANGER, BTN_INFO, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
 import { SUB_ROLE_VALUES, getSubRoleName } from "@/lib/roleLabel";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
@@ -38,6 +38,8 @@ const UsersSection = ({
   onRoleChange,
   onChangeEmail,
   callerIsDev = true, // false = gerencia: asigna gerencia + sub-rol, técnico y cliente, pero no toca cuentas dev
+  canDelete = false, // true SOLO para el Master Dev y gerencia RH (la base lo vuelve a validar)
+  onDelete, // (user) => abre la doble confirmación
 }) => {
   const { t } = useTranslation("common");
   const hintId = useId();
@@ -52,11 +54,12 @@ const UsersSection = ({
     { value: "technician", label: roleName("technician") },
     { value: "client", label: roleName("client") },
   ];
+  // Cambiar rol solo existe DENTRO del personal interno (staff_members): los clientes viven en user_profiles
+  // y no se convierten en personal (ni al revés) desde aquí; la base también lo exige.
   const roleOptions = [
     ...(isMaster ? [{ value: "dev", label: roleName("dev") }] : []),
     { value: "management", label: roleName("management") },
     { value: "technician", label: roleName("technician") },
-    { value: "client", label: roleName("client") },
   ];
   const subRoleOptions = SUB_ROLE_VALUES.map((value) => ({ value, label: getSubRoleName(value) }));
   const confirmPending = () => {
@@ -71,7 +74,6 @@ const UsersSection = ({
           <Users size={14} className="text-info" aria-hidden="true" />
           {t("admin.userManagement.title")}
         </Overline>
-        <p className="mt-1 text-xs text-ink-muted">{t("admin.userManagement.subtitle")}</p>
       </div>
 
       <div className="p-4 sm:p-5">
@@ -117,12 +119,16 @@ const UsersSection = ({
                 const isDevRow = user.role === "dev";
                 // Gerencia (no dev) tampoco cambia el rol de cuentas dev.
                 const devLocked = isDevRow && !callerIsDev;
-                const roleLocked = protectedRow || (user.id === currentUserId && !isMaster) || devLocked;
-                const lockReason = protectedRow
-                  ? tx("Usuario protegido: solo el Master Dev puede modificarlo")
-                  : devLocked
-                    ? tx("Solo un dev puede modificar cuentas dev")
-                    : tx("No puedes cambiar tu propio rol");
+                const isClientRow = user.role === "client";
+                const roleLocked =
+                  isClientRow || protectedRow || (user.id === currentUserId && !isMaster) || devLocked;
+                const lockReason = isClientRow
+                  ? tx("Los clientes se gestionan desde Authentication: su rol no se cambia aquí")
+                  : protectedRow
+                    ? tx("Usuario protegido: solo el Master Dev puede modificarlo")
+                    : devLocked
+                      ? tx("Solo un dev puede modificar cuentas dev")
+                      : tx("No puedes cambiar tu propio rol");
                 return (
                 <tr key={user.id} className="border-b border-line-subtle transition-colors last:border-0 hover:bg-surface-card">
                   <td className="whitespace-nowrap px-4 py-3.5">
@@ -215,6 +221,22 @@ const UsersSection = ({
                           {tx("Cambiar correo")}
                         </button>
                       )}
+                      {/* Eliminar: solo Master Dev y RH. Nunca la propia cuenta ni la del Master; cuentas dev solo
+                          las elimina el Master. */}
+                      {canDelete &&
+                        user.id !== currentUserId &&
+                        !isMasterDevEmail(user.email) &&
+                        (!isDevRow || isMaster) && (
+                          <button
+                            type="button"
+                            onClick={() => onDelete?.(user)}
+                            aria-label={`${tx("Eliminar")}: ${user.email}`}
+                            className={cn(BTN_DANGER, "h-9 px-3 text-xs sm:h-9")}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {tx("Eliminar")}
+                          </button>
+                        )}
                     </div>
                   </td>
                 </tr>

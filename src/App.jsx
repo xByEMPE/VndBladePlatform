@@ -312,7 +312,7 @@ const App = () => {
             ) : <Navigate to="/login" />}
           />
 
-          {/* Configuración: admin (solo lectura) y dev (gestión). Auditoría: EXCLUSIVO para rol 'dev' */}
+          {/* Gestión de Usuarios (antes «Configuración»): management y dev. Auditoría: EXCLUSIVO para rol 'dev' */}
           <Route
             path="/settings"
             element={isAuthenticated ? (

@@ -22,15 +22,30 @@ vi.mock('@/lib/supabase', () => ({
       getUser: () => Promise.resolve({ data: { user: mocks.user }, error: null }),
       updateUser: (...a) => mocks.updateUser(...a),
     },
-    from: () => ({
+    // fetchPerson: el personal sale de staff_members (con sub_role en la fila) y el cliente de user_profiles.
+    from: (table) => ({
       select: () => ({
         eq: () => ({
-          single: () => Promise.resolve({ data: { full_name: mocks.fullName, role: mocks.role }, error: null }),
-          // getCurrentSubRole: lectura aparte del sub-rol (solo se pide a gerencia)
-          maybeSingle: () =>
-            Promise.resolve(
-              mocks.subRoleError ? { data: null, error: mocks.subRoleError } : { data: { sub_role: mocks.subRole }, error: null },
-            ),
+          maybeSingle: () => {
+            const isStaff = mocks.role !== 'client';
+            if (table === 'staff_members') {
+              return Promise.resolve({
+                data: isStaff
+                  ? {
+                      user_id: mocks.user.id,
+                      full_name: mocks.fullName,
+                      role: mocks.role,
+                      sub_role: mocks.subRoleError ? null : mocks.subRole,
+                    }
+                  : null,
+                error: null,
+              });
+            }
+            return Promise.resolve({
+              data: isStaff ? null : { id: mocks.user.id, full_name: mocks.fullName, role: mocks.role, sub_role: null },
+              error: null,
+            });
+          },
         }),
       }),
       update: (values) => ({ eq: () => { mocks.update(values); return Promise.resolve({ error: null }); } }),
@@ -235,9 +250,9 @@ describe('ProfilePage: sub-rol de gerencia', () => {
     expect(screen.queryByText('RH')).toBeNull();
   });
 
-  it('si el sub-rol no se puede leer (p. ej. entorno sin migrar), el perfil carga igual y sin fila', async () => {
+  it('si la fila del personal no trae sub-rol, el perfil carga igual y sin fila', async () => {
     setUser('gte@x.com', 'management');
-    mocks.subRoleError = { message: 'column user_profiles.sub_role does not exist' };
+    mocks.subRoleError = true; // staff_members devuelve sub_role null
     await renderPage();
     expect(screen.getByText('Gerencia')).toBeInTheDocument();
     expect(screen.queryByText('Sub-rol')).toBeNull();
