@@ -6,6 +6,12 @@
     <meta name="generator" content="VND Blade Platform" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VND Blade Platform</title>
+    <script>
+      /* Aplica el tema guardado antes de pintar (evita parpadeo). Clave: vnd-theme */
+      try {
+        if (localStorage.getItem('vnd-theme') === 'light') document.documentElement.classList.add('light');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

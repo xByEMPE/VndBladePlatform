@@ -87,7 +87,7 @@ const WindFarmsMap = ({ farms, onEdit, styleKey = DEFAULT_MAP_STYLE }) => {
       {positioned.length === 0 ? (
         <EmptyState icon={MapPinOff}>{tx('Ningún parque con ubicación coincide con la búsqueda')}</EmptyState>
       ) : (
-        <div className="relative h-[480px] overflow-hidden rounded-md border border-line-subtle">
+        <div className="force-dark relative h-[480px] overflow-hidden rounded-md border border-line-subtle">
           <Map
             ref={mapRef}
             mapLib={maplibregl}

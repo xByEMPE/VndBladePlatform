@@ -20,7 +20,7 @@ const ITEM_BASE =
 const itemClass = (active) =>
   `${ITEM_BASE} ${
     active
-      ? 'border-info/30 bg-info/15 text-info'
+      ? 'tint-soft border-info/30 bg-info/15 text-info'
       : 'border-transparent text-ink hover:border-info/30 hover:bg-info/15 hover:text-info'
   }`;
 

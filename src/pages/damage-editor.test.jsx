@@ -148,7 +148,10 @@ describe('ImageStage (contrato del lienzo: solo colores)', () => {
   const src = read('./damageEditor/components/ImageStage.jsx');
 
   it('los recuadros de detección usan los tokens de severidad (--sev-N), no hex', () => {
-    [1, 2, 3, 4, 5].forEach((n) => expect(src).toContain(`"Cat ${n}": "hsl(var(--sev-${n}))"`));
+    // En modo claro usan el relleno vivo --sev-fill-N; si no existe (oscuro), caen al token --sev-N.
+    [1, 2, 3, 4, 5].forEach((n) =>
+      expect(src).toContain(`"Cat ${n}": "hsl(var(--sev-fill-${n}, var(--sev-${n})))"`),
+    );
     expect(src).not.toMatch(/#10B981|#84CC16|#F59E0B|#F97316|#EF4444|#6B7280/i);
   });
 

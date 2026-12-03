@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeToggle from './ThemeToggle';
+import { useTheme } from '@/contexts/ThemeContext';
 import UserProfile from '@/components/layout/UserProfile';
 import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
 import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
@@ -23,6 +24,7 @@ import {
 const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false, onToggleMenu }) => {
     const navigate = useNavigate();
     const { t } = useTranslation('common');
+    const { theme, toggleTheme } = useTheme();
     const [showLogoutDialog, setShowLogoutDialog] = useState(false);
     const [userRole, setUserRole] = useState(null);
     const [userSubRole, setUserSubRole] = useState(null);
@@ -87,14 +89,14 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                         title={showMenuToggle ? (menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')) : undefined}
                     >
                         <img src="/icons/ia.png" alt="" className="w-16 h-16"/>
-                        <span className="text-2xl font-bold text-white hidden sm:block">VINDGROUP</span>
+                        <span className="text-2xl font-bold text-ink hidden sm:block">VINDGROUP</span>
                     </div>
                     </div>
 
                     <div className="flex items-center gap-3 sm:gap-4">
                         {/* Preferencias (idioma, modo claro/oscuro) | cuenta. La función del tema se conecta por aparte. */}
                         <LanguageSwitcher compact />
-                        <ThemeToggle />
+                        <ThemeToggle mode={theme} onToggle={toggleTheme} />
                         <div aria-hidden="true" className="h-5 w-px bg-line-subtle" />
                         <UserProfile
                             email={user?.email || 'admin@vindgroup.com'}
@@ -108,7 +110,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                             <img
                                 src="/icons/Logo_Bancos.png"
                                 alt="Bancos Logo"
-                                className="h-16 max-h-16 object-contain opacity-80 hover:opacity-100 transition-opacity"
+                                className="logo-adaptive h-16 max-h-16 object-contain opacity-80 hover:opacity-100 transition-opacity"
                             />
                         </div>
                     </div>

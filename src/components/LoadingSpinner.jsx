@@ -14,7 +14,7 @@ const LoadingSpinner = ({
   size = 'md', 
   className = '', 
   text = null,
-  textClassName = 'text-gray-400',
+  textClassName = 'text-ink-muted',
   inline = false
 }) => {
   useTranslation();
@@ -35,7 +35,7 @@ const LoadingSpinner = ({
       <img
         src="/icons/Isotipo_Bancos.png"
         alt={tx("Cargando...")}
-        className={`${sizeClass} animate-spin ${className}`}
+        className={`logo-adaptive ${sizeClass} animate-spin ${className}`}
         style={{
           animation: 'spin 1s linear infinite'
         }}
@@ -48,7 +48,7 @@ const LoadingSpinner = ({
       <img
         src="/icons/Isotipo_Bancos.png"
         alt={tx("Cargando...")}
-        className={`${sizeClass} animate-spin`}
+        className={`logo-adaptive ${sizeClass} animate-spin`}
         style={{
           animation: 'spin 1s linear infinite'
         }}

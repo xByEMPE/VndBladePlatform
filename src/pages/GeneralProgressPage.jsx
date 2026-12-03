@@ -597,12 +597,8 @@ const GeneralProgressPage = () => {
           <Reveal delay={0.05}>
             <BentoCard as="section" flat aria-label={t("progress.overview")}>
               <KpiGrid className="lg:grid-cols-4">
-                <KpiMetric className="p-5" label={t("progress.totalProjects")} value={stats.totalProjects} icon={<FolderKanban size={18} />}>
-                  <ProgressBar status="pending" value={stats.totalProjects > 0 ? 100 : 0} label={t("progress.totalProjects")} />
-                </KpiMetric>
-                <KpiMetric className="p-5" label={t("progress.totalTurbines")} value={stats.totalTurbines} icon={<Wind size={18} />}>
-                  <ProgressBar status="pending" value={stats.totalTurbines > 0 ? 100 : 0} label={t("progress.totalTurbines")} />
-                </KpiMetric>
+                <KpiMetric className="p-5" label={t("progress.totalProjects")} value={stats.totalProjects} icon={<FolderKanban size={18} />} />
+                <KpiMetric className="p-5" label={t("progress.totalTurbines")} value={stats.totalTurbines} icon={<Wind size={18} />} />
                 <KpiMetric
                   className="p-5"
                   label={t("progress.completedProjects")}

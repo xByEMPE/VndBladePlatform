@@ -71,6 +71,396 @@
   --radius: 0.5rem;
 }
 
+/* ==========================================================================
+   MODO CLARO — se activa con la clase `light` en <html> (ThemeProvider).
+   Sobrescribe solo los valores; las referencias var() de :root (status-progress,
+   sev-1, sev-3, aliases shadcn) se recalculan solas porque viven en el mismo elemento.
+   Contraste verificado WCAG AA (≥ 4.5:1) del texto sobre base/panel/card.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+}
+
+:root.light {
+  color-scheme: light;
+
+  --surface-base:  215 31.6% 92.5%;   /* #E6EBF2 fondo de página: se distingue de los paneles blancos */
+  --surface-panel: 0 0% 100%;         /* #FFFFFF */
+  --surface-card:  215 40% 94.1%;     /* #EAEFF6 */
+
+  --line-subtle: 214.6 24.1% 78.8%;   /* #BCC7D6 */
+  --line-medium: 215 20.2% 65.1%;     /* #94A3B8 */
+
+  --brand:     39.8 57.5% 31.4%;      /* #7E5F22 oro sobrio (texto legible; menos saturado sobre blanco) */
+  --ink:       213.3 12.7% 13.9%;     /* #1F2328 carbón del logo */
+  --ink-muted: 216.3 18.8% 39.6%;     /* #526178 */
+
+  /* Estados en tonos sobrios (saturación ≤ 60%): no "gritan" sobre blanco */
+  --status-done:  150 60.3% 28.6%;    /* #1D7549 esmeralda */
+  --info:         203.8 58.9% 35.3%;  /* #25658F */
+  --status-alert: 38.2 62.2% 32.2%;   /* #85601F */
+  --role-dev:     253 35.8% 51.8%;    /* #6B58B0 */
+
+  /* Rojo franco (matiz ~4°, no rosa): fondo y borde con cuerpo para que no se lean como rosa */
+  --error-bg:     6.9 77.8% 91.2%;    /* #FADBD7 */
+  --error-border: 5.7 73.4% 72%;      /* #EC8D83 */
+  --error-text:   3.2 71.3% 41%;      /* #B3261E */
+
+  --sev-2: 84.5 55.1% 27.1%;          /* #4C6B1F */
+  --sev-4: 21.9 68.4% 38.4%;          /* #A5501F */
+  --sev-5: 3.2 71.3% 41%;             /* #B3261E */
+
+  --scroll-thumb:       #94A3B8;
+  --scroll-thumb-hover: #64748B;
+  --scroll-track:       #E2E7EF;
+
+  --primary-foreground: 0 0% 100%;    /* texto blanco sobre relleno oro */
+}
+
+/* Zonas que siempre son oscuras (p. ej. el panel ilustrado del login): dentro de `.force-dark`
+   se restauran los tokens oscuros aunque la página esté en modo claro. Los alias (--background,
+   --foreground…) se redeclaran porque var() se resuelve en el elemento que los declara. */
+:root.light .force-dark {
+  color-scheme: dark;
+
+  --surface-base:  216 41.7% 4.7%;
+  --surface-panel: 218 42.2% 8.8%;
+  --surface-card:  217 41.9% 12.2%;
+  --line-subtle: 216 39.8% 16.3%;
+  --line-medium: 217 37.9% 22.7%;
+  --brand:     39.7 69.6% 57.5%;
+  --ink:       210 40% 98%;
+  --ink-muted: 216 27.3% 65.5%;
+  --status-done:     158 64.4% 51.6%;
+  --info:            198.4 93.2% 59.6%;
+  --status-progress: 198.4 93.2% 59.6%;
+  --status-alert:    32 51.8% 56.1%;
+  --role-dev:        255.1 91.7% 76.3%;
+  --error-bg:     345 25% 9.4%;
+  --error-border: 351 44.8% 20.6%;
+  --error-text:   355.3 65.2% 65.1%;
+  --sev-1: 158 64.4% 51.6%;
+  --sev-2: 90 62% 54%;
+  --sev-3: 39.7 69.6% 57.5%;
+  --sev-4: 27 96% 61%;
+  --sev-5: 0 84.2% 60.2%;
+
+  --background: 216 41.7% 4.7%;
+  --foreground: 210 40% 98%;
+  --card: 217 41.9% 12.2%;
+  --card-foreground: 210 40% 98%;
+  --popover: 218 42.2% 8.8%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 39.7 69.6% 57.5%;
+  --primary-foreground: 216 41.7% 4.7%;
+  --secondary: 217 41.9% 12.2%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217 41.9% 12.2%;
+  --muted-foreground: 216 27.3% 65.5%;
+  --accent: 216 39.8% 16.3%;
+  --accent-foreground: 210 40% 98%;
+  --border: 216 39.8% 16.3%;
+  --input: 217 37.9% 22.7%;
+  --ring: 39.7 69.6% 57.5%;
+
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* Logo del login (placa blanca): en modo claro la tarjeta se vuelve transparente y la imagen se
+   multiplica con el fondo, así el blanco del logo se pierde en el fondo y queda solo el logo. */
+:root.light .login-logo-card {
+  background-color: transparent;
+  box-shadow: none;
+}
+:root.light .login-logo-card img {
+  mix-blend-mode: multiply;
+  /* El PNG trae una sombra suave horneada que dibuja un recuadro tenue: se difuman los bordes. */
+  -webkit-mask-image: radial-gradient(ellipse 72% 85% at 50% 50%, #000 68%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 85% at 50% 50%, #000 68%, transparent 100%);
+}
+
+/* Panel ilustrado del login en modo claro: cielo suave en degradado, sin sombra interior oscura y
+   texto sin la sombra negra (pensada para fondo oscuro). */
+:root.light .login-hero {
+  background-image: linear-gradient(180deg, #f7f9fd 0%, hsl(var(--surface-base)) 70%);
+  box-shadow: none;
+}
+:root.light .login-hero-text {
+  filter: none;
+}
+/* El degradado inferior (funde el dibujo con el borde) tapaba las colinas en claro: se suaviza. */
+:root.light .login-hero-fade {
+  opacity: 0.35;
+}
+/* Resplandores azules del panel: en claro se extienden más para que el azul cubra más del cielo. */
+:root.light .login-glow-a {
+  top: -8%;
+  left: -8%;
+  width: 72vw;
+  height: 72vw;
+}
+:root.light .login-glow-b {
+  bottom: 0;
+  right: -6%;
+  width: 56vw;
+  height: 56vw;
+}
+
+/* Decoración pensada solo para fondo oscuro (resplandores profundos): se oculta en modo claro. */
+:root.light .dark-only {
+  display: none;
+}
+
+/* Profundidad en modo claro: los paneles se separan del fondo con una sombra sutil. */
+:root.light .bento-card,
+:root.light .auth-card {
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px rgb(15 23 42 / 0.06);
+}
+
+/* Modo claro: tintes TRANSLÚCIDOS pero VIVOS (generado a partir de las clases usadas en src/).
+   Los rellenos y bordes translúcidos (bg-<color>/N, border-<color>/N, hover:bg-<color>/N) usan un
+   tono vivo propio (--tint-*) con más opacidad que en oscuro, para que se noten sobre blanco; el texto
+   conserva el token oscuro (legible). Los anillos de foco no se tocan. Solo afecta al modo claro. */
+:root.light {
+  --tint-brand: 39.7 69.6% 57.5%; /* #DEAB47 */
+  --tint-info: 204.6 75.2% 51%; /* #2493E0 */
+  --tint-status-done: 153.6 70.8% 41.6%; /* #1FB573 */
+  --tint-status-progress: 204.6 75.2% 51%; /* #2493E0 */
+  --tint-status-alert: 32.5 80.5% 53.7%; /* #E8912A */
+  --tint-role-dev: 253 83.1% 65.1%; /* #7C5CF0 */
+  --tint-sev-1: 153.6 70.8% 41.6%; /* #1FB573 */
+  --tint-sev-2: 85.1 72.1% 43.5%; /* #7CBF1F */
+  --tint-sev-3: 39.7 69.6% 57.5%; /* #DEAB47 */
+  --tint-sev-4: 25.2 89.2% 52.9%; /* #F2761C */
+  --tint-sev-5: 4.5 78.2% 53.3%; /* #E5392B */
+  --tint-ink-muted: 215.4 16.3% 46.9%; /* #64748B */
+  /* Rellenos de severidad (barras, recuadros sobre foto): tono vivo; el texto usa --sev-N (oscuro) */
+  --sev-fill-1: 153.6 70.8% 41.6%; /* #1FB573 */
+  --sev-fill-2: 85.1 72.1% 43.5%; /* #7CBF1F */
+  --sev-fill-3: 39.7 69.6% 57.5%; /* #DEAB47 */
+  --sev-fill-4: 25.2 89.2% 52.9%; /* #F2761C */
+  --sev-fill-5: 4.5 78.2% 53.3%; /* #E5392B */
+}
+:root.light [class~="bg-brand/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.22);
+}
+:root.light [class~="bg-brand/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.28);
+}
+:root.light [class~="bg-brand/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.36);
+}
+:root.light [class~="bg-brand/[0.04]"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.14);
+}
+:root.light [class~="bg-brand/[0.06]"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.14);
+}
+:root.light [class~="bg-brand/[0.08]"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.22);
+}
+:root.light [class~="bg-info/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-info) / 0.22);
+}
+:root.light [class~="bg-info/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-info) / 0.28);
+}
+:root.light [class~="bg-ink-muted/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-ink-muted) / 0.28);
+}
+:root.light [class~="bg-role-dev/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-role-dev) / 0.22);
+}
+:root.light [class~="bg-sev-1/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-1) / 0.29);
+}
+:root.light [class~="bg-sev-1/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-1) / 0.47);
+}
+:root.light [class~="bg-sev-2/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-2) / 0.29);
+}
+:root.light [class~="bg-sev-2/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-2) / 0.47);
+}
+:root.light [class~="bg-sev-3/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-3) / 0.29);
+}
+:root.light [class~="bg-sev-3/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-3) / 0.47);
+}
+:root.light [class~="bg-sev-4/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-4) / 0.29);
+}
+:root.light [class~="bg-sev-4/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-4) / 0.47);
+}
+:root.light [class~="bg-sev-5/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-5) / 0.29);
+}
+:root.light [class~="bg-sev-5/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-5) / 0.47);
+}
+:root.light [class~="bg-status-alert/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-alert) / 0.22);
+}
+:root.light [class~="bg-status-alert/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-alert) / 0.28);
+}
+:root.light [class~="bg-status-done/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-done) / 0.22);
+}
+:root.light [class~="bg-status-done/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-done) / 0.28);
+}
+:root.light [class~="bg-status-done/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-done) / 0.36);
+}
+:root.light [class~="bg-status-progress/10"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-progress) / 0.22);
+}
+:root.light [class~="bg-status-progress/15"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-progress) / 0.28);
+}
+:root.light [class~="bg-status-progress/20"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-progress) / 0.36);
+}
+:root.light [class~="border-brand/30"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.7);
+}
+:root.light [class~="border-brand/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="border-brand/50"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="border-brand/60"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="border-info/30"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-info) / 0.7);
+}
+:root.light [class~="border-info/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-info) / 0.9);
+}
+:root.light [class~="border-info/50"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-info) / 0.9);
+}
+:root.light [class~="border-role-dev/30"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-role-dev) / 0.7);
+}
+:root.light [class~="border-sev-1/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-sev-1) / 0.9);
+}
+:root.light [class~="border-sev-2/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-sev-2) / 0.9);
+}
+:root.light [class~="border-sev-3/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-sev-3) / 0.9);
+}
+:root.light [class~="border-sev-4/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-sev-4) / 0.9);
+}
+:root.light [class~="border-sev-5/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-sev-5) / 0.9);
+}
+:root.light [class~="border-status-alert/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-alert) / 0.9);
+}
+:root.light [class~="border-status-done/30"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-done) / 0.7);
+}
+:root.light [class~="border-status-done/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-done) / 0.9);
+}
+:root.light [class~="border-status-progress/40"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-progress) / 0.9);
+}
+:root.light [class~="border-status-progress/50"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-progress) / 0.9);
+}
+:root.light [class~="border-status-progress/60"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-status-progress) / 0.9);
+}
+:root.light [class~="data-[state=active]:bg-brand/10"][data-state="active"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.22);
+}
+:root.light [class~="data-[state=active]:border-brand/40"][data-state="active"]:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="hover:bg-brand/10"]:hover:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.39);
+}
+:root.light [class~="hover:bg-brand/25"]:hover:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand) / 0.39);
+}
+:root.light [class~="hover:bg-info/15"]:hover:not(.force-dark *) {
+  background-color: hsl(var(--tint-info) / 0.39);
+}
+:root.light [class~="hover:bg-info/25"]:hover:not(.force-dark *) {
+  background-color: hsl(var(--tint-info) / 0.39);
+}
+:root.light [class~="hover:bg-status-done/25"]:hover:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-done) / 0.39);
+}
+:root.light [class~="hover:border-brand/40"]:hover:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="hover:border-brand/50"]:hover:not(.force-dark *) {
+  border-color: hsl(var(--tint-brand) / 0.9);
+}
+:root.light [class~="hover:border-info/30"]:hover:not(.force-dark *) {
+  border-color: hsl(var(--tint-info) / 0.7);
+}
+:root.light [class~="hover:border-info/50"]:hover:not(.force-dark *) {
+  border-color: hsl(var(--tint-info) / 0.9);
+}
+:root.light [class~="bg-sev-1"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-1));
+}
+:root.light [class~="bg-sev-2"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-2));
+}
+:root.light [class~="bg-sev-3"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-3));
+}
+:root.light [class~="bg-sev-4"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-4));
+}
+:root.light [class~="bg-sev-5"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-5));
+}
+:root.light [class~="bg-status-done"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-done));
+}
+:root.light [class~="bg-status-progress"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-progress));
+}
+:root.light [class~="bg-status-alert"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-status-alert));
+}
+:root.light [data-segment="cancelled"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-sev-5));
+}
+:root.light [data-segment="planning"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-brand));
+}
+:root.light [data-segment="pending"]:not(.force-dark *) {
+  background-color: hsl(var(--tint-ink-muted));
+}
+
+/* Logos blancos con fondo transparente (Logo_Bancos, Isotipo_Bancos): en modo claro
+   se pintan del carbón del logo (#1F2328 aprox.) para no desaparecer sobre blanco. */
+.logo-adaptive {
+  transition: filter 150ms;
+  opacity: 1; /* anula el opacity-80 del Header: en oscuro el logo blanco se ve blanco pleno, no gris */
+}
+:root.light .logo-adaptive {
+  filter: brightness(0); /* negro puro */
+  opacity: 1; /* anula el opacity-80 del Header, que lo hacía ver gris */
+}
+
 * {
   border-color: hsl(var(--border));
 }

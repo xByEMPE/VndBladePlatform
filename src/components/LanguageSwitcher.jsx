@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 const LanguageSwitcher = ({ compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, width: 0 });
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0, right: undefined, width: 0 });
   const buttonRef = useRef(null);
   const { currentLanguage, changeLanguage, languages } = useLanguage();
 
@@ -17,9 +17,14 @@ const LanguageSwitcher = ({ compact = false }) => {
   useEffect(() => {
     if (isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
+      // Ancho mínimo del menú; si no cabe hacia la derecha (selector pegado al borde, p. ej. en el login),
+      // se alinea por el borde derecho del botón en vez de salirse de la pantalla.
+      const menuWidth = Math.max(rect.width, 112) + 24;
+      const overflowsRight = rect.left + menuWidth > window.innerWidth - 8;
       setDropdownPosition({
         top: rect.bottom + 4, // separación mínima bajo el botón
-        left: rect.left,
+        left: overflowsRight ? undefined : rect.left,
+        right: overflowsRight ? Math.max(8, window.innerWidth - rect.right) : undefined,
         width: rect.width, // mismo ancho que el selector
       });
     }
@@ -42,10 +47,12 @@ const LanguageSwitcher = ({ compact = false }) => {
             transition={{ duration: 0.15 }}
             style={{
               top: `${dropdownPosition.top}px`,
-              left: `${dropdownPosition.left}px`,
+              ...(dropdownPosition.right !== undefined
+                ? { right: `${dropdownPosition.right}px` }
+                : { left: `${dropdownPosition.left}px` }),
               minWidth: `${Math.max(dropdownPosition.width, 112)}px`,
             }}
-            className="fixed py-1 bg-slate-800/95 backdrop-blur-lg border border-slate-700/50 rounded-md shadow-lg z-[99999]"
+            className="fixed py-1 bg-surface-panel/95 backdrop-blur-lg border border-line-subtle rounded-md shadow-lg z-[99999]"
           >
             {languages.map((language) => (
               <button
@@ -54,16 +61,16 @@ const LanguageSwitcher = ({ compact = false }) => {
                   changeLanguage(language.code);
                   setIsOpen(false);
                 }}
-                className={`w-full whitespace-nowrap px-2.5 py-1.5 text-left text-xs hover:bg-slate-700/50 transition-colors flex items-center gap-2 ${
+                className={`w-full whitespace-nowrap px-2.5 py-1.5 text-left text-xs hover:bg-line-subtle transition-colors flex items-center gap-2 ${
                   currentLanguage === language.code
-                    ? 'bg-yellow-500/10 text-yellow-400 border-l-2 border-yellow-500'
-                    : 'text-gray-300'
+                    ? 'bg-brand/10 text-brand border-l-2 border-brand'
+                    : 'text-ink'
                 }`}
               >
                 <span className="text-sm">{language.flag}</span>
                 <span className="font-medium">{language.name}</span>
                 {currentLanguage === language.code && (
-                  <div className="ml-auto w-2 h-2 bg-yellow-500 rounded-full"></div>
+                  <div className="ml-auto w-2 h-2 bg-brand rounded-full"></div>
                 )}
               </button>
             ))}
@@ -82,7 +89,7 @@ const LanguageSwitcher = ({ compact = false }) => {
           onClick={() => setIsOpen(!isOpen)}
           aria-label={currentLang?.name}
           title={currentLang?.name}
-          className={`bg-slate-800/70 backdrop-blur-md border-slate-700/50 hover:bg-slate-700/80 hover:border-yellow-500/50 text-white flex items-center transition-all ${
+          className={`bg-surface-panel/70 backdrop-blur-md border-line-subtle hover:bg-line-subtle hover:border-brand/50 text-ink flex items-center transition-all ${
             compact ? 'h-8 gap-1.5 px-2.5' : 'gap-2'
           }`}
         >

@@ -460,7 +460,7 @@ const AuditLogsPage = () => {
                 {scope && (
                   <div
                     role="status"
-                    className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/30 bg-info/15 px-4 py-3 text-sm text-info"
+                    className="mb-4 flex flex-wrap items-center justify-between gap-3 tint-soft rounded-lg border border-info/30 bg-info/15 px-4 py-3 text-sm text-info"
                   >
                     <span>
                       {scope.type === "record" ? (

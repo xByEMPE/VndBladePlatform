@@ -45,7 +45,7 @@ const ActiveProjectsMap = ({ items, styleKey = DEFAULT_MAP_STYLE }) => {
       {positioned.length === 0 ? (
         <EmptyState icon={MapPinOff}>{tx('Ningún proyecto tiene ubicación')}</EmptyState>
       ) : (
-        <div className="relative h-[320px] overflow-hidden rounded-b-lg">
+        <div className="force-dark relative h-[320px] overflow-hidden rounded-b-lg">
           <Map
             ref={mapRef}
             mapLib={maplibregl}

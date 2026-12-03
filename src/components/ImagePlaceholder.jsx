@@ -16,24 +16,24 @@ const ImagePlaceholder = ({
 
   if (state === 'loading') {
     return (
-      <div className={`${baseClasses} bg-gray-100 animate-pulse`} {...props}>
-        <Loader className="w-6 h-6 text-gray-400 animate-spin mb-2" />
-        <span className="text-xs text-gray-500">{tx("Cargando imagen...")}</span>
+      <div className={`${baseClasses} bg-surface-card animate-pulse`} {...props}>
+        <Loader className="w-6 h-6 text-ink-muted animate-spin mb-2" />
+        <span className="text-xs text-ink-muted">{tx("Cargando imagen...")}</span>
       </div>
     );
   }
 
   if (state === 'error') {
     return (
-      <div className={`${baseClasses} bg-red-50 border-2 border-dashed border-red-200`} {...props}>
-        <AlertCircle className="w-6 h-6 text-red-400 mb-2" />
-        <span className="text-xs text-red-500 mb-2 text-center">
+      <div className={`${baseClasses} bg-error-bg border-2 border-dashed border-error-border`} {...props}>
+        <AlertCircle className="w-6 h-6 text-error-text mb-2" />
+        <span className="text-xs text-error-text mb-2 text-center">
           {message || tx("Error al cargar imagen")}
         </span>
         {showRetry && onRetry && (
           <button
             onClick={onRetry}
-            className="text-xs bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600 transition-colors"
+            className="text-xs border border-error-border bg-error-bg text-error-text px-2 py-1 rounded hover:bg-error-border/40 transition-colors"
           >
             {tx("Reintentar")}
           </button>
@@ -44,9 +44,9 @@ const ImagePlaceholder = ({
 
   // state === 'empty'
   return (
-    <div className={`${baseClasses} bg-gray-50 border-2 border-dashed border-gray-200`} {...props}>
-      <ImageIcon className="w-6 h-6 text-gray-400 mb-2" />
-      <span className="text-xs text-gray-500 text-center">
+    <div className={`${baseClasses} bg-surface-card border-2 border-dashed border-line-subtle`} {...props}>
+      <ImageIcon className="w-6 h-6 text-ink-muted mb-2" />
+      <span className="text-xs text-ink-muted text-center">
         {message || tx("Sin imágenes disponibles")}
       </span>
     </div>

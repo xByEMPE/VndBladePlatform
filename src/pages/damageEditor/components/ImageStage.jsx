@@ -74,11 +74,11 @@ export const ImageStage = ({ t, zoom, pan, isDragging, setIsDragging, showLayers
 
             // Colores de severidad del Design System (--sev-N en index.css)
             const colors = {
-                "Cat 1": "hsl(var(--sev-1))",
-                "Cat 2": "hsl(var(--sev-2))",
-                "Cat 3": "hsl(var(--sev-3))",
-                "Cat 4": "hsl(var(--sev-4))",
-                "Cat 5": "hsl(var(--sev-5))",
+                "Cat 1": "hsl(var(--sev-fill-1, var(--sev-1)))",
+                "Cat 2": "hsl(var(--sev-fill-2, var(--sev-2)))",
+                "Cat 3": "hsl(var(--sev-fill-3, var(--sev-3)))",
+                "Cat 4": "hsl(var(--sev-fill-4, var(--sev-4)))",
+                "Cat 5": "hsl(var(--sev-fill-5, var(--sev-5)))",
             };
             const color = colors[detection.severity] || "hsl(var(--ink-muted))";
 

@@ -163,11 +163,11 @@ const App = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center">
         <div className="text-center">
           <LoadingSpinner size="lg" />
-          <p className="text-gray-400 mt-4">{t('app.verifyingSession')}</p>
-          <p className="text-gray-500 text-sm mt-2">{t('app.verifyingSessionDesc')}</p>
+          <p className="text-ink-muted mt-4">{t('app.verifyingSession')}</p>
+          <p className="text-ink-muted text-sm mt-2">{t('app.verifyingSessionDesc')}</p>
         </div>
       </div>
     );
@@ -178,7 +178,7 @@ const App = () => {
   const showShell = showHeader && location.pathname !== '/password-reset';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white">
+    <div className="min-h-screen bg-surface-base text-ink">
       <Helmet>
         <title>{t('app.title')}</title>
         <meta name="description" content={t('app.portalDescription')} />

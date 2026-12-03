@@ -245,11 +245,11 @@ export default function ReportEditorPage() {
   );
 
   return (
-    <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto text-slate-100">
+    <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto text-ink">
       {/* Top bar */}
       <div className="flex items-center gap-3 mb-6">
         <button
-          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600"
+          className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-panel hover:bg-line-subtle border border-line-medium"
           onClick={() => navigate(-1)}
         >
           <ArrowLeft size={18} /> {t("forms.back")}
@@ -258,14 +258,14 @@ export default function ReportEditorPage() {
       </div>
 
       {!!statusMsg && (
-        <div className="mb-4 p-3 rounded-md bg-slate-800 border border-slate-700 text-sm">
+        <div className="mb-4 p-3 rounded-md bg-surface-panel border border-line-subtle text-sm">
           {statusMsg}
         </div>
       )}
 
       {/* Header readonly data */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <div className="col-span-1 md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl p-4">
+        <div className="col-span-1 md:col-span-2 bg-surface-base border border-line-subtle rounded-xl p-4">
           <h2 className="text-lg font-semibold mb-2">{t("reportEditor.project")}</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="opacity-70">{t("progress.windFarm")}</div>
@@ -274,7 +274,7 @@ export default function ReportEditorPage() {
             <div className="truncate">{client || "—"}</div>
           </div>
         </div>
-        <div className="col-span-1 md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl p-4">
+        <div className="col-span-1 md:col-span-2 bg-surface-base border border-line-subtle rounded-xl p-4">
           <h2 className="text-lg font-semibold mb-2">{t("reportEditor.turbine")}</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="opacity-70">{t("reportEditor.model")}</div>
@@ -291,7 +291,7 @@ export default function ReportEditorPage() {
           <div>
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.title")}</label>
             <input
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="title"
               value={form.title}
               onChange={onChange}
@@ -302,7 +302,7 @@ export default function ReportEditorPage() {
           <div>
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.severity")}</label>
             <select
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="severity"
               value={form.severity}
               onChange={onChange}
@@ -318,7 +318,7 @@ export default function ReportEditorPage() {
           <div>
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.section")}</label>
             <select
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="section"
               value={form.section}
               onChange={onChange}
@@ -334,7 +334,7 @@ export default function ReportEditorPage() {
           <div>
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.blade")}</label>
             <select
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="blade"
               value={form.blade}
               onChange={onChange}
@@ -351,7 +351,7 @@ export default function ReportEditorPage() {
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.radius")}</label>
             <input
               type="number"
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="radius"
               value={form.radius}
               onChange={onChange}
@@ -362,7 +362,7 @@ export default function ReportEditorPage() {
           <div className="md:col-span-3">
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.description")}</label>
             <textarea
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="description"
               value={form.description}
               onChange={onChange}
@@ -374,7 +374,7 @@ export default function ReportEditorPage() {
           <div className="md:col-span-3">
             <label className="block text-sm opacity-70 mb-1">{t("reportEditor.fields.notes")}</label>
             <textarea
-              className="w-full bg-slate-900 border border-slate-700 rounded-md px-3 py-2"
+              className="w-full bg-surface-base border border-line-subtle rounded-md px-3 py-2"
               name="notes"
               value={form.notes}
               onChange={onChange}
@@ -388,7 +388,7 @@ export default function ReportEditorPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-yellow-500 hover:bg-yellow-600 text-black"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-brand hover:bg-brand/90 text-primary-foreground"
           >
             <Plus size={16} />
             {saving ? t("forms.saving") : t("buttons.save")}
@@ -397,7 +397,7 @@ export default function ReportEditorPage() {
           <button
             type="button"
             onClick={onNew}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-surface-panel hover:bg-line-subtle border border-line-medium"
           >
             <Pencil size={16} />
             {t("reportEditor.new")}
@@ -410,7 +410,7 @@ export default function ReportEditorPage() {
         <h2 className="text-lg font-semibold mb-3">{t("reportEditor.registeredDamages")}</h2>
         <div className="space-y-3">
           {damages.map((d) => (
-            <div key={d.id} className="p-3 rounded-lg bg-slate-900 border border-slate-700">
+            <div key={d.id} className="p-3 rounded-lg bg-surface-base border border-line-subtle">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="font-semibold">{d.title}</div>
@@ -422,13 +422,13 @@ export default function ReportEditorPage() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => onEdit(d)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-surface-panel hover:bg-line-subtle border border-line-medium text-sm"
                   >
                     <Pencil size={14} /> {t("buttons.edit")}
                   </button>
                   <button
                     onClick={() => handleDelete(d.id)}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-sm"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-error-border bg-error-bg text-error-text hover:bg-error-border/40 text-sm"
                   >
                     <Trash2 size={14} /> {t("buttons.delete")}
                   </button>

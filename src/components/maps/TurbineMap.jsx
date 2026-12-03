@@ -286,7 +286,7 @@ const TurbineMap = ({ items = [], onOpenReport, onDeleteReport, getPhotoUrl, sty
       {positioned.length === 0 ? (
         <EmptyState icon={MapPinOff}>{tx('Ninguna turbina tiene ubicación')}</EmptyState>
       ) : (
-        <div className="relative mx-5 h-[300px] overflow-hidden rounded-lg border border-line-subtle bg-surface-card sm:h-[460px]">
+        <div className="force-dark relative mx-5 h-[300px] overflow-hidden rounded-lg border border-line-subtle bg-surface-card sm:h-[460px]">
           <Map
             key={mapKey}
             ref={mapRef}
