@@ -43,7 +43,7 @@ const LanguageSwitcher = ({ compact = false }) => {
             style={{
               top: `${dropdownPosition.top}px`,
               left: `${dropdownPosition.left}px`,
-              width: `${dropdownPosition.width}px`,
+              minWidth: `${Math.max(dropdownPosition.width, 112)}px`,
             }}
             className="fixed py-1 bg-slate-800/95 backdrop-blur-lg border border-slate-700/50 rounded-md shadow-lg z-[99999]"
           >
@@ -54,7 +54,7 @@ const LanguageSwitcher = ({ compact = false }) => {
                   changeLanguage(language.code);
                   setIsOpen(false);
                 }}
-                className={`w-full px-2.5 py-1.5 text-left text-xs hover:bg-slate-700/50 transition-colors flex items-center gap-2 ${
+                className={`w-full whitespace-nowrap px-2.5 py-1.5 text-left text-xs hover:bg-slate-700/50 transition-colors flex items-center gap-2 ${
                   currentLanguage === language.code
                     ? 'bg-yellow-500/10 text-yellow-400 border-l-2 border-yellow-500'
                     : 'text-gray-300'
@@ -80,17 +80,24 @@ const LanguageSwitcher = ({ compact = false }) => {
           variant="outline"
           size={compact ? "sm" : "default"}
           onClick={() => setIsOpen(!isOpen)}
+          aria-label={currentLang?.name}
+          title={currentLang?.name}
           className={`bg-slate-800/70 backdrop-blur-md border-slate-700/50 hover:bg-slate-700/80 hover:border-yellow-500/50 text-white flex items-center transition-all ${
             compact ? 'h-8 gap-1.5 px-2.5' : 'gap-2'
           }`}
         >
           <Globe className={`text-ink ${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'}`} />
-          <span className={`hidden sm:inline font-medium ${compact ? 'text-xs' : 'text-sm'}`}>
-            {currentLang?.flag} {currentLang?.name}
-          </span>
-          <span className={`sm:hidden ${compact ? 'text-base' : 'text-lg'}`}>
-            {currentLang?.flag}
-          </span>
+          {compact ? (
+            // Compacto (encabezado): solo el código del idioma; el nombre completo va en tooltip y en el menú.
+            <span className="text-xs font-semibold uppercase">{currentLang?.code}</span>
+          ) : (
+            <>
+              <span className="hidden sm:inline font-medium text-sm">
+                {currentLang?.flag} {currentLang?.name}
+              </span>
+              <span className="sm:hidden text-lg">{currentLang?.flag}</span>
+            </>
+          )}
           <ChevronDown
             className={`transition-transform duration-200 ${compact ? 'w-3.5 h-3.5' : 'w-4 h-4'} ${isOpen ? 'rotate-180' : ''}`}
           />

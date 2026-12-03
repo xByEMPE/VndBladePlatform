@@ -3,14 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
-import { Button } from '@/components/ui/button';
-import { LogOut, Menu } from 'lucide-react';
 import LanguageSwitcher from './LanguageSwitcher';
+import ThemeToggle from './ThemeToggle';
 import UserProfile from '@/components/layout/UserProfile';
 import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
 import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
 import { ALERT_DESTRUCTIVE } from '@/lib/classes';
-import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,51 +66,45 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
             >
                 <div className="w-full flex items-center justify-between h-16 pl-4 sm:pl-6 lg:pl-8 pr-2 sm:pr-3">
                     <div className="flex items-center gap-4">
-                    {showMenuToggle && (
-                        <button
-                            type="button"
-                            onClick={onToggleMenu}
-                            aria-expanded={!menuCollapsed}
-                            aria-label={menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')}
-                            title={menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')}
-                            className={cn(
-                                'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-subtle bg-surface-card/50 px-3 py-2 text-ink transition-all duration-150',
-                                'hover:border-info/30 hover:bg-info/15 hover:text-info',
-                            )}
-                        >
-                            <Menu size={18} strokeWidth={2} aria-hidden="true" />
-                            <span className="text-xs font-semibold uppercase tracking-wide">{tx('Menú')}</span>
-                        </button>
-                    )}
-                    <div 
-                        className="flex items-center gap-3 cursor-pointer"
-                        onClick={() => navigate('/')}
+                    {/* El logo abre y cierra el menú lateral; el acceso al inicio vive en «Panel principal» del menú.
+                        Sin menú (p. ej. recuperación de contraseña) conserva su función de volver al inicio. */}
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        className="flex items-center gap-3 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60"
+                        onClick={() => (showMenuToggle ? onToggleMenu?.() : navigate('/'))}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                if (showMenuToggle) onToggleMenu?.();
+                                else navigate('/');
+                            }
+                        }}
+                        aria-expanded={showMenuToggle ? !menuCollapsed : undefined}
+                        aria-label={
+                            showMenuToggle ? (menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')) : tx('Ir al inicio')
+                        }
+                        title={showMenuToggle ? (menuCollapsed ? tx('Abrir menú') : tx('Cerrar menú')) : undefined}
                     >
-                        <img src="/icons/ia.png" alt="VINDGROUP Icon" className="w-16 h-16"/>
+                        <img src="/icons/ia.png" alt="" className="w-16 h-16"/>
                         <span className="text-2xl font-bold text-white hidden sm:block">VINDGROUP</span>
                     </div>
                     </div>
 
                     <div className="flex items-center gap-3 sm:gap-4">
+                        {/* Preferencias (idioma, modo claro/oscuro) | cuenta. La función del tema se conecta por aparte. */}
+                        <LanguageSwitcher compact />
+                        <ThemeToggle />
+                        <div aria-hidden="true" className="h-5 w-px bg-line-subtle" />
                         <UserProfile
                             email={user?.email || 'admin@vindgroup.com'}
                             role={roleLabel}
                             isDev={String(userRole || '').trim().toLowerCase() === 'dev'}
                             canConfigure={['management', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
+                            onLogout={handleLogoutClick}
                         />
 
-                        <LanguageSwitcher compact />
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleLogoutClick}
-                            className="h-8 rounded-lg border border-error-border bg-error-bg px-3 py-1.5 text-sm text-error-text transition-colors hover:bg-error-border/40 hover:text-error-text"
-                        >
-                            <LogOut className="h-4 w-4 sm:mr-2" />
-                            <span className="hidden sm:inline">{t('navigation.logout')}</span>
-                        </Button>
-                        
-                        <div className="flex items-center">
+                        <div className="flex items-center border-l border-line-subtle pl-3 sm:pl-4">
                             <img
                                 src="/icons/Logo_Bancos.png"
                                 alt="Bancos Logo"

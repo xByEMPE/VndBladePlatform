@@ -135,6 +135,7 @@ const App = () => {
           setUser(null);
           setIsAuthenticated(false);
           setRole(null);
+          setMenuCollapsed(false); // al volver a ingresar, el menú arranca abierto
         }
         
         setLoading(false);
@@ -154,6 +155,7 @@ const App = () => {
       await supabase.auth.signOut();
       setUser(null);
       setIsAuthenticated(false);
+      setMenuCollapsed(false);
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
     }

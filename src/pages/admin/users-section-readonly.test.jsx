@@ -38,11 +38,12 @@ describe('Configuración: gerencia gestiona como un dev no Master, sin tocar cue
     const onRoleChange = vi.fn();
     render(<UsersSection {...baseProps} onRoleChange={onRoleChange} callerIsDev={false} />);
     const combos = within(row('adm2@x.com')).getAllByRole('combobox');
-    expect(combos).toHaveLength(2); // rol + sub-rol
-    fireEvent.click(combos[1]);
+    expect(combos).toHaveLength(1); // un solo chip: muestra el sub-rol y su menú trae sub-roles y roles
+    expect(combos[0]).toHaveTextContent(/^(RH|HR)$/);
+    fireEvent.click(combos[0]);
     fireEvent.click(screen.getByRole('option', { name: /Calidad|Quality/ }));
     expect(onRoleChange).toHaveBeenCalledWith('adm2', 'management', 'quality');
-    fireEvent.click(within(row('adm2@x.com')).getAllByRole('combobox')[0]);
+    fireEvent.click(within(row('adm2@x.com')).getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: /Técnico|Technician/ }));
     expect(onRoleChange).toHaveBeenCalledWith('adm2', 'technician', null);
   });
@@ -149,17 +150,23 @@ describe('Asignar «Gerencia»: dos pasos, sub-rol obligatorio, un solo guardado
   it('un rol que no es Gerencia se guarda de inmediato y sin sub-rol', () => {
     const onRoleChange = vi.fn();
     asDev(onRoleChange);
-    fireEvent.click(within(row('adm2@x.com')).getAllByRole('combobox')[0]);
+    fireEvent.click(within(row('adm2@x.com')).getByRole('combobox'));
     fireEvent.click(screen.getByRole('option', { name: /Técnico|Technician/ }));
     expect(onRoleChange).toHaveBeenCalledWith('adm2', 'technician', null);
   });
 
-  it('dev: en una cuenta de gerencia ve el sub-rol editable y cambiarlo guarda rol + sub-rol', () => {
+  it('dev: en una cuenta de gerencia el chip único muestra el sub-rol y cambiarlo guarda rol + sub-rol', () => {
     const onRoleChange = vi.fn();
     asDev(onRoleChange);
     const combos = within(row('adm2@x.com')).getAllByRole('combobox');
-    expect(combos).toHaveLength(2); // rol + sub-rol
-    fireEvent.click(combos[1]);
+    expect(combos).toHaveLength(1);
+    fireEvent.click(combos[0]);
+    // el menú lista los sub-roles por su nombre (sin prefijo «Gerencia ·») y los demás roles
+    const labels = screen.getAllByRole('option').map((o) => o.textContent.trim());
+    expect(labels).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^(Calidad|Quality)$/), expect.stringMatching(/Técnico|Technician/)]),
+    );
+    expect(labels.some((l) => /·/.test(l))).toBe(false);
     fireEvent.click(screen.getByRole('option', { name: /Calidad|Quality/ }));
     expect(onRoleChange).toHaveBeenCalledWith('adm2', 'management', 'quality');
   });

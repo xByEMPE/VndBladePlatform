@@ -181,7 +181,9 @@ describe('UserProfile / getRoleLabel', () => {
       return names;
     };
     expect(open({ canConfigure: true })).toEqual(['Perfil', 'Gestión de Usuarios']);
-    expect(open({ canConfigure: true, isDev: true })).toEqual(['Auditoría y Registros', 'Perfil', 'Gestión de Usuarios']);
+    expect(open({ canConfigure: true, isDev: true })).toEqual(['Perfil', 'Gestión de Usuarios', 'Auditoría y Registros']);
+    // Cerrar Sesión va al final, solo cuando el encabezado pasa onLogout
+    expect(open({ canConfigure: true, isDev: true, onLogout: () => {} }).at(-1)).toMatch(/navigation\.logout|Cerrar/i);
     expect(open({})).toEqual(['Perfil']);
   });
 

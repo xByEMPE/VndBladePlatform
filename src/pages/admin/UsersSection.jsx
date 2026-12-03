@@ -2,9 +2,9 @@ import { tx, dateLocale } from "@/i18n/tx";
 import React, { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
-import { Users, Lock, Trash2 } from "lucide-react";
+import { Users, Lock, Trash2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_INFO, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
+import { BTN_ICON_DANGER, BTN_ICON_INFO, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
 import { SUB_ROLE_VALUES, getSubRoleName } from "@/lib/roleLabel";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
@@ -106,7 +106,7 @@ const UsersSection = ({
           <table className="min-w-full">
             <thead>
               <tr className="border-b border-line-subtle">
-                <th className={TH}>{t("admin.userManagement.table.user")}</th>
+                <th className={`${TH} w-[38%] min-w-[20rem]`}>{t("admin.userManagement.table.user")}</th>
                 <th className={TH}>{t("admin.userManagement.table.role")}</th>
                 <th className={TH}>{t("admin.userManagement.table.created")}</th>
                 <th className={`${TH} text-right`}>{t("admin.userManagement.table.actions")}</th>
@@ -130,10 +130,10 @@ const UsersSection = ({
                       ? tx("Solo un dev puede modificar cuentas dev")
                       : tx("No puedes cambiar tu propio rol");
                 return (
-                <tr key={user.id} className="border-b border-line-subtle transition-colors last:border-0 hover:bg-surface-card">
-                  <td className="whitespace-nowrap px-4 py-3.5">
+                <tr key={user.id} className="group/row border-b border-line-subtle transition-colors last:border-0 hover:bg-surface-card/50">
+                  <td className="min-w-[20rem] px-4 py-3.5">
                     <div className="flex flex-col">
-                      <div className="text-sm font-medium text-ink">{user.email}</div>
+                      <div className="break-all text-sm font-medium text-ink">{user.email}</div>
                       {user.full_name && <div className="text-sm text-ink-muted">{user.full_name}</div>}
                     </div>
                   </td>
@@ -174,35 +174,50 @@ const UsersSection = ({
                     ) : roleLocked ? (
                       // Solo lectura: chip en español (+ sub-rol) + candado (tooltip con el motivo)
                       <span className="inline-flex items-center gap-1.5" title={lockReason}>
-                        <RoleChip role={user.role} label={roleName(user.role)} />
-                        {user.sub_role && <RoleChip role={user.sub_role} label={getSubRoleName(user.sub_role)} />}
+                        {user.role === "management" && user.sub_role ? (
+                          // Gerencia con sub-rol: un solo chip dorado con el sub-rol (el rol se lee por el color)
+                          <RoleChip role="management" label={getSubRoleName(user.sub_role)} />
+                        ) : (
+                          <RoleChip role={user.role} label={roleName(user.role)} />
+                        )}
                         <Lock className="h-3 w-3 text-ink-muted" aria-hidden="true" />
                       </span>
+                    ) : user.role === "management" && user.sub_role ? (
+                      // Gerencia con sub-rol: un solo chip dorado con el sub-rol. Su menú ofrece los sub-roles de
+                      // Gerencia (guardan rol + sub-rol de inmediato) y los demás roles (sin sub-rol).
+                      <RoleMenu
+                        value={`sub:${user.sub_role}`}
+                        chipRole="management"
+                        currentLabel={getSubRoleName(user.sub_role)}
+                        ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
+                        options={[
+                          ...SUB_ROLE_VALUES.map((value) => ({
+                            value: `sub:${value}`,
+                            role: "management",
+                            label: getSubRoleName(value),
+                          })),
+                          ...roleOptions.filter((o) => o.value !== "management"),
+                        ]}
+                        onChange={(next) =>
+                          next.startsWith("sub:")
+                            ? onRoleChange(user.id, "management", next.slice(4))
+                            : onRoleChange(user.id, next, null)
+                        }
+                      />
                     ) : (
                       // Editable: chip con menú propio (tema oscuro). 'dev' solo se ofrece al Master Dev;
                       // «Gerencia» abre el paso 2 (sub-rol) en vez de guardar.
-                      <div className="flex flex-wrap items-center gap-2">
-                        <RoleMenu
-                          value={user.role}
-                          currentLabel={roleName(user.role)}
-                          ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
-                          options={roleOptions}
-                          onChange={(next) =>
-                            next === "management"
-                              ? setPending({ userId: user.id, subRole: null })
-                              : onRoleChange(user.id, next, null)
-                          }
-                        />
-                        {user.role === "management" && user.sub_role && (
-                          <RoleMenu
-                            value={user.sub_role}
-                            currentLabel={getSubRoleName(user.sub_role)}
-                            ariaLabel={`${tx("Sub-rol")}: ${user.email}`}
-                            options={subRoleOptions}
-                            onChange={(subRole) => onRoleChange(user.id, "management", subRole)}
-                          />
-                        )}
-                      </div>
+                      <RoleMenu
+                        value={user.role}
+                        currentLabel={roleName(user.role)}
+                        ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
+                        options={roleOptions}
+                        onChange={(next) =>
+                          next === "management"
+                            ? setPending({ userId: user.id, subRole: null })
+                            : onRoleChange(user.id, next, null)
+                        }
+                      />
                     )}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-sm tabular-nums text-ink-muted">
@@ -216,9 +231,11 @@ const UsersSection = ({
                         <button
                           type="button"
                           onClick={() => onChangeEmail(user)}
-                          className={cn(BTN_INFO, "h-9 px-3 text-xs sm:h-9")}
+                          aria-label={tx("Cambiar correo")}
+                          title={tx("Cambiar correo")}
+                          className={BTN_ICON_INFO}
                         >
-                          {tx("Cambiar correo")}
+                          <Mail className="h-4 w-4" aria-hidden="true" />
                         </button>
                       )}
                       {/* Eliminar: solo Master Dev y RH. Nunca la propia cuenta ni la del Master; cuentas dev solo
@@ -231,10 +248,10 @@ const UsersSection = ({
                             type="button"
                             onClick={() => onDelete?.(user)}
                             aria-label={`${tx("Eliminar")}: ${user.email}`}
-                            className={cn(BTN_DANGER, "h-9 px-3 text-xs sm:h-9")}
+                            title={tx("Eliminar")}
+                            className={BTN_ICON_DANGER}
                           >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            {tx("Eliminar")}
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
                           </button>
                         )}
                     </div>

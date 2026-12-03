@@ -14,7 +14,8 @@ const TRIGGER_BASE =
  *
  * @param {{
  *   value: string,
- *   options: Array<{ value: string, label: string }>,
+ *   options: Array<{ value: string, label: string, role?: string }>, // `role`: rol cuyo color usa la opción
+ *   chipRole?: string,
  *   currentLabel: string,
  *   onChange: (value: string) => void,
  *   ariaLabel: string,
@@ -22,7 +23,9 @@ const TRIGGER_BASE =
  *   className?: string,
  * }} props
  */
-const RoleMenu = ({ value, options, currentLabel, onChange, ariaLabel, id, className }) => {
+const RoleMenu = ({ value, options, currentLabel, onChange, ariaLabel, id, className, chipRole }) => {
+  // Color del chip: el del rol indicado (p. ej. «management» para un sub-rol) o, por defecto, el del propio valor.
+  const colorRole = chipRole ?? value;
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
   const [active, setActive] = useState(0);
@@ -118,7 +121,7 @@ const RoleMenu = ({ value, options, currentLabel, onChange, ariaLabel, id, class
         aria-controls={open ? listId : undefined}
         onClick={() => (open ? close() : openMenu())}
         onKeyDown={onTriggerKeyDown}
-        className={cn(TRIGGER_BASE, getRoleChip(value), getRoleFocus(value), className)}
+        className={cn(TRIGGER_BASE, getRoleChip(colorRole), getRoleFocus(colorRole), className)}
       >
         {currentLabel}
         <ChevronDown
@@ -150,7 +153,7 @@ const RoleMenu = ({ value, options, currentLabel, onChange, ariaLabel, id, class
                     "flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
                     i > 0 && "mt-0.5",
                     // cada opción lleva el color de su propio rol; la activa/seleccionada se enciende
-                    active === i || selected ? getRoleChip(o.value) : "border-transparent text-ink",
+                    active === i || selected ? getRoleChip(o.role ?? o.value) : "border-transparent text-ink",
                   )}
                 >
                   {o.label}
