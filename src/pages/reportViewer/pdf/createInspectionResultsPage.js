@@ -5,8 +5,9 @@ import { translateAdditionalNotes } from "../../../utils/translationUtils";
 import { cropImageFromBbox, addBboxToImage } from "../../shared/image";
 import { getSeverityColorForPDF } from "./severityColor";
 import { imageToBase64 } from "./imageToBase64";
+import { pdfLang, isNoteUntranslated } from "./pdfLocale";
 
-export const makeCreateInspectionResultsPage = ({ addPageWithHeaderFooter, turbine, damageImages, i18n, project }) =>
+export const makeCreateInspectionResultsPage = ({ addPageWithHeaderFooter, turbine, damageImages, project }) =>
   async (
     pdf,
     pageWidth,
@@ -418,11 +419,13 @@ export const makeCreateInspectionResultsPage = ({ addPageWithHeaderFooter, turbi
 
             if (extraData.damage_type) {
               const dt = extraData.damage_type;
+              // El tipo de daño sigue el idioma del PDF, no el de la interfaz
+              const pdfLocale = { language: pdfLang(t) };
               let pt = dt;
               if (dt.includes(" - ")) {
-                pt = `${getLocalizedDamageString(dt.split(" - ")[0], i18n)} - ${getLocalizedDamageString(dt.split(" - ")[1], i18n)}`;
+                pt = `${getLocalizedDamageString(dt.split(" - ")[0], pdfLocale)} - ${getLocalizedDamageString(dt.split(" - ")[1], pdfLocale)}`;
               } else {
-                pt = getLocalizedDamageString(dt, i18n);
+                pt = getLocalizedDamageString(dt, pdfLocale);
               }
               tableData.push([t("pdf.type"), pt]);
             }
@@ -532,6 +535,10 @@ export const makeCreateInspectionResultsPage = ({ addPageWithHeaderFooter, turbi
                 extraData.additional_notes,
                 languageCode,
               );
+              // Si el Space de traducción falló, la nota vuelve igual que el original: se cuenta para avisar al terminar
+              if (isNoteUntranslated(extraData.additional_notes, translatedNotes, languageCode || pdfLang(t))) {
+                pageTracker.untranslatedNotes = (pageTracker.untranslatedNotes || 0) + 1;
+              }
               pdf.setFontSize(9);
               pdf.setFont("helvetica", "bold");
               pdf.setTextColor(60, 60, 60);

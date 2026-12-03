@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FileDown, Globe, CheckCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,11 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
   const { t } = useTranslation('reports');
   const { languages, currentLanguage } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState(currentLanguage);
+
+  // Cada vez que se abre, parte del idioma activo de la interfaz (puede haber cambiado desde el montaje).
+  useEffect(() => {
+    if (isOpen) setSelectedLanguage(currentLanguage);
+  }, [isOpen, currentLanguage]);
 
   const handleConfirm = () => {
     onConfirm(selectedLanguage);

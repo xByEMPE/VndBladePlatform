@@ -16,6 +16,9 @@ import {
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/ui/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { UNTRANSLATED_NOTES_MESSAGE, untranslatedNotesToast } from "@/pages/reportViewer/pdf/pdfLocale";
+import { warmUpTranslationService } from "@/services/libreTranslationService";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
 import { isClientRole } from "./shared/roles";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
@@ -47,7 +50,11 @@ const PROJECT_TYPES = [
 const projectType = (p) => p.project_type || "DRONE";
 
 const ReportsPortalPage = () => {
-  const { t, i18n } = useTranslation("common");
+  const { t } = useTranslation("common");
+  // Idioma activo del selector global: es el que usan por defecto los reportes descargados.
+  const { currentLanguage, languages } = useLanguage();
+  const reportLang = String(currentLanguage || "es").toLowerCase().slice(0, 2);
+  const reportLangName = languages.find((l) => l.code === reportLang)?.name ?? reportLang.toUpperCase();
   const { role } = useRolePermissions();
   const [currentUser, setCurrentUser] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -175,12 +182,22 @@ const ReportsPortalPage = () => {
   const [downloadingId, setDownloadingId] = useState(null);
   const downloadSrc = (turbine) =>
     `${window.location.origin}/report-viewer/${selectedProject.id}/${encodeURIComponent(turbine.name)}` +
-    `?autoDownload=true&lang=${(i18n.language || "es").slice(0, 2)}&embedded=1`;
+    `?autoDownload=true&lang=${reportLang}&embedded=1`;
+
+  // Las notas de los daños se traducen con el Space de LibreTranslate, que puede estar dormido:
+  // se despierta al entrar al portal con un idioma distinto de español.
+  useEffect(() => {
+    if (reportLang !== "es") warmUpTranslationService();
+  }, [reportLang]);
 
   useEffect(() => {
     if (!downloadingId) return undefined;
     const onMessage = (e) => {
-      if (e.origin === window.location.origin && e.data?.type === "vind:report-pdf-done") setDownloadingId(null);
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === UNTRANSLATED_NOTES_MESSAGE) {
+        toast(untranslatedNotesToast());
+      }
+      if (e.data?.type === "vind:report-pdf-done") setDownloadingId(null);
     };
     window.addEventListener("message", onMessage);
     const giveUp = setTimeout(() => setDownloadingId(null), 5 * 60 * 1000);
@@ -423,7 +440,7 @@ const ReportsPortalPage = () => {
                                         <FileDown size={15} aria-hidden="true" />
                                       )}
                                       {downloadingId === turbine.id
-                                        ? tx("Generando reporte...")
+                                        ? tx("Generando reporte en {{idioma}}...", { idioma: reportLangName })
                                         : t("reports.downloadReport", "Descargar reporte")}
                                     </button>
                                     {downloadingId === turbine.id && (
