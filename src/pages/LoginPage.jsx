@@ -12,7 +12,7 @@ import AuthButton from '@/components/auth/AuthButton';
 
 // Logo: el fondo blanco es un requisito de marca. Se presenta como una placa premium que flota sobre el panel
 // (esquinas amplias, aire alrededor del logo, sombra profunda y aro sutil). El blanco es literal a propósito.
-const LOGO_CARD = "mx-auto flex w-full items-center justify-center overflow-hidden bg-white rounded-2xl p-[clamp(0.75rem,2.2dvh,1.5rem)] shadow-2xl shadow-black/60 ring-1 ring-ink/10 mb-[clamp(0.5rem,1.8dvh,1.5rem)]"; // guard-allow-raw
+const LOGO_CARD = "login-logo-card mx-auto flex w-full items-center justify-center overflow-hidden bg-white rounded-2xl p-[clamp(0.75rem,2.2dvh,1.5rem)] shadow-2xl shadow-black/60 ring-1 ring-ink/10 mb-[clamp(0.5rem,1.8dvh,1.5rem)]"; // guard-allow-raw
 // La red de constelación se ve en los bordes del panel y desaparece detrás de los campos
 const CONSTELLATION_FADE = "[mask-image:radial-gradient(ellipse_at_center,transparent_25%,black_95%)] [-webkit-mask-image:radial-gradient(ellipse_at_center,transparent_25%,black_95%)]";
 
@@ -83,14 +83,30 @@ const LoginPage = ({ onLogin }) => {
       {/* ==========================================
           PANEL IZQUIERDO: FONDO EÓLICO ANIMADO (60% DE ANCHO)
           ========================================== */}
-      <div className="hidden lg:flex lg:w-[60%] relative overflow-hidden bg-background flex-col justify-end p-16 border-r border-ink/5 shadow-[inset_-20px_0_40px_rgba(0,0,0,0.2)] z-0">
+      <div className="login-hero hidden lg:flex lg:w-[60%] relative overflow-hidden bg-background flex-col justify-end p-16 border-r border-ink/5 shadow-[inset_-20px_0_40px_rgba(0,0,0,0.2)] z-0">
         
         {/* Capa de iluminación atmosférica detrás del SVG */}
-        <div className="absolute top-[10%] left-[10%] w-[50vw] h-[50vw] bg-status-progress/20 rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute bottom-[20%] right-[5%] w-[40vw] h-[40vw] bg-info/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="login-glow-a absolute top-[10%] left-[10%] w-[50vw] h-[50vw] bg-status-progress/20 rounded-full blur-[140px] pointer-events-none" />
+        <div className="login-glow-b absolute bottom-[20%] right-[5%] w-[40vw] h-[40vw] bg-info/10 rounded-full blur-[120px] pointer-events-none" />
 
         {/* --- MOTOR CSS PARA EL NUEVO SVG --- */}
         <style dangerouslySetInnerHTML={{__html: `
+          /* Colores de la ilustración según el tema (oscuro = original; claro = cielo y colinas suaves) */
+          .login-hero {
+            --h-tower: #334155; --h-blade: #475569; --h-hub: #94a3b8; --h-leg: #64748b; --h-arm: #94a3b8;
+            --h-motor: #1e293b; --h-body: #475569; --h-dome: #64748b; --h-prop: #cbd5e1;
+            --h-hill1: #1e293b; --h-hill2: #0f172a; --h-wind: #64748b;
+          }
+          :root.light .login-hero {
+            --h-tower: #94a3b8; --h-blade: #7c8ba1; --h-hub: #475569; --h-leg: #475569; --h-arm: #64748b;
+            --h-motor: #334155; --h-body: #3b4a61; --h-dome: #52617a; --h-prop: #8a97ab;
+            --h-hill1: #c3ccdc; --h-hill2: #adb9cd; --h-wind: #7c8ba1;
+          }
+          .h-tower { fill: var(--h-tower); } .h-blade { fill: var(--h-blade); } .h-hub { fill: var(--h-hub); }
+          .h-motor { fill: var(--h-motor); } .h-body { fill: var(--h-body); } .h-dome { fill: var(--h-dome); }
+          .h-prop { fill: var(--h-prop); } .h-hill1 { fill: var(--h-hill1); } .h-hill2 { fill: var(--h-hill2); }
+          .h-leg { stroke: var(--h-leg); } .h-arm { stroke: var(--h-arm); }
+
           /* Animación de los aerogeneradores */
           .spin-slow { transform-origin: 0px 0px; animation: spin 5s linear infinite; }
           .spin-med { transform-origin: 0px 0px; animation: spin 3.5s linear infinite; }
@@ -99,7 +115,7 @@ const LoginPage = ({ onLogin }) => {
           
           /* Simulación de ráfagas de viento */
           .wind {
-            fill: none; stroke: #64748b; stroke-width: 2.5; stroke-linecap: round;
+            fill: none; stroke: var(--h-wind); stroke-width: 2.5; stroke-linecap: round;
             opacity: 0.4; stroke-dasharray: 20 120; animation: flow linear infinite;
           }
           .wind-1 { animation-duration: 3s; animation-delay: 0.1s; }
@@ -149,42 +165,42 @@ const LoginPage = ({ onLogin }) => {
           <defs>
             {/* Torre del aerogenerador */}
             <g id="turbine">
-              <path d="M-6,220 L6,220 L1.5,-20 L-1.5,-20 Z" fill="#334155" />
+              <path d="M-6,220 L6,220 L1.5,-20 L-1.5,-20 Z" className="h-tower" />
             </g>
 
             {/* Aspas del aerogenerador */}
             <g id="blades">
               <g>
-                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" fill="#475569" />
-                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" fill="#475569" transform="rotate(120)" />
-                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" fill="#475569" transform="rotate(240)" />
+                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" className="h-blade" />
+                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" className="h-blade" transform="rotate(120)" />
+                <path d="M-1.5,-4 L-4,-40 L0,-115 L2,-40 L1.5,-4 Z" className="h-blade" transform="rotate(240)" />
               </g>
-              <circle cx="0" cy="0" r="4.5" fill="#94a3b8" />
+              <circle cx="0" cy="0" r="4.5" className="h-hub" />
             </g>
 
             {/* Estructura del Dron Rediseñada */}
             <g id="drone">
               {/* Tren de aterrizaje */}
-              <path d="M-10,8 L-14,15 L-6,15 M10,8 L14,15 L6,15" stroke="#64748b" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M-10,8 L-14,15 L-6,15 M10,8 L14,15 L6,15" className="h-leg" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               {/* Brazos estructurales */}
-              <path d="M-12,2 L-26,-3 M12,2 L26,-3" stroke="#94a3b8" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M-12,2 L-26,-3 M12,2 L26,-3" className="h-arm" strokeWidth="3.5" strokeLinecap="round" />
               {/* Motores */}
-              <rect x="-28" y="-7" width="5" height="7" fill="#1e293b" rx="1.5" />
-              <rect x="23" y="-7" width="5" height="7" fill="#1e293b" rx="1.5" />
+              <rect x="-28" y="-7" width="5" height="7" className="h-motor" rx="1.5" />
+              <rect x="23" y="-7" width="5" height="7" className="h-motor" rx="1.5" />
               {/* Cuerpo principal y cúpula */}
-              <ellipse cx="0" cy="2" rx="15" ry="6" fill="#475569" />
-              <path d="M-10,0 Q0,-10 10,0 L12,3 L-12,3 Z" fill="#64748b" />
+              <ellipse cx="0" cy="2" rx="15" ry="6" className="h-body" />
+              <path d="M-10,0 Q0,-10 10,0 L12,3 L-12,3 Z" className="h-dome" />
               {/* Luz frontal del dron / Lente de cámara (Ámbar) */}
               <circle cx="10" cy="3" r="2.5" fill="#f59e0b" className="animate-pulse" />
               {/* Hélices animadas */}
-              <ellipse cx="-25.5" cy="-8" rx="14" ry="2" fill="#cbd5e1" className="rotor-spin" />
-              <ellipse cx="25.5" cy="-8" rx="14" ry="2" fill="#cbd5e1" className="rotor-spin" />
+              <ellipse cx="-25.5" cy="-8" rx="14" ry="2" className="h-prop rotor-spin" />
+              <ellipse cx="25.5" cy="-8" rx="14" ry="2" className="h-prop rotor-spin" />
             </g>
           </defs>
 
           {/* Colinas en el horizonte oscuro (ELEVADAS) */}
-          <path d="M0,500 L0,340 Q200,300 450,360 T800,310 L800,500 Z" fill="#1e293b" />
-          <path d="M0,500 L0,380 Q250,330 500,390 T800,360 L800,500 Z" fill="#0f172a" />
+          <path d="M0,500 L0,340 Q200,300 450,360 T800,310 L800,500 Z" className="h-hill1" />
+          <path d="M0,500 L0,380 Q250,330 500,390 T800,360 L800,500 Z" className="h-hill2" />
 
           {/* Ráfagas de Viento (ELEVADAS) */}
           <path d="M-50,70 Q200,40 400,80 T850,60" className="wind wind-1" />
@@ -213,15 +229,15 @@ const LoginPage = ({ onLogin }) => {
         </svg>
 
         {/* Gradientes sutiles para fundir el SVG con los bordes */}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+        <div className="login-hero-fade absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-background z-10" />
 
         {/* Texto sobrepuesto */}
         <motion.div variants={staggerContainer} initial="hidden" animate="show" className="relative z-20 max-w-xl pb-12">
-          <motion.h1 variants={fadeUp} className="text-4xl xl:text-5xl font-bold tracking-tight text-ink mb-6 leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
+          <motion.h1 variants={fadeUp} className="login-hero-text text-4xl xl:text-5xl font-bold tracking-tight text-ink mb-6 leading-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]">
             {tx("Transformamos ideas en soluciones digitales que impulsan tu negocio.")}
           </motion.h1>
-          <motion.p variants={fadeUp} className="text-lg text-ink leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] font-medium">
+          <motion.p variants={fadeUp} className="login-hero-text text-lg text-ink leading-relaxed drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] font-medium">
             {tx("Accede VND Blade Platform y descubre herramientas poderosas que te ayudarán a optimizar tus inspecciones eólicas y alargar el ciclo de vida de tus aerogeneradores.")}
           </motion.p>
         </motion.div>
@@ -233,7 +249,7 @@ const LoginPage = ({ onLogin }) => {
       <div className="w-full lg:w-[40%] min-h-[100dvh] flex flex-col items-center justify-center px-6 pb-8 pt-12 sm:px-12 sm:pb-8 sm:pt-12 relative overflow-hidden bg-background z-20">
 
         {/* Resplandor azul petróleo profundo (#0B1E36 al 40 %) detrás del logo y el formulario: funde el brillo del logo con toda la columna */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_38%,hsl(213_66%_13%/0.4),transparent_75%)]" />
+        <div aria-hidden="true" className="dark-only pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_50%_38%,hsl(213_66%_13%/0.4),transparent_75%)]" />
 
         {/* Red de constelación decorativa (~11 % de opacidad), desvanecida detrás de los campos para no afectar la lectura */}
         <svg
@@ -270,7 +286,7 @@ const LoginPage = ({ onLogin }) => {
         >
           <div className="relative text-center mb-[clamp(0.25rem,1.5dvh,1.25rem)] lg:text-left">
             {/* Resplandor suave detrás de la placa: parece iluminar el panel oscuro */}
-            <div aria-hidden="true" className="pointer-events-none absolute -inset-x-12 -top-12 h-64 bg-[radial-gradient(ellipse_at_center,hsl(var(--info)/0.1),transparent_70%)]" />
+            <div aria-hidden="true" className="dark-only pointer-events-none absolute -inset-x-12 -top-12 h-64 bg-[radial-gradient(ellipse_at_center,hsl(var(--info)/0.1),transparent_70%)]" />
             <div className={`relative ${LOGO_CARD}`}>
               <img
                 src="/icons/vindReport.png"

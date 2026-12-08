@@ -1,3 +1,5 @@
+import { formatPdfDate } from "./pdfLocale";
+
   // === Función para generar Report ID único ===
 export const makeGenerateReportID = ({ project, turbine }) =>
   () => {
@@ -28,8 +30,8 @@ export const makeAddHeader = ({ turbine, generateReportID }) =>
     pdf.setFont("helvetica", "bold");
 
     const reportDate = turbine?.inspection_date
-      ? new Date(turbine.inspection_date).toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
-      : new Date().toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+      ? formatPdfDate(turbine.inspection_date, t, { utc: true })
+      : formatPdfDate(new Date(), t, { utc: true });
 
     pdf.text(t("pdf.reportDate") + ":", headerRightX - 40, headerY);
     pdf.setFont("helvetica", "normal");
@@ -95,7 +97,7 @@ export const addFooter = async (pdf, pageWidth, pageHeight, margin, t) => {
       pdf.setFontSize(6);
       pdf.setTextColor(80, 80, 80);
 
-      const generatedDate = new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const generatedDate = formatPdfDate(new Date(), t);
       const leftText = `${t("reportViewer.generated")}: ${generatedDate}`;
       const rightText = `${t("reportViewer.platform")}: VND Blade Platform`;
 
@@ -107,7 +109,7 @@ export const addFooter = async (pdf, pageWidth, pageHeight, margin, t) => {
       console.warn("No se pudo cargar el footer, usando fallback:", error);
       pdf.setFontSize(6);
       pdf.setTextColor(80, 80, 80);
-      const generatedDate = new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const generatedDate = formatPdfDate(new Date(), t);
       pdf.text(
         `${t("reportViewer.generated")}: ${generatedDate} | ${t("reportViewer.platform")}: VND Blade Platform`,
         pageWidth / 2,

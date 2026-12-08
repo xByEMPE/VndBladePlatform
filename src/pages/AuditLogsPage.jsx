@@ -12,6 +12,7 @@ import {
   Eye,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { fetchAllPeople } from "@/utils/people";
 import { toast } from "@/components/ui/use-toast";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
 import RoleChip from "@/components/ui/RoleChip";
@@ -192,9 +193,13 @@ const AuditLogsPage = () => {
   // la 2.ª ejecución del efecto descartaba la respuesta de la 1.ª y los selectores quedaban vacíos.
   const loadLookups = async () => {
     try {
+      // Personal y clientes viven en tablas distintas; fetchAllPeople los une con la misma forma.
       const [tablesRes, usersRes] = await Promise.all([
         supabase.rpc("audit_logs_tables"),
-        supabase.from("user_profiles").select("id, email, full_name"),
+        fetchAllPeople().then(
+          (data) => ({ data, error: null }),
+          (error) => ({ data: null, error }),
+        ),
       ]);
       if (tablesRes.error) console.error("Error cargando tablas de la bitácora:", tablesRes.error);
       else setAvailableTables((tablesRes.data || []).map((r) => (typeof r === "string" ? r : Object.values(r)[0])));
@@ -455,7 +460,7 @@ const AuditLogsPage = () => {
                 {scope && (
                   <div
                     role="status"
-                    className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/30 bg-info/15 px-4 py-3 text-sm text-info"
+                    className="mb-4 flex flex-wrap items-center justify-between gap-3 tint-soft rounded-lg border border-info/30 bg-info/15 px-4 py-3 text-sm text-info"
                   >
                     <span>
                       {scope.type === "record" ? (

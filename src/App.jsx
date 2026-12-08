@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Toaster } from '@/components/ui/toaster';
 import { supabase, fetchCurrentUserRole } from '@/lib/supabase';
 import { clearImageUrlCache } from '@/lib/storageUrls';
 import RoleGuard from '@/components/RoleGuard';
+import RegistryGuard from '@/components/RegistryGuard';
 import { useTranslation } from 'react-i18next';
 import LoginPage from '@/pages/LoginPage';
 import InvitePage from '@/pages/InvitePage';
@@ -29,6 +30,16 @@ import AppShell from '@/components/layout/AppShell';
 
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
+
+// Registro del Centro Administrativo: el guard consulta a la base qué registros puede ver el usuario.
+const AdminRegistryRoute = () => {
+  const { registryId } = useParams();
+  return (
+    <RegistryGuard registryId={registryId}>
+      <AdminRegistryPage />
+    </RegistryGuard>
+  );
+};
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -124,6 +135,7 @@ const App = () => {
           setUser(null);
           setIsAuthenticated(false);
           setRole(null);
+          setMenuCollapsed(false); // al volver a ingresar, el menú arranca abierto
         }
         
         setLoading(false);
@@ -143,6 +155,7 @@ const App = () => {
       await supabase.auth.signOut();
       setUser(null);
       setIsAuthenticated(false);
+      setMenuCollapsed(false);
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
     }
@@ -150,11 +163,11 @@ const App = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center">
         <div className="text-center">
           <LoadingSpinner size="lg" />
-          <p className="text-gray-400 mt-4">{t('app.verifyingSession')}</p>
-          <p className="text-gray-500 text-sm mt-2">{t('app.verifyingSessionDesc')}</p>
+          <p className="text-ink-muted mt-4">{t('app.verifyingSession')}</p>
+          <p className="text-ink-muted text-sm mt-2">{t('app.verifyingSessionDesc')}</p>
         </div>
       </div>
     );
@@ -165,7 +178,7 @@ const App = () => {
   const showShell = showHeader && location.pathname !== '/password-reset';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white">
+    <div className="min-h-screen bg-surface-base text-ink">
       <Helmet>
         <title>{t('app.title')}</title>
         <meta name="description" content={t('app.portalDescription')} />
@@ -224,7 +237,7 @@ const App = () => {
             path="/centro-admin/:registryId"
             element={isAuthenticated ? (
               <RoleGuard role={role}>
-                <AdminRegistryPage />
+                <AdminRegistryRoute />
               </RoleGuard>
             ) : <Navigate to="/login" />}
           />
@@ -236,8 +249,8 @@ const App = () => {
               </RoleGuard>
             ) : <Navigate to="/login" />} 
           />
-          <Route 
-            path="/progress" 
+          <Route
+            path="/progress"
             element={isAuthenticated ? (
               <RoleGuard role={role}>
                 <GeneralProgressPage />
@@ -287,7 +300,7 @@ const App = () => {
           <Route
             path="/wtg-generator"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="admin">
+              <RoleGuard role={role} requiredRole="management">
                 <WtgGeneratorPage />
               </RoleGuard>
             ) : <Navigate to="/login" />}
@@ -301,11 +314,11 @@ const App = () => {
             ) : <Navigate to="/login" />}
           />
 
-          {/* Configuración: admin (solo lectura) y dev (gestión). Auditoría: EXCLUSIVO para rol 'dev' */}
+          {/* Gestión de Usuarios (antes «Configuración»): management y dev. Auditoría: EXCLUSIVO para rol 'dev' */}
           <Route
             path="/settings"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="admin">
+              <RoleGuard role={role} requiredRole="management">
                 <AdminPage />
               </RoleGuard>
             ) : <Navigate to="/login" />}

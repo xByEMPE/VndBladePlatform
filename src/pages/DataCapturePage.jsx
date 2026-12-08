@@ -411,7 +411,7 @@ const DataCapturePage = () => {
         await supabase.from("project_access").insert({
           project_id: project.id,
           user_id: currentUser.id,
-          role: "admin",
+          role: "management",
         });
       }
 
@@ -658,7 +658,7 @@ const DataCapturePage = () => {
   });
 
   return (
-    <PageGuard allowedRoles={["admin", "dev"]}>
+    <PageGuard allowedRoles={["management", "dev"]}>
       <MotionConfig reducedMotion="user">
         <Helmet>
           <title>{tx("Inspección LPS - VINDGROUP")}</title>

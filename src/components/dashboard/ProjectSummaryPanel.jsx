@@ -1,7 +1,7 @@
 import React from "react";
 import { tx } from "@/i18n/tx";
 import { FolderKanban, Wind, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
-import { toPercent, percentOf, formatPercent } from "@/lib/gauge";
+import { percentOf, formatPercent } from "@/lib/gauge";
 import BentoCard from "@/components/ui/BentoCard";
 import KpiGrid from "@/components/ui/KpiGrid";
 import KpiMetric from "@/components/ui/KpiMetric";
@@ -60,13 +60,7 @@ const ProjectSummaryPanel = ({
                 <span className="font-semibold text-status-done">{projectStats.completed}</span> {tx("concluidos")}
               </>
             }
-          >
-            <ProgressBar
-              status="done"
-              value={toPercent(projectStats.completed, projectStats.total)}
-              label={tx("Proyectos concluidos")}
-            />
-          </KpiMetric>
+          />
 
           <KpiMetric
             className="p-5"
@@ -74,9 +68,7 @@ const ProjectSummaryPanel = ({
             value={turbineStats.total}
             caption={tx("Asignadas en {{year}}", { year: selectedYear })}
             icon={<Wind size={18} />}
-          >
-            <ProgressBar status="pending" value={turbineStats.total > 0 ? 100 : 0} label={tx("Total turbinas")} />
-          </KpiMetric>
+          />
           <KpiMetric
             className="p-5"
             label={tx("Inspeccionadas")}

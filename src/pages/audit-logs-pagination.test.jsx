@@ -30,10 +30,11 @@ const makeLogs = (from, to, total) =>
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    from: () => ({
+    // fetchAllPeople pide staff_members y user_profiles; las 3 personas viven aquí en user_profiles.
+    from: (table) => ({
       select: () =>
         Promise.resolve({
-          data: [
+          data: table !== 'user_profiles' ? [] : [
             { id: 'u-zoe', email: 'zoe@x.com', full_name: 'Zoe Ruiz' },
             { id: 'u-ana', email: 'ana@x.com', full_name: 'Ana Pérez' },
             { id: 'u-sin', email: 'sin@x.com', full_name: null }, // sin nombre: se muestra el correo

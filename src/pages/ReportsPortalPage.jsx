@@ -9,7 +9,6 @@ import {
   Activity,
   FileText,
   FileDown,
-  Eye,
   ChevronRight,
   MousePointerClick,
   FolderKanban,
@@ -17,6 +16,9 @@ import {
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/ui/use-toast";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { UNTRANSLATED_NOTES_MESSAGE, untranslatedNotesToast } from "@/pages/reportViewer/pdf/pdfLocale";
+import { warmUpTranslationService } from "@/services/libreTranslationService";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
 import { isClientRole } from "./shared/roles";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
@@ -49,6 +51,10 @@ const projectType = (p) => p.project_type || "DRONE";
 
 const ReportsPortalPage = () => {
   const { t } = useTranslation("common");
+  // Idioma activo del selector global: es el que usan por defecto los reportes descargados.
+  const { currentLanguage, languages } = useLanguage();
+  const reportLang = String(currentLanguage || "es").toLowerCase().slice(0, 2);
+  const reportLangName = languages.find((l) => l.code === reportLang)?.name ?? reportLang.toUpperCase();
   const { role } = useRolePermissions();
   const [currentUser, setCurrentUser] = useState(null);
   const [projects, setProjects] = useState([]);
@@ -171,8 +177,35 @@ const ReportsPortalPage = () => {
     }
   };
 
-  const reportUrl = (turbine) =>
-    `${window.location.origin}/${turbine.isLps ? "lps-viewer" : "report-viewer"}/${selectedProject.id}/${encodeURIComponent(turbine.name)}`;
+  // Descarga directa: el visor genera el PDF solo (autoDownload) dentro de un iframe oculto y avisa al terminar,
+  // así el usuario no sale del portal ni tiene que buscar el reporte en otra página.
+  const [downloadingId, setDownloadingId] = useState(null);
+  const downloadSrc = (turbine) =>
+    `${window.location.origin}/report-viewer/${selectedProject.id}/${encodeURIComponent(turbine.name)}` +
+    `?autoDownload=true&lang=${reportLang}&embedded=1`;
+
+  // Las notas de los daños se traducen con el Space de LibreTranslate, que puede estar dormido:
+  // se despierta al entrar al portal con un idioma distinto de español.
+  useEffect(() => {
+    if (reportLang !== "es") warmUpTranslationService();
+  }, [reportLang]);
+
+  useEffect(() => {
+    if (!downloadingId) return undefined;
+    const onMessage = (e) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === UNTRANSLATED_NOTES_MESSAGE) {
+        toast(untranslatedNotesToast());
+      }
+      if (e.data?.type === "vind:report-pdf-done") setDownloadingId(null);
+    };
+    window.addEventListener("message", onMessage);
+    const giveUp = setTimeout(() => setDownloadingId(null), 5 * 60 * 1000);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(giveUp);
+    };
+  }, [downloadingId]);
 
   // --- Datos derivados para la vista ---
   const projectQuery = projectSearch.trim().toLowerCase();
@@ -392,20 +425,36 @@ const ReportsPortalPage = () => {
                               </div>
                               <div className="hidden font-mono text-sm tabular-nums text-ink md:block">{turbine.inspectionDate}</div>
                               <div className="md:text-center">
-                                {turbine.hasReport ? (
-                                  <a
-                                    href={reportUrl(turbine)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={`${BTN_BRAND_OUTLINE} w-full`}
-                                  >
-                                    {turbine.isLps ? (
-                                      <Eye size={15} aria-hidden="true" />
-                                    ) : (
-                                      <FileDown size={15} aria-hidden="true" />
+                                {/* El portal solo permite descargar el reporte del aerogenerador: la vista LPS queda oculta */}
+                                {turbine.hasReport && !turbine.isLps ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDownloadingId(turbine.id)}
+                                      disabled={downloadingId !== null}
+                                      className={`${BTN_BRAND_OUTLINE} w-full disabled:opacity-60`}
+                                    >
+                                      {downloadingId === turbine.id ? (
+                                        <RefreshCw size={15} className="animate-spin" aria-hidden="true" />
+                                      ) : (
+                                        <FileDown size={15} aria-hidden="true" />
+                                      )}
+                                      {downloadingId === turbine.id
+                                        ? tx("Generando reporte en {{idioma}}...", { idioma: reportLangName })
+                                        : t("reports.downloadReport", "Descargar reporte")}
+                                    </button>
+                                    {downloadingId === turbine.id && (
+                                      <iframe
+                                        title={tx("Generando reporte...")}
+                                        src={downloadSrc(turbine)}
+                                        aria-hidden="true"
+                                        tabIndex={-1}
+                                        className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
+                                      />
                                     )}
-                                    {turbine.isLps ? tx("Ver inspección LPS") : t("reports.downloadReport", "Descargar reporte")}
-                                  </a>
+                                  </>
+                                ) : turbine.isLps ? (
+                                  <span aria-hidden="true" className="inline-flex h-10 items-center justify-center text-ink-muted">—</span>
                                 ) : (
                                   <span className="inline-flex h-10 items-center justify-center whitespace-nowrap text-xs italic text-ink-muted">
                                     {tx("Sin reporte guardado")}

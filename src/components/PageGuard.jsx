@@ -19,7 +19,7 @@ const PageGuard = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center">
         <div className="text-center">
           <LoadingSpinner size="lg" text={tx("Verificando permisos...")} />
         </div>
@@ -50,30 +50,30 @@ const PageGuard = ({
     }
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center p-4">
-        <Card className="max-w-md w-full bg-slate-800/70 backdrop-blur-md border-slate-700/50">
+      <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center p-4">
+        <Card className="max-w-md w-full bg-surface-panel/70 backdrop-blur-md border-line-subtle">
           <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4">
-              <Shield className="w-8 h-8 text-red-500" />
+            <div className="mx-auto w-16 h-16 bg-error-bg rounded-full flex items-center justify-center mb-4">
+              <Shield className="w-8 h-8 text-error-text" />
             </div>
-            <CardTitle className="text-2xl text-red-500 mb-2">
+            <CardTitle className="text-2xl text-error-text mb-2">
               {tx("Acceso Denegado")}
             </CardTitle>
           </CardHeader>
           <CardContent className="text-center">
             <div className="flex items-center justify-center gap-2 mb-4">
-              <AlertTriangle className="w-5 h-5 text-yellow-500" />
-              <span className="text-gray-300">
+              <AlertTriangle className="w-5 h-5 text-status-alert" />
+              <span className="text-ink">
                 {tx("No tienes permisos para acceder a esta sección")}
               </span>
             </div>
-            <div className="text-sm text-gray-400 space-y-1">
-              <p>{tx("Tu rol actual:")}{" "}<span className="font-medium text-white">{role || tx("No definido")}</span></p>
+            <div className="text-sm text-ink-muted space-y-1">
+              <p>{tx("Tu rol actual:")}{" "}<span className="font-medium text-ink">{role || tx("No definido")}</span></p>
               {requiredRole && (
-                <p>{tx("Rol requerido:")}{" "}<span className="font-medium text-white">{requiredRole}</span></p>
+                <p>{tx("Rol requerido:")}{" "}<span className="font-medium text-ink">{requiredRole}</span></p>
               )}
               {allowedRoles.length > 0 && (
-                <p>{tx("Roles permitidos:")}{" "}<span className="font-medium text-white">{allowedRoles.join(', ')}</span></p>
+                <p>{tx("Roles permitidos:")}{" "}<span className="font-medium text-ink">{allowedRoles.join(', ')}</span></p>
               )}
             </div>
           </CardContent>

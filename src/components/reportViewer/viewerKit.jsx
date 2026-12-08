@@ -176,13 +176,14 @@ export const BladeSegment = ({ blades, value, onChange, label }) => (
   </div>
 );
 
-// Color del recuadro sobre la foto: lee los tokens de severidad (--sev-N).
+// Color del recuadro sobre la foto: lee los tokens de severidad (--sev-N). En modo claro usa el tono vivo
+// de relleno (--sev-fill-N, ver index.css) para no apagarse; en oscuro cae al token normal.
 const BBOX_COLORS = {
-  1: "hsl(var(--sev-1))",
-  2: "hsl(var(--sev-2))",
-  3: "hsl(var(--sev-3))",
-  4: "hsl(var(--sev-4))",
-  5: "hsl(var(--sev-5))",
+  1: "hsl(var(--sev-fill-1, var(--sev-1)))",
+  2: "hsl(var(--sev-fill-2, var(--sev-2)))",
+  3: "hsl(var(--sev-fill-3, var(--sev-3)))",
+  4: "hsl(var(--sev-fill-4, var(--sev-4)))",
+  5: "hsl(var(--sev-fill-5, var(--sev-5)))",
 };
 
 // Recuadro del daño sobre su miniatura (la imagen se muestra completa, con object-contain).

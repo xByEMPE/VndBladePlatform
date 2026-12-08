@@ -10,7 +10,7 @@ const t = (k) => k;
 const baseProps = () => ({
   t,
   toast: vi.fn(),
-  userRole: 'admin',
+  userRole: 'management',
   setEditingDetection: vi.fn(),
   setNewDetection: vi.fn(),
   isCreatingDetection: false,

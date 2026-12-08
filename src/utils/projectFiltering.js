@@ -1,5 +1,6 @@
 // src/utils/projectFiltering.js
 import { supabase } from '../lib/supabase';
+import { fetchPeopleByIds } from './people';
 
 /**
  * Filtra proyectos basado en los permisos del usuario
@@ -12,7 +13,7 @@ export const filterProjectsByPermissions = (projects, user, role) => {
     if (!projects || !user || !role) return [];
     
     // Admin puede ver todos los proyectos
-    if (role === 'admin' || role === 'dev') {
+    if (role === 'management' || role === 'dev') {
         return projects;
     }
     
@@ -66,13 +67,7 @@ export const fetchFilteredProjects = async (user, role) => {
             .select(`
                 *,
                 project_access (
-                    role,
-                    user_profiles (
-                        id,
-                        full_name,
-                        email,
-                        role
-                    )
+                    user_id
                 )
             `)
             .order('created_at', { ascending: false });
@@ -82,14 +77,17 @@ export const fetchFilteredProjects = async (user, role) => {
             return [];
         }
 
+        // Nombre, correo y ROL salen de la ficha de la persona (staff_members o user_profiles), no de project_access.
+        const people = await fetchPeopleByIds(rawProjects.flatMap(p => (p.project_access || []).map(pa => pa.user_id)));
+
         // Mapear estructura nueva a formato legacy 'staff' para compatibilidad
         const allProjects = rawProjects.map(p => ({
             ...p,
             staff: (p.staff_list && Array.isArray(p.staff_list)) ? p.staff_list : (p.project_access?.map(pa => ({
-                id: pa.user_profiles?.id,
-                full_name: pa.user_profiles?.full_name,
-                email: pa.user_profiles?.email,
-                role: pa.role // Rol en el proyecto
+                id: pa.user_id,
+                full_name: people.get(pa.user_id)?.full_name,
+                email: people.get(pa.user_id)?.email,
+                role: people.get(pa.user_id)?.role,
             })) || [])
         }));
 
@@ -121,7 +119,7 @@ export const hasProjectAccess = (project, user, role) => {
     if (!project || !user || !role) return false;
     
     // Admin siempre tiene acceso
-    if (role === 'admin' || role === 'dev') return true;
+    if (role === 'management' || role === 'dev') return true;
     
     const userEmail = user.email?.toLowerCase().trim();
     if (!userEmail) return false;

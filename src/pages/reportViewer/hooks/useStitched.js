@@ -148,7 +148,7 @@ export const useStitched = ({ turbine, i18n, damages, openImageInNewWindow, isCl
             wtg: turbine?.turbine_name || "",
             blade: `Blade ${blade}`,
           },
-          userRole: isClient ? "client" : "admin",
+          userRole: isClient ? "client" : "management",
           // Largo de la pala en metros: sugerido para calibrar la regla (editable en el visor)
           bladeLength:
             Number(

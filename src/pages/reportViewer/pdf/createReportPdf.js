@@ -1,4 +1,5 @@
 import { toast } from "@/components/ui/use-toast";
+import { UNTRANSLATED_NOTES_MESSAGE, untranslatedNotesToast } from "./pdfLocale";
 import { addFooter } from "./pdfLayout";
 import { createContentsPage } from "./createContentsPage";
 import { makeGenerateReportID, makeAddHeader, makeAddPageWithHeaderFooter } from "./pdfLayout";
@@ -160,6 +161,16 @@ export const makeGeneratePDF = ({ isGeneratingPDF, setIsGeneratingPDF, setShowPd
         title: t("reportViewer.pdfExported"),
         description: t("reportViewer.pdfExportedDescription"),
       });
+
+      // Notas que no se pudieron traducir (Space de LibreTranslate caído o dormido): avisar en vez de callar.
+      // Dentro del iframe oculto del Portal el aviso no se vería, así que también se manda a la página padre.
+      const untranslated = pageTracker.untranslatedNotes || 0;
+      if (untranslated > 0) {
+        toast(untranslatedNotesToast());
+        if (window.self !== window.top) {
+          window.parent.postMessage({ type: UNTRANSLATED_NOTES_MESSAGE, count: untranslated }, window.location.origin);
+        }
+      }
     } catch (e) {
       console.error("[PDF] Error exportando PDF:", e);
       try {
@@ -195,7 +206,7 @@ export const createReportPdf = ({ project, turbine, getCoordinatesDisplay, total
   const createGlossaryPage = makeCreateGlossaryPage({ addPageWithHeaderFooter });
   const createClassificationPage = makeCreateClassificationPage({ addPageWithHeaderFooter });
   const createIntroductionPage = makeCreateIntroductionPage({ turbine, project, totalImages, totalImagesByBlade, getCoordinatesDisplay, addPageWithHeaderFooter });
-  const createInspectionResultsPage = makeCreateInspectionResultsPage({ addPageWithHeaderFooter, turbine, damageImages, i18n, project });
+  const createInspectionResultsPage = makeCreateInspectionResultsPage({ addPageWithHeaderFooter, turbine, damageImages, project });
   const createInspectionRecommendationsPage = makeCreateInspectionRecommendationsPage({ addPageWithHeaderFooter });
   const generatePDF = makeGeneratePDF({ isGeneratingPDF, setIsGeneratingPDF, setShowPdfDialog, i18n, t, isAdmin, selectedDamages, damages, damageImages, loadDamageImages, createCoverPage, addHeader, createExecutiveSummaryPage, createGlossaryPage, createClassificationPage, createIntroductionPage, createInspectionResultsPage, createInspectionRecommendationsPage, generateReportID });
   return { generatePDF };

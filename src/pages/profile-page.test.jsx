@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   user: { id: 'u1', email: 'x@x.com' },
   role: 'client',
   fullName: 'Ada Lovelace',
+  subRole: null,
+  subRoleError: null,
   updateUser: vi.fn().mockResolvedValue({ error: null }),
   update: vi.fn(),
 }));
@@ -20,8 +22,32 @@ vi.mock('@/lib/supabase', () => ({
       getUser: () => Promise.resolve({ data: { user: mocks.user }, error: null }),
       updateUser: (...a) => mocks.updateUser(...a),
     },
-    from: () => ({
-      select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { full_name: mocks.fullName, role: mocks.role }, error: null }) }) }),
+    // fetchPerson: el personal sale de staff_members (con sub_role en la fila) y el cliente de user_profiles.
+    from: (table) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => {
+            const isStaff = mocks.role !== 'client';
+            if (table === 'staff_members') {
+              return Promise.resolve({
+                data: isStaff
+                  ? {
+                      user_id: mocks.user.id,
+                      full_name: mocks.fullName,
+                      role: mocks.role,
+                      sub_role: mocks.subRoleError ? null : mocks.subRole,
+                    }
+                  : null,
+                error: null,
+              });
+            }
+            return Promise.resolve({
+              data: isStaff ? null : { id: mocks.user.id, full_name: mocks.fullName, role: mocks.role, sub_role: null },
+              error: null,
+            });
+          },
+        }),
+      }),
       update: (values) => ({ eq: () => { mocks.update(values); return Promise.resolve({ error: null }); } }),
     }),
   },
@@ -33,6 +59,8 @@ const setUser = (email, role, extra = {}) => {
   mocks.user = { id: 'u1', email, ...extra };
   mocks.role = role;
   mocks.fullName = 'Ada Lovelace';
+  mocks.subRole = null;
+  mocks.subRoleError = null;
 };
 // La página muestra un spinner hasta cargar; el encabezado aparece cuando ya conoce el rol
 const renderPage = async () => {
@@ -100,7 +128,7 @@ describe('ProfilePage: reglas de edición según el rol', () => {
     expect(within(ficha()).queryByText('Miembro desde')).toBeNull();
   });
 
-  it.each([['admin'], ['technician'], ['dev']])('%s: ficha limpia como el Master Dev (sin campos, leyendas ni botón de guardar); solo cambia su contraseña', async (role) => {
+  it.each([['management'], ['technician'], ['dev']])('%s: ficha limpia como el Master Dev (sin campos, leyendas ni botón de guardar); solo cambia su contraseña', async (role) => {
     setUser('persona@x.com', role, { created_at: '2026-01-15T12:00:00Z' });
     await renderPage();
     expect(nameInput()).toBeNull();
@@ -118,7 +146,7 @@ describe('ProfilePage: reglas de edición según el rol', () => {
     expect(mocks.updateUser).not.toHaveBeenCalled();
   });
 
-  it.each([['client', 'cli@x.com'], ['admin', 'a@x.com'], ['technician', 't@x.com'], ['dev', 'd@x.com'], ['dev', MASTER]])(
+  it.each([['client', 'cli@x.com'], ['management', 'a@x.com'], ['technician', 't@x.com'], ['dev', 'd@x.com'], ['dev', MASTER]])(
     '%s (%s): "Nivel de acceso" va sin candado y sin "· Solo lectura"',
     async (role, email) => {
       setUser(email, role);
@@ -163,11 +191,11 @@ describe('ProfilePage: inglés', () => {
   });
 
   it('admin y Master Dev ven la misma ficha limpia en inglés: sin "Save Changes" ni "Read only"', async () => {
-    setUser('persona@x.com', 'admin');
+    setUser('persona@x.com', 'management');
     const { unmount } = render(<ProfilePage />);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Access level')).toBeInTheDocument();
-    expect(screen.getByText('Administrator')).toBeInTheDocument();
+    expect(screen.getByText('Management')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull();
     expect(screen.queryByText('Read only')).toBeNull();
     unmount();
@@ -184,5 +212,50 @@ describe('ProfilePage: inglés', () => {
     setUser('dev@x.com', 'dev');
     await renderPage();
     expect(screen.getByText('Developer')).toBeInTheDocument();
+  });
+
+  it('management con sub-rol: Sub-role y Administrative', async () => {
+    setUser('gte@x.com', 'management');
+    mocks.subRole = 'administrative';
+    await renderPage();
+    expect(within(ficha()).getByText('Sub-role')).toBeInTheDocument();
+    expect(screen.getAllByText('Administrative')).toHaveLength(2); // chip + fila
+  });
+});
+
+describe('ProfilePage: sub-rol de gerencia', () => {
+  it('management con sub-rol: lo muestra como chip junto al rol y como fila de solo lectura', async () => {
+    setUser('gte@x.com', 'management');
+    mocks.subRole = 'hr';
+    await renderPage();
+    expect(screen.getByText('Gerencia')).toBeInTheDocument();
+    // chip en el resumen + fila «Sub-rol» en la ficha
+    expect(screen.getAllByText('RH')).toHaveLength(2);
+    expect(within(ficha()).getByText('Sub-rol')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).toBeNull();
+  });
+
+  it.each([['administrative', 'Administrativo'], ['quality', 'Calidad']])('sub-rol %s se muestra como «%s»', async (sub, etiqueta) => {
+    setUser('gte@x.com', 'management');
+    mocks.subRole = sub;
+    await renderPage();
+    expect(screen.getAllByText(etiqueta)).toHaveLength(2);
+  });
+
+  it.each(['client', 'technician', 'dev'])('%s: sin chip ni fila de sub-rol', async (role) => {
+    setUser('x@x.com', role);
+    mocks.subRole = 'hr'; // aunque la base devolviera algo, a estos roles no se les consulta ni se les muestra
+    await renderPage();
+    expect(screen.queryByText('Sub-rol')).toBeNull();
+    expect(screen.queryByText('RH')).toBeNull();
+  });
+
+  it('si la fila del personal no trae sub-rol, el perfil carga igual y sin fila', async () => {
+    setUser('gte@x.com', 'management');
+    mocks.subRoleError = true; // staff_members devuelve sub_role null
+    await renderPage();
+    expect(screen.getByText('Gerencia')).toBeInTheDocument();
+    expect(screen.queryByText('Sub-rol')).toBeNull();
+    expect(within(ficha()).getByText('Ada Lovelace')).toBeInTheDocument();
   });
 });

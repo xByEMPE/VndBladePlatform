@@ -47,7 +47,7 @@ export const ViewerTopBar = ({ t, toast, userRole, setEditingDetection, setNewDe
 
 
       {/* Add Damage Button (Admin Only) */}
-      {(userRole === "admin" || userRole === "dev") && !isStitched && (
+      {(userRole === "management" || userRole === "dev") && !isStitched && (
         <ToolBtn
            tone={isCreatingDetection ? "success" : "info"}
            icon={<Plus size={14} />}

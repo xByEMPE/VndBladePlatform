@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FileDown, Globe, CheckCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +19,11 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
   const { languages, currentLanguage } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState(currentLanguage);
 
+  // Cada vez que se abre, parte del idioma activo de la interfaz (puede haber cambiado desde el montaje).
+  useEffect(() => {
+    if (isOpen) setSelectedLanguage(currentLanguage);
+  }, [isOpen, currentLanguage]);
+
   const handleConfirm = () => {
     onConfirm(selectedLanguage);
   };
@@ -29,13 +34,13 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-slate-800/95 backdrop-blur-lg border-slate-700/50 text-white max-w-md">
+      <DialogContent className="bg-surface-panel/95 backdrop-blur-lg border-line-subtle text-ink max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-yellow-500 flex items-center gap-2">
+          <DialogTitle className="text-brand flex items-center gap-2">
             <FileDown className="w-5 h-5" />
             {t('buttons.exportPdf')}
           </DialogTitle>
-          <DialogDescription className="text-gray-300">
+          <DialogDescription className="text-ink">
             {t('buttons.selectLanguage')}
           </DialogDescription>
         </DialogHeader>
@@ -49,8 +54,8 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
               whileTap={{ scale: 0.98 }}
               className={`w-full p-4 rounded-lg border-2 transition-all flex items-center gap-3 ${
                 selectedLanguage === language.code
-                  ? 'border-yellow-500 bg-yellow-500/10 text-yellow-400'
-                  : 'border-slate-600 bg-slate-700/50 text-gray-300 hover:border-slate-500 hover:bg-slate-700/70'
+                  ? 'border-brand bg-brand/10 text-brand'
+                  : 'border-line-medium bg-surface-card text-ink hover:border-line-medium hover:bg-line-subtle'
               }`}
             >
               <div className="flex items-center gap-3 flex-1">
@@ -61,7 +66,7 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
                 </div>
               </div>
               {selectedLanguage === language.code && (
-                <CheckCircle className="w-5 h-5 text-yellow-500" />
+                <CheckCircle className="w-5 h-5 text-brand" />
               )}
             </motion.button>
           ))}
@@ -72,14 +77,14 @@ const LanguagePdfDialog = ({ isOpen, onClose, onConfirm, isGenerating }) => {
             variant="outline"
             onClick={onClose}
             disabled={isGenerating}
-            className="bg-slate-700/50 border-slate-600 text-white hover:bg-slate-700 hover:border-slate-500"
+            className="bg-surface-card border-line-medium text-ink hover:bg-line-subtle hover:border-line-medium"
           >
             {t('buttons.cancel', 'Cancelar')}
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={isGenerating}
-            className="bg-yellow-600 hover:bg-yellow-700 text-black font-medium"
+            className="bg-brand hover:bg-brand/90 text-primary-foreground font-medium"
           >
             {isGenerating ? (
               <div className="flex items-center gap-2">

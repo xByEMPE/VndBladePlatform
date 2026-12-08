@@ -1,3 +1,5 @@
+import { formatPdfDate } from "./pdfLocale";
+
 export const makeCreateExecutiveSummaryPage = ({ turbine, project, addPageWithHeaderFooter }) =>
   async (
     pdf,
@@ -31,7 +33,7 @@ export const makeCreateExecutiveSummaryPage = ({ turbine, project, addPageWithHe
       windFarm: project?.wind_farm || "N/A",
       projectName: project?.name || "N/A",
       inspectionDate: turbine?.inspection_date
-        ? new Date(turbine.inspection_date).toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
+        ? formatPdfDate(turbine.inspection_date, t, { utc: true })
         : "N/A",
     });
 

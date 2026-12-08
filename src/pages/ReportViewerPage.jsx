@@ -1029,6 +1029,18 @@ export default function ReportViewerPage({ role }) {
     }
   };
 
+  // Dentro del iframe oculto del Portal (?embedded=1): al terminar el PDF avisa a la página que lo abrió.
+  // El parámetro se lee una sola vez porque el efecto de abajo limpia la URL.
+  const embeddedRef = useRef(window.self !== window.top && new URLSearchParams(window.location.search).get("embedded") === "1");
+  const wasGeneratingRef = useRef(false);
+  useEffect(() => {
+    if (isGeneratingPDF) wasGeneratingRef.current = true;
+    else if (wasGeneratingRef.current) {
+      wasGeneratingRef.current = false;
+      if (embeddedRef.current) window.parent.postMessage({ type: "vind:report-pdf-done" }, window.location.origin);
+    }
+  }, [isGeneratingPDF]);
+
   // === Auto Download PDF effect ===
   useEffect(() => {
     const autoDownload = searchParams.get("autoDownload");

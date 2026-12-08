@@ -1,7 +1,7 @@
 // Lógica pura (sin red) para la carga de personal: leer el CSV, validar y planear. La usa tools/create-technicians.mjs
 // y se prueba con vitest.
 
-export const ALLOWED_ROLES = ['technician', 'admin']; // 'dev' nunca se asigna por carga masiva
+export const ALLOWED_ROLES = ['technician', 'management']; // 'dev' nunca se asigna por carga masiva; el sub-rol de management lo asigna un dev después
 const EMAIL_RE = /^[a-z0-9._-]+@(bo\.)?vindgroup\.com\.mx$/;
 
 // CSV simple con comillas dobles opcionales. Devuelve objetos por encabezado.

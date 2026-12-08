@@ -472,7 +472,7 @@ export const useImageBridge = ({ t, project, turbine, damages, setDamages, loadD
           wtg: turbine?.turbine_name || "",
           blade: blade,
         },
-        userRole: isClient ? "client" : "admin",
+        userRole: isClient ? "client" : "management",
         bladeLength:
           turbine?.blades?.find(
             (b) => getBladeDisplayName(b.blade_name) === blade,
@@ -751,7 +751,7 @@ export const useImageBridge = ({ t, project, turbine, damages, setDamages, loadD
         wtg: turbine?.turbine_name || "",
         blade: blade,
       },
-      userRole: isClient ? "client" : "admin",
+      userRole: isClient ? "client" : "management",
       bladeLength:
         turbine?.blades?.find(
           (b) => getBladeDisplayName(b.blade_name) === blade,

@@ -1,3 +1,5 @@
+import { formatPdfDate } from "./pdfLocale";
+
   // === Funciones para crear páginas del PDF ===
 export const makeCreateCoverPage = ({ project, turbine, getCoordinatesDisplay }) =>
   async (pdf, pageWidth, pageHeight, margin, t) => {
@@ -90,7 +92,7 @@ export const makeCreateCoverPage = ({ project, turbine, getCoordinatesDisplay })
     pdf.setFont("helvetica", "normal");
     pdf.text(
       turbine?.inspection_date
-        ? new Date(turbine.inspection_date).toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
+        ? formatPdfDate(turbine.inspection_date, t, { utc: true })
         : "N/A",
       rightColX + 40,
       currentY,

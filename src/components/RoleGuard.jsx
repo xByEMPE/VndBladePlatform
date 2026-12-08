@@ -8,7 +8,7 @@ import LoadingSpinner from './LoadingSpinner';
 const ROLE_HIERARCHY = Object.freeze({
   [USER_ROLES.CLIENT]: 1,
   [USER_ROLES.TECHNICIAN]: 2,
-  [USER_ROLES.ADMIN]: 3,
+  [USER_ROLES.MANAGEMENT]: 3,
   [USER_ROLES.DEV]: 4,
 });
 
@@ -20,7 +20,7 @@ const RoleGuard = ({ role, requiredRole, children }) => {
   // Si aún no se conoce el rol, mostrar loading
   if (!role) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center">
+      <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center">
         <div className="text-center">
           <LoadingSpinner size="lg" text={t('auth.verifyingPermissions')} />
         </div>
@@ -35,13 +35,13 @@ const RoleGuard = ({ role, requiredRole, children }) => {
 
     if (userRoleLevel < requiredRoleLevel) {
       return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-gray-900 to-black text-white flex items-center justify-center">
+        <div className="min-h-screen bg-surface-base text-ink flex items-center justify-center">
           <div className="text-center">
             <h2 className="text-2xl font-bold mb-4">{tx("Acceso Denegado")}</h2>
-            <p className="text-gray-400 mb-4">
+            <p className="text-ink-muted mb-4">
               {tx("No tienes permisos para acceder a esta sección")}
             </p>
-            <p className="text-gray-500 text-sm">
+            <p className="text-ink-muted text-sm">
               {tx("Se requiere rol:")} {requiredRole}
             </p>
           </div>

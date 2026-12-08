@@ -172,7 +172,7 @@ describe('UserProfile / getRoleLabel', () => {
     expect(capsule).toContainElement(screen.getByText('a@b.c'));
   });
 
-  it('menú: admin ve Configuración pero no Auditoría; dev ve ambas; technician/client ninguna', () => {
+  it('menú: gerencia ve Gestión de Usuarios (antes Configuración) pero no Auditoría; dev ve ambas; technician/client ninguna', () => {
     const open = (props) => {
       const { unmount } = render(<MemoryRouter><UserProfile email="a@b.c" role="X" {...props} /></MemoryRouter>);
       fireEvent.click(screen.getByRole('button', { expanded: false }));
@@ -180,15 +180,17 @@ describe('UserProfile / getRoleLabel', () => {
       unmount();
       return names;
     };
-    expect(open({ canConfigure: true })).toEqual(['Perfil', 'Configuración']);
-    expect(open({ canConfigure: true, isDev: true })).toEqual(['Auditoría y Registros', 'Perfil', 'Configuración']);
+    expect(open({ canConfigure: true })).toEqual(['Perfil', 'Gestión de Usuarios']);
+    expect(open({ canConfigure: true, isDev: true })).toEqual(['Perfil', 'Gestión de Usuarios', 'Auditoría y Registros']);
+    // Cerrar Sesión va al final, solo cuando el encabezado pasa onLogout
+    expect(open({ canConfigure: true, isDev: true, onLogout: () => {} }).at(-1)).toMatch(/navigation\.logout|Cerrar/i);
     expect(open({})).toEqual(['Perfil']);
   });
 
   it('getRoleLabel: fallback ADMINISTRADOR, mayúsculas y roles conocidos', () => {
     expect(getRoleLabel(null)).toBe('ADMINISTRADOR');
     expect(getRoleLabel(undefined)).toBe('ADMINISTRADOR');
-    expect(getRoleLabel('admin')).toBe('ADMINISTRADOR');
+    expect(getRoleLabel('management')).toBe('GERENCIA');
     expect(getRoleLabel('technician')).toBe('TÉCNICO');
     expect(getRoleLabel('client')).toBe('CLIENTE');
     expect(getRoleLabel('auditor')).toBe('AUDITOR');

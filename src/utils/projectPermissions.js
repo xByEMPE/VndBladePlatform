@@ -5,14 +5,15 @@
 
 import { supabase } from '@/lib/supabase';
 import { USER_ROLES } from '@/lib/utils';
+import { fetchPeopleByIds } from '@/utils/people';
 
-// 'dev' hereda todos los permisos de 'admin'
-const isAdminLike = (role) => role === USER_ROLES.ADMIN || role === 'dev';
+// 'dev' hereda todos los permisos de 'management' (antes 'admin')
+const isAdminLike = (role) => role === USER_ROLES.MANAGEMENT || role === 'dev';
 
 /**
  * Verifica si un usuario tiene acceso a un proyecto específico
  * @param {Object} user - Usuario actual de Supabase
- * @param {string} role - Rol del usuario (admin|technician|client)
+ * @param {string} role - Rol del usuario (management|technician|client)
  * @param {Object} project - Objeto del proyecto con staff y review_personnel_email
  * @returns {boolean} - True si el usuario tiene acceso
  */
@@ -80,32 +81,29 @@ export const fetchUserProjects = async (user, role) => {
       .select(`
         *,
         project_access (
-            role,
-            user_profiles (
-                id,
-                full_name,
-                email,
-                role
-            )
+            user_id
         )
       `)
       .order('created_at', { ascending: false });
-
-    // Mapear estructura nueva a formato legacy 'staff' para compatibilidad
-    const projects = rawProjects?.map(p => ({
-        ...p,
-        staff: p.project_access?.map(pa => ({
-            id: pa.user_profiles?.id,
-            full_name: pa.user_profiles?.full_name,
-            email: pa.user_profiles?.email,
-            role: pa.role // Rol en el proyecto
-        })) || []
-    }));
 
     if (error) {
       console.error('Supabase query error:', error);
       throw error;
     }
+
+    // Nombre, correo y ROL salen de la ficha de la persona (staff_members o user_profiles), no de project_access.
+    const people = await fetchPeopleByIds((rawProjects || []).flatMap(p => (p.project_access || []).map(pa => pa.user_id)));
+
+    // Mapear estructura nueva a formato legacy 'staff' para compatibilidad
+    const projects = rawProjects?.map(p => ({
+        ...p,
+        staff: p.project_access?.map(pa => ({
+            id: pa.user_id,
+            full_name: people.get(pa.user_id)?.full_name,
+            email: people.get(pa.user_id)?.email,
+            role: people.get(pa.user_id)?.role,
+        })) || []
+    }));
 
     // Filtrar proyectos según permisos
     const filteredProjects = filterProjectsByPermissions(projects || [], user, role);

@@ -14,6 +14,7 @@ const MIGRATED_FILES = [
   'pages/ReportsPortalPage.jsx',
   'pages/GeneralProgressPage.jsx',
   'pages/ProjectsPage.jsx',
+  'pages/WindFarmsPage.jsx',
   'pages/DataCapturePage.jsx',
   'pages/WtgGeneratorPage.jsx',
   'pages/AdminPage.jsx',
@@ -40,6 +41,17 @@ const MIGRATED_FILES = [
   'components/projects/formKit.jsx',
   'components/reportViewer/viewerKit.jsx',
   'components/reportViewer/ImageCarousel.jsx',
+  'App.jsx',
+  'components/PageGuard.jsx',
+  'components/RoleGuard.jsx',
+  'components/DetectionEditModal.jsx',
+  'components/HeightNavigation.jsx',
+  'components/ImagePlaceholder.jsx',
+  'components/LanguagePdfDialog.jsx',
+  'components/LanguageSwitcher.jsx',
+  'components/LoadingSpinner.jsx',
+  'components/TurbineIdImageViewer.jsx',
+  'pages/ReportEditorPage.jsx',
   'lib/classes.js',
   'lib/status.js',
   'lib/severity.js',
@@ -64,6 +76,8 @@ const PENDING = new Set([]);
 const ALLOWED_LITERALS = {
   // punto de la poligonal de medición: `bg-white/50 ... border-white`
   'pages/damageEditor/components/ImageStage.jsx': ['bg-white', 'border-white'],
+  // velo (scrim) detrás del modal: negro translúcido en ambos temas
+  'components/DetectionEditModal.jsx': ['bg-black'],
 };
 
 // Clases crudas de color (no hex dentro de canvas/PDF, que son lógica de imagen)

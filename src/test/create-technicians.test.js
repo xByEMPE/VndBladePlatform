@@ -4,12 +4,12 @@ import { parseCsv, buildPlan, randomPassword, ALLOWED_ROLES } from '../../tools/
 const csv = [
   'email,nombre,grupo,rol,job_title',
   'ana.perez@vindgroup.com.mx,Ana Perez,tecnico,technician,TECNICO DE MANTENIMIENTO',
-  'beto.lopez@bo.vindgroup.com.mx,"Lopez, Beto",operativo,admin,',
+  'beto.lopez@bo.vindgroup.com.mx,"Lopez, Beto",operativo,management,',
   'ANA.PEREZ@VINDGROUP.COM.MX,Ana Duplicada,tecnico,technician,',
-  'ya.existe@vindgroup.com.mx,Ya Existe,operativo,admin,',
-  'externo@otra.com,Externo,operativo,admin,',
+  'ya.existe@vindgroup.com.mx,Ya Existe,operativo,management,',
+  'externo@otra.com,Externo,operativo,management,',
   'dev.intruso@vindgroup.com.mx,Dev Intruso,operativo,dev,',
-  'sin.nombre@vindgroup.com.mx,,operativo,admin,',
+  'sin.nombre@vindgroup.com.mx,,operativo,management,',
 ].join('\n');
 
 describe('carga de personal: lógica pura', () => {
@@ -25,7 +25,7 @@ describe('carga de personal: lógica pura', () => {
     const plan = buildPlan(parseCsv(csv), new Set(['ya.existe@vindgroup.com.mx']));
     expect(plan.toCreate.map((r) => r.email)).toEqual(['ana.perez@vindgroup.com.mx', 'beto.lopez@bo.vindgroup.com.mx']);
     expect(plan.toCreate[0]).toMatchObject({ rol: 'technician', job_title: 'TECNICO DE MANTENIMIENTO' });
-    expect(plan.toCreate[1]).toMatchObject({ rol: 'admin', job_title: null });
+    expect(plan.toCreate[1]).toMatchObject({ rol: 'management', job_title: null });
     expect(plan.skipped).toEqual([
       { email: 'ana.perez@vindgroup.com.mx', reason: 'repetido en la lista' },
       { email: 'ya.existe@vindgroup.com.mx', reason: 'ya existe en Auth' },
@@ -37,7 +37,7 @@ describe('carga de personal: lógica pura', () => {
   });
 
   it('nunca permite asignar dev por carga masiva', () => {
-    expect(ALLOWED_ROLES).toEqual(['technician', 'admin']);
+    expect(ALLOWED_ROLES).toEqual(['technician', 'management']);
   });
 
   it('randomPassword es larga, distinta cada vez y cumple complejidad básica', () => {

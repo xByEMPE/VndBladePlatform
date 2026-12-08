@@ -12,7 +12,8 @@ import BentoCard from "@/components/ui/BentoCard";
 import Overline from "@/components/ui/Overline";
 import Reveal from "@/components/ui/Reveal";
 import RoleChip from "@/components/ui/RoleChip";
-import { getRoleName } from "@/lib/roleLabel";
+import { getRoleName, getSubRoleName } from "@/lib/roleLabel";
+import { fetchPerson } from "@/utils/people";
 import ChangePasswordCard from "@/pages/profile/ChangePasswordCard";
 import ProfileDataView from "@/pages/profile/ProfileDataView";
 
@@ -23,6 +24,7 @@ const ProfilePage = () => {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState(""); // correo actual de la cuenta (auth)
   const [role, setRole] = useState("client");
+  const [subRole, setSubRole] = useState(null); // solo para el rol management
   const [memberSince, setMemberSince] = useState(""); // fecha de alta de la cuenta (auth)
 
   // Todos los perfiles son de SOLO LECTURA: nombre y correo los administra TI / un dev; cada persona solo cambia
@@ -43,16 +45,13 @@ const ProfilePage = () => {
         setEmail(user.email || "");
         setMemberSince(user.created_at || "");
 
-        const { data: profile, error: profileError } = await supabase
-          .from("user_profiles")
-          .select("full_name, role")
-          .eq("id", user.id)
-          .single();
+        // Personal (staff_members) o cliente (user_profiles); el sub-rol ya viene en la fila del personal.
+        const profile = await fetchPerson(user.id);
+        if (!profile) throw new Error("Perfil no encontrado");
 
-        if (profileError) throw profileError;
-
-        setFullName(profile?.full_name || "");
-        setRole(profile?.role || "client");
+        setFullName(profile.full_name || "");
+        setRole(profile.role || "client");
+        setSubRole(profile.role === "management" ? profile.sub_role ?? null : null);
       } catch (error) {
         console.error("Error cargando perfil:", error);
         toast({
@@ -125,7 +124,10 @@ const ProfilePage = () => {
                 <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
                   {tx("Nivel de acceso")}
                 </span>
-                <RoleChip role={role} label={getRoleName(role)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <RoleChip role={role} label={getRoleName(role)} />
+                  {subRole && <RoleChip role={subRole} label={getSubRoleName(subRole)} />}
+                </div>
               </div>
             </BentoCard>
           </Reveal>
@@ -143,6 +145,7 @@ const ProfilePage = () => {
                   fullName={fullName}
                   email={email}
                   memberSince={memberSince}
+                  subRole={subRole}
                   showNotice={isClient}
                 />
               </BentoCard>

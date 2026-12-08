@@ -52,6 +52,12 @@ export const BTN_SUCCESS = `${BTN} border border-status-done/40 bg-status-done/1
 /** Botón azul celeste (acción informativa/segura): misma receta que los verdes y dorados, en azul. */
 export const BTN_INFO = `${BTN} border border-info/40 bg-info/10 text-info hover:bg-info/25`;
 
+/** Botones de solo ícono (acciones de fila): círculo con tinte suave, mismos colores que BTN_INFO / BTN_DANGER. */
+const ICON_BTN =
+  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/60 active:scale-[0.96]';
+export const BTN_ICON_INFO = `${ICON_BTN} bg-info/10 text-info hover:bg-info/25`;
+export const BTN_ICON_DANGER = `${ICON_BTN} bg-error-bg text-error-text hover:bg-error-border/40`;
+
 /**
  * Sobrescritura para AlertDialogAction destructivo (cerrar sesión, eliminar…): reemplaza los
  * colores dorados del estilo base por el error sobrio. Úsese con cn() para resolver conflictos.

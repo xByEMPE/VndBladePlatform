@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { supabase } from '@/lib/supabase';
 import { useRolePermissions } from '@/hooks/useRolePermissions';
@@ -18,6 +19,7 @@ import Reveal from '@/components/ui/Reveal';
 const estimateProgress = (status) => (status === 'Completado' ? 100 : 0);
 
 const ProjectProgressPage = () => {
+  useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { role } = useRolePermissions();
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState([]);

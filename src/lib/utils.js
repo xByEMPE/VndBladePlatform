@@ -8,12 +8,12 @@ export function cn(...inputs) {
 // Roles soportados en la plataforma
 export const USER_ROLES = Object.freeze({
   DEV: 'dev',
-  ADMIN: 'admin',
+  MANAGEMENT: 'management',
   TECHNICIAN: 'technician',
   CLIENT: 'client',
 });
 
-// Rutas operativas compartidas entre DEV y ADMIN
+// Rutas operativas compartidas entre DEV y MANAGEMENT (el rol que sustituye al antiguo 'admin')
 const ADMIN_OPERATIONAL_ROUTES = [
   '/',
   '/profile',
@@ -31,7 +31,7 @@ const ADMIN_OPERATIONAL_ROUTES = [
   '/wtg-generator',
 ];
 
-// Configuración (AdminPage): DEV la gestiona; ADMIN la ve en solo lectura (la base solo deja cambiar a un dev)
+// Configuración (AdminPage): DEV la gestiona; MANAGEMENT la ve en solo lectura (la base solo deja cambiar a un dev)
 const SETTINGS_ROUTES = [
   '/settings',
   '/admin', // alias legacy de Configuración
@@ -44,7 +44,7 @@ export const ROLE_ACCESS = Object.freeze({
     ...SETTINGS_ROUTES,
     '/dev/auditoria',  // Auditoría y Registros - Solo DEV
   ],
-  [USER_ROLES.ADMIN]: [
+  [USER_ROLES.MANAGEMENT]: [
     ...ADMIN_OPERATIONAL_ROUTES,
     ...SETTINGS_ROUTES,
   ],
@@ -72,8 +72,16 @@ export const ROLE_ACCESS = Object.freeze({
 });
 
 /**
+ * ¿Rol con permisos de administración? 'management' (antes 'admin') y 'dev'. El sub-rol de management no cambia
+ * esto: solo decide qué registros del Centro Administrativo se ven (my_registry_access en la base).
+ * @param {string} role
+ * @returns {boolean}
+ */
+export const isAdminRole = (role) => role === USER_ROLES.MANAGEMENT || role === USER_ROLES.DEV;
+
+/**
  * Determina si un rol dado puede acceder a una ruta
- * @param {string} role - Rol del usuario (dev|admin|technician|client)
+ * @param {string} role - Rol del usuario (dev|management|technician|client)
  * @param {string} path - Ruta a comprobar
  * @returns {boolean}
  */
@@ -103,7 +111,7 @@ export function canAccessPath(role, path) {
 export function getHomePathForRole(role) {
   switch (role) {
     case USER_ROLES.DEV:
-    case USER_ROLES.ADMIN:
+    case USER_ROLES.MANAGEMENT:
     case USER_ROLES.TECHNICIAN:
     case USER_ROLES.CLIENT:
       return '/';
@@ -120,7 +128,7 @@ export function getHomePathForRole(role) {
 export function getAllowedDashboardCards(role) {
   switch (role) {
     case USER_ROLES.DEV:
-    case USER_ROLES.ADMIN:
+    case USER_ROLES.MANAGEMENT:
       return ['projects', 'progress', 'capture', 'reports-portal', 'wtg-generator'];
     case USER_ROLES.TECHNICIAN:
       return ['progress', 'capture', 'reports-portal'];

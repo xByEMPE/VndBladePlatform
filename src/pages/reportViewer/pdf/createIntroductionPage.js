@@ -1,3 +1,5 @@
+import { formatPdfDate } from "./pdfLocale";
+
 export const makeCreateIntroductionPage = ({ turbine, project, totalImages, totalImagesByBlade, getCoordinatesDisplay, addPageWithHeaderFooter }) =>
   async (
     pdf,
@@ -28,7 +30,7 @@ export const makeCreateIntroductionPage = ({ turbine, project, totalImages, tota
     pdf.setFont("helvetica", "normal");
     const dateText = t("pdf.dateAndWTGText", {
       inspectionDate: turbine?.inspection_date
-        ? new Date(turbine.inspection_date).toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
+        ? formatPdfDate(turbine.inspection_date, t, { utc: true })
         : t("pdf.theInspectionDate"),
       turbineName: turbine?.turbine_name || "TXX",
       windFarm: project?.wind_farm || t("pdf.windFarm"),
@@ -117,7 +119,7 @@ export const makeCreateIntroductionPage = ({ turbine, project, totalImages, tota
       {
         field: t("pdf.inspectionDate").replace(":", ""),
         value: turbine?.inspection_date
-          ? new Date(turbine.inspection_date).toLocaleDateString("es-MX", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" })
+          ? formatPdfDate(turbine.inspection_date, t, { utc: true })
           : "N/A",
       },
       {
@@ -128,7 +130,7 @@ export const makeCreateIntroductionPage = ({ turbine, project, totalImages, tota
       },
       {
         field: t("pdf.reportGenerated"),
-        value: new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric" }),
+        value: formatPdfDate(new Date(), t),
       },
     ];
 

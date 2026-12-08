@@ -1,12 +1,21 @@
 // src/utils/userManagement.js
 import { supabase } from '../lib/supabase'
+import { fetchPerson } from './people'
 
 // Constantes para roles
 export const USER_ROLES = {
   DEV: 'dev',
-  ADMIN: 'admin',
+  MANAGEMENT: 'management',
   TECHNICIAN: 'technician',
   CLIENT: 'client'
+}
+
+// Sub-roles de 'management' (obligatorios para ese rol, prohibidos para los demás; la base lo exige con un CHECK).
+// Solo deciden qué registros del Centro Administrativo ve y edita el usuario.
+export const SUB_ROLES = {
+  ADMINISTRATIVE: 'administrative',
+  HR: 'hr',
+  QUALITY: 'quality'
 }
 
 // Función para obtener todos los usuarios con sus roles y módulos
@@ -18,6 +27,7 @@ export const getAllUsers = async () => {
         id,
         email,
         role,
+        sub_role,
         full_name,
         company,
         phone,
@@ -37,18 +47,26 @@ export const getAllUsers = async () => {
   }
 }
 
-// Función para actualizar el rol de un usuario
-export const updateUserRole = async (userId, newRole) => {
+// Función para actualizar el rol de un usuario. 'management' exige un sub-rol y los demás roles no lo admiten;
+// rol y sub-rol viajan juntos en una sola llamada (la base los cambia de forma atómica).
+export const updateUserRole = async (userId, newRole, newSubRole = null) => {
   try {
     // Validar que el rol sea válido
     if (!Object.values(USER_ROLES).includes(newRole)) {
       throw new Error(`Invalid role: ${newRole}. Must be one of: ${Object.values(USER_ROLES).join(', ')}`)
     }
+    if (newRole === USER_ROLES.MANAGEMENT && !Object.values(SUB_ROLES).includes(newSubRole)) {
+      throw new Error(`Invalid sub_role: ${newSubRole}. Must be one of: ${Object.values(SUB_ROLES).join(', ')}`)
+    }
+    if (newRole !== USER_ROLES.MANAGEMENT && newSubRole) {
+      throw new Error('Only the management role takes a sub_role')
+    }
 
-    // Llamada alineada con la firma RPC de Supabase (target_user_id, new_role)
+    // Llamada alineada con la firma RPC de Supabase (target_user_id, new_role, new_sub_role)
     const { error } = await supabase.rpc('update_user_role', {
       target_user_id: userId,
-      new_role: newRole
+      new_role: newRole,
+      new_sub_role: newRole === USER_ROLES.MANAGEMENT ? newSubRole : null
     })
 
     if (error) throw error
@@ -153,11 +171,25 @@ export const hasRole = (userRole, requiredRole) => {
   const roleHierarchy = {
     [USER_ROLES.CLIENT]: 1,
     [USER_ROLES.TECHNICIAN]: 2,
-    [USER_ROLES.ADMIN]: 3,
+    [USER_ROLES.MANAGEMENT]: 3,
     [USER_ROLES.DEV]: 4
   }
-  
+
   return (roleHierarchy[userRole] ?? 0) >= (roleHierarchy[requiredRole] ?? 0)
+}
+
+// Registros del Centro Administrativo que el usuario actual puede ver y editar. Única fuente de verdad: la matriz
+// vive en la base (RPC my_registry_access, la misma regla que usa la RLS). Falla cerrado: ante cualquier error,
+// sin registros.
+export const getMyRegistryAccess = async () => {
+  try {
+    const { data, error } = await supabase.rpc('my_registry_access')
+    if (error) throw error
+    return Array.isArray(data) ? data : []
+  } catch (error) {
+    console.error('Error fetching registry access:', error)
+    return []
+  }
 }
 
 // Función para obtener el rol del usuario actual
@@ -177,28 +209,38 @@ export const getCurrentUserRole = async () => {
       // Usar consulta directa si RPC falla
     }
 
-    // OPCIÓN 2: Consulta directa
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('role, email') 
-      .eq('id', user.id)
-      .maybeSingle()
-
-    if (error) {
+    // OPCIÓN 2: Consulta directa (personal en staff_members, clientes en user_profiles)
+    try {
+      const person = await fetchPerson(user.id)
+      if (!person) {
+        console.warn('User profile not found, defaulting to CLIENT role')
+        return USER_ROLES.CLIENT
+      }
+      return person.role || USER_ROLES.CLIENT
+    } catch (error) {
       console.warn('Error fetching user role directly:', error)
       return USER_ROLES.CLIENT
     }
-
-    if (!data) {
-      console.warn('User profile not found, defaulting to CLIENT role')
-      return USER_ROLES.CLIENT
-    }
-
-    const userRole = data?.role || USER_ROLES.CLIENT
-    return userRole
   } catch (error) {
     console.error('Error fetching current user role:', error)
     return USER_ROLES.CLIENT
+  }
+}
+
+// Sub-rol del usuario actual (solo existe para 'management'). Tolerante a propósito: cualquier error, o un
+// entorno donde la columna aún no existe, devuelve null en vez de romper la pantalla que lo pide.
+export const getCurrentSubRole = async () => {
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return null
+
+    // El sub-rol vive en staff_members; la RPC lo lee del usuario de la sesión.
+    const { data, error } = await supabase.rpc('get_current_sub_role')
+
+    if (error) return null
+    return data ?? null
+  } catch (error) {
+    return null
   }
 }
 

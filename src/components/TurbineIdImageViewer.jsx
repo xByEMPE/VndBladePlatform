@@ -272,7 +272,7 @@ const TurbineIdImageViewer = ({
         <button
           onClick={zoomOut}
           disabled={zoom <= 0.5}
-          className="p-1.5 bg-slate-700/90 hover:bg-slate-600/90 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+          className="p-1.5 bg-surface-card hover:bg-line-subtle disabled:opacity-50 disabled:cursor-not-allowed text-ink rounded transition-colors"
           title="Zoom Out"
         >
           <ZoomOut className="w-3 h-3" />
@@ -281,7 +281,7 @@ const TurbineIdImageViewer = ({
         <button
           onClick={zoomIn}
           disabled={zoom >= 3}
-          className="p-1.5 bg-slate-700/90 hover:bg-slate-600/90 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded transition-colors"
+          className="p-1.5 bg-surface-card hover:bg-line-subtle disabled:opacity-50 disabled:cursor-not-allowed text-ink rounded transition-colors"
           title="Zoom In"
         >
           <ZoomIn className="w-3 h-3" />
@@ -289,7 +289,7 @@ const TurbineIdImageViewer = ({
 
         <button
           onClick={resetView}
-          className="p-1.5 bg-slate-700/90 hover:bg-slate-600/90 text-white rounded transition-colors"
+          className="p-1.5 bg-surface-card hover:bg-line-subtle text-ink rounded transition-colors"
           title="Reset View"
         >
           <RotateCcw className="w-3 h-3" />
@@ -297,7 +297,7 @@ const TurbineIdImageViewer = ({
 
         <button
           onClick={toggleFullscreen}
-          className="p-1.5 bg-slate-700/90 hover:bg-slate-600/90 text-white rounded transition-colors"
+          className="p-1.5 bg-surface-card hover:bg-line-subtle text-ink rounded transition-colors"
           title="Fullscreen"
         >
           <Maximize2 className="w-3 h-3" />
@@ -305,15 +305,15 @@ const TurbineIdImageViewer = ({
       </div>
       {/* Indicador de zoom - más compacto */}
       <div className="absolute top-1 left-1 z-10">
-        <div className="px-2 py-1 bg-slate-700/90 text-white text-xs rounded">
+        <div className="px-2 py-1 bg-surface-card text-ink text-xs rounded">
           {Math.round(zoom * 100)}%
         </div>
       </div>
       {/* Contenedor de la imagen con zoom */}
       <div
         ref={containerRef}
-        className={`relative overflow-hidden rounded-lg border border-slate-600 bg-slate-700/30 ${
-          isFullscreen ? "fixed inset-0 z-50 bg-slate-900" : "h-[500px] w-full"
+        className={`relative overflow-hidden rounded-lg border border-line-medium bg-surface-card ${
+          isFullscreen ? "fixed inset-0 z-50 bg-surface-base" : "h-[500px] w-full"
         }`}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}

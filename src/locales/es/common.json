@@ -498,34 +498,25 @@
     "damageType": "Tipo de daño"
   },
   "admin": {
-    "title": "Panel de Administración",
-    "subtitle": "Gestiona usuarios, proyectos y configuración del sistema",
+    "title": "Gestión de Usuarios",
+    "subtitle": "Gestiona el personal interno y los clientes de la plataforma",
     "stats": {
       "totalUsers": "Total Usuarios",
-      "totalProjects": "Total Proyectos",
-      "activeUsers": "Usuarios Activos",
-      "admins": "Administradores"
+      "developers": "Desarrolladores",
+      "management": "Gerencia",
+      "technicians": "Técnicos",
+      "clients": "Clientes"
     },
     "userManagement": {
-      "title": "Gestión de Usuarios",
-      "subtitle": "Administra roles, estados y permisos de usuario",
+      "title": "Usuarios registrados",
       "searchPlaceholder": "Buscar por email o nombre...",
       "filterByRole": "Filtrar por rol",
       "allRoles": "Todos los roles",
       "table": {
         "user": "Usuario",
         "role": "Rol",
-        "status": "Estado",
         "created": "Creado",
         "actions": "Acciones"
-      },
-      "status": {
-        "active": "Activo",
-        "inactive": "Inactivo"
-      },
-      "actions": {
-        "activate": "Activar",
-        "deactivate": "Desactivar"
       },
       "noUsersFound": "No se encontraron usuarios con los filtros aplicados"
     },
@@ -545,10 +536,7 @@
     "messages": {
       "loadError": "No se pudieron cargar los datos administrativos",
       "roleUpdated": "Rol actualizado a {{role}}",
-      "roleUpdateError": "No se pudo actualizar el rol",
-      "statusToggleError": "No se pudo cambiar el estado del usuario",
-      "userActivated": "Usuario activado",
-      "userDeactivated": "Usuario desactivado"
+      "roleUpdateError": "No se pudo actualizar el rol"
     }
   },
   "methods": {
@@ -602,7 +590,7 @@
   },
   "roles": {
     "dev": "Desarrollador",
-    "admin": "Administrador",
+    "management": "Gerencia",
     "technician": "Técnico",
     "client": "Cliente"
   },

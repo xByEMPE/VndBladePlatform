@@ -96,12 +96,12 @@ const HeightNavigation = ({
 
   const getSectionColor = (section) => {
     const colors = {
-      'TE': 'bg-blue-500',
-      'PS': 'bg-green-500', 
-      'LE': 'bg-yellow-500',
-      'SS': 'bg-red-500'
+      'TE': 'bg-info',
+      'PS': 'bg-status-done', 
+      'LE': 'bg-status-alert',
+      'SS': 'bg-sev-5'
     };
-    return colors[section] || 'bg-gray-500';
+    return colors[section] || 'bg-ink-muted';
   };
 
   const formatHeight = (height) => {
@@ -115,7 +115,7 @@ const HeightNavigation = ({
         <CardContent className="p-4">
           <div className="flex items-center justify-center">
             <RotateCw className="w-4 h-4 animate-spin mr-2" />
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-ink-muted">
               {t('heightNavigation.loading')}
             </span>
           </div>
@@ -128,7 +128,7 @@ const HeightNavigation = ({
     return (
       <Card className="w-full">
         <CardContent className="p-4">
-          <div className="text-center text-gray-500">
+          <div className="text-center text-ink-muted">
             <Ruler className="w-8 h-8 mx-auto mb-2 opacity-50" />
             <p className="text-sm">
               {t('heightNavigation.noHeightData')}
@@ -161,7 +161,7 @@ const HeightNavigation = ({
         {/* Indicador de altura actual */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">
+            <span className="text-ink-muted">
               {t('heightNavigation.currentHeight')}
             </span>
             <span className="font-mono font-medium">
@@ -171,13 +171,13 @@ const HeightNavigation = ({
           
           {heightRange && (
             <div className="relative">
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-line-subtle rounded-full h-2">
                 <div 
-                  className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+                  className="bg-info h-2 rounded-full transition-all duration-300"
                   style={{ width: `${getHeightPercentage()}%` }}
                 />
               </div>
-              <div className="flex justify-between text-xs text-gray-500 mt-1">
+              <div className="flex justify-between text-xs text-ink-muted mt-1">
                 <span>{formatHeight(heightRange.min)}</span>
                 <span>{formatHeight(heightRange.max)}</span>
               </div>
@@ -187,7 +187,7 @@ const HeightNavigation = ({
 
         {/* Botones de navegación a secciones adyacentes */}
         <div className="space-y-2">
-          <h4 className="text-sm font-medium text-gray-700">
+          <h4 className="text-sm font-medium text-ink">
             {t('heightNavigation.navigateToSection')}
           </h4>
           <div className="grid grid-cols-2 gap-2">
@@ -210,31 +210,31 @@ const HeightNavigation = ({
         {/* Detalles adicionales */}
         {showDetails && (
           <div className="space-y-3 pt-3 border-t">
-            <h4 className="text-sm font-medium text-gray-700">
+            <h4 className="text-sm font-medium text-ink">
               {t('heightNavigation.details')}
             </h4>
             
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="space-y-1">
-                <span className="text-gray-500">H_rel:</span>
+                <span className="text-ink-muted">H_rel:</span>
                 <span className="font-mono">
                   {navigationData.h_rel ? `${navigationData.h_rel.toFixed(2)}m` : 'N/A'}
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-gray-500">{tx("Radio:")}</span>
+                <span className="text-ink-muted">{tx("Radio:")}</span>
                 <span className="font-mono">
                   {navigationData.r ? `${navigationData.r.toFixed(2)}m` : 'N/A'}
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-gray-500">X:</span>
+                <span className="text-ink-muted">X:</span>
                 <span className="font-mono">
                   {navigationData.x ? `${navigationData.x.toFixed(2)}m` : 'N/A'}
                 </span>
               </div>
               <div className="space-y-1">
-                <span className="text-gray-500">Y:</span>
+                <span className="text-ink-muted">Y:</span>
                 <span className="font-mono">
                   {navigationData.y ? `${navigationData.y.toFixed(2)}m` : 'N/A'}
                 </span>
@@ -244,24 +244,24 @@ const HeightNavigation = ({
             {/* Imágenes con altura similar */}
             {adjacentImages.length > 0 && (
               <div className="space-y-2">
-                <h5 className="text-xs font-medium text-gray-600">
+                <h5 className="text-xs font-medium text-ink-muted">
                   {t('heightNavigation.similarHeight')} ({adjacentImages.length})
                 </h5>
                 <div className="max-h-32 overflow-y-auto space-y-1">
                   {adjacentImages.slice(0, 5).map((img, index) => (
                     <div 
                       key={index}
-                      className="flex items-center justify-between p-2 bg-gray-50 rounded text-xs cursor-pointer hover:bg-gray-100"
+                      className="flex items-center justify-between p-2 bg-surface-card rounded text-xs cursor-pointer hover:bg-line-subtle"
                       onClick={() => onNavigateToImage && onNavigateToImage(img)}
                     >
                       <div className="flex items-center space-x-2">
                         <div className={`w-2 h-2 rounded-full ${getSectionColor(img.inspection_files.section)}`} />
                         <span>{img.inspection_files.section}</span>
-                        <span className="text-gray-500">
+                        <span className="text-ink-muted">
                           {img.inspection_files.blades.blade_name}
                         </span>
                       </div>
-                      <span className="font-mono text-gray-600">
+                      <span className="font-mono text-ink-muted">
                         {formatHeight(img.h_norm)}
                       </span>
                     </div>

@@ -660,7 +660,7 @@ const ProjectsPage = () => {
           .insert({
             project_id: project.id,
             user_id: currentUser.id,
-            role: "admin",
+            role: "management",
           });
 
         if (accessError)
@@ -780,7 +780,7 @@ const ProjectsPage = () => {
   });
 
   return (
-    <PageGuard allowedRoles={["admin", "dev"]}>
+    <PageGuard allowedRoles={["management", "dev"]}>
       <MotionConfig reducedMotion="user">
         <Helmet>
           <title>{t("projects.title")} - VINDGROUP</title>

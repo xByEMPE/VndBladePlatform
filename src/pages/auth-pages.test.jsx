@@ -56,12 +56,17 @@ it('el logo vindReport.png va en su placa blanca de marca, con acabado premium',
     expect(card.className).toMatch(/\bp-\[clamp/);
   });
 
-  it('conserva la ilustración eólica con sus colores literales', () => {
+  it('conserva la ilustración eólica; sus colores van por tema (oscuro = originales, claro = suaves)', () => {
     const { container } = render(<LoginPage />);
     const svg = container.querySelector('svg[viewBox="0 0 800 500"]');
     expect(svg).not.toBeNull();
-    expect(svg.querySelector('path[fill="#334155"]')).not.toBeNull(); // torre
-    expect(svg.querySelector('circle[fill="#f59e0b"]')).not.toBeNull(); // luz del dron
+    expect(svg.querySelector('path.h-tower')).not.toBeNull(); // torre (color por variable --h-tower)
+    expect(svg.querySelector('circle[fill="#f59e0b"]')).not.toBeNull(); // luz ámbar del dron (igual en ambos temas)
+    // Los colores originales del modo oscuro siguen definidos como valores de las variables.
+    const css = container.querySelector('style').textContent;
+    expect(css).toContain('--h-tower: #334155');
+    expect(css).toContain('--h-hill1: #1e293b');
+    expect(css).toContain(':root.light .login-hero');
   });
 
   it('"Continuar" es un botón blanco sólido con texto oscuro, sin degradado', () => {
