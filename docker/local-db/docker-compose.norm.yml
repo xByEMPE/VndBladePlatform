@@ -1,0 +1,53 @@
+# Entorno APARTE con una copia de la BD Docker normalizada (Fases A y B). No toca avances-local-db.
+# Puertos: Postgres 54350 · API (gateway) 54351 · app `npx vite --mode norm --port 5175` (usa .env.norm)
+#   docker compose -f docker/local-db/docker-compose.norm.yml up -d
+#   bash docker/local-db/clone_to_norm.sh          # copia roles + datos de avances-local-db
+#   docker compose -f docker/local-db/docker-compose.norm.yml down -v   # borra solo este entorno
+name: avances-norm
+services:
+  db:
+    image: postgres:17
+    container_name: avances-norm-db
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:54350:5432"
+    volumes:
+      - pgdata_norm:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: avances-norm-postgrest
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:postgres@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: local-dev-only-jwt-secret-not-for-cloud-0123456789
+
+  gateway:
+    image: node:22-alpine
+    container_name: avances-norm-gateway
+    depends_on:
+      - postgrest
+    restart: unless-stopped
+    command: ["node", "/app/gateway.mjs"]
+    environment:
+      JWT_SECRET: local-dev-only-jwt-secret-not-for-cloud-0123456789
+      POSTGREST_URL: http://postgrest:3000
+      LOCAL_DEV_PASSWORD: local-dev
+    ports:
+      - "127.0.0.1:54351:54341"
+    volumes:
+      - ./api:/app:ro
+volumes:
+  pgdata_norm:

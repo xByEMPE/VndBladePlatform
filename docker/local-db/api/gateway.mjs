@@ -110,14 +110,17 @@ const auth = async (req, res, path, url) => {
 const STATUS_BY_CODE = { 42501: 403, 23505: 409, 22023: 400, P0002: 404 };
 const LOCAL_FUNCTIONS = {
   '/functions/v1/admin-create-staff-user': {
-    rpc: 'register_staff_member',
-    args: (b) => ({
-      p_email: b.email ?? null,
-      p_full_name: b.full_name ?? null,
-      p_role: b.role ?? null,
-      p_sub_role: b.sub_role ?? null,
-      p_password: b.password ?? null,
-    }),
+    // Con `role_key` (rol fino de la plataforma) se usa register_staff_with_key; sin él, el alta de siempre (rol + sub-rol).
+    rpc: (b) => (b.role_key ? 'register_staff_with_key' : 'register_staff_member'),
+    args: (b) => b.role_key
+      ? { p_email: b.email ?? null, p_full_name: b.full_name ?? null, p_role_key: b.role_key, p_password: b.password ?? null }
+      : {
+          p_email: b.email ?? null,
+          p_full_name: b.full_name ?? null,
+          p_role: b.role ?? null,
+          p_sub_role: b.sub_role ?? null,
+          p_password: b.password ?? null,
+        },
     ok: (data) => ({ user_id: data }),
     fail: 'No se pudo registrar al usuario',
   },
@@ -134,7 +137,8 @@ const functions = async (req, res, path) => {
   const caller = (req.headers.authorization || '').replace(/^Bearer /i, '');
   if (!verify(caller)) return send(res, 401, { error: 'Sesión no válida' });
   const body = await readBody(req);
-  const r = await fetch(`${POSTGREST.origin}/rpc/${fn.rpc}`, {
+  const rpc = typeof fn.rpc === 'function' ? fn.rpc(body) : fn.rpc;
+  const r = await fetch(`${POSTGREST.origin}/rpc/${rpc}`, {
     method: 'POST',
     headers: { apikey: req.headers.apikey || '', authorization: `Bearer ${caller}`, 'content-type': 'application/json' },
     body: JSON.stringify(fn.args(body)),
