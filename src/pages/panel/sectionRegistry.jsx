@@ -1,9 +1,8 @@
 import React from 'react';
 import ProjectsProgressSection from './sections/ProjectsProgressSection';
 import CommercialQueueSection from './sections/CommercialQueueSection';
-import {
-  ClientPublishedSection, PlaceholderSection, QualityTreeSection, TiTicketsSection,
-} from './sections/PlaceholderSections';
+import TiTicketsSection from './sections/TiTicketsSection';
+import { ClientPublishedSection, PlaceholderSection, QualityTreeSection } from './sections/PlaceholderSections';
 
 // id de sección → componente. Todos reciben { roleKey, line }.
 const placeholder = (id) => () => <PlaceholderSection id={id} />;

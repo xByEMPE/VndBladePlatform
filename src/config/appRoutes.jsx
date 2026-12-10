@@ -63,6 +63,9 @@ export const APP_ROUTES = Object.freeze([
   route('/campo/reparaciones', 'repairs:capture', 'Informes de reparación', 'Proyecto, aerogenerador, pala y daño con captura por proceso.'),
   route('/campo/reparaciones/:damageId', 'repairs:capture', 'Detalle de daño', 'Captura del daño por proceso, con fotos y materiales.'),
   // TI
-  route('/ti/tickets', 'tickets:manage', 'Tickets', 'Bandeja de incidencias con severidad, módulo y reportante.'),
+  route('/ti/tickets', 'tickets:manage', 'Tickets', 'Bandeja de incidencias con severidad, módulo y reportante.',
+    page(() => import('@/pages/ti/TicketsPage'))),
+  route('/ti/tickets/:id', 'tickets:manage', 'Detalle de ticket', 'Contexto, conversación y atención de un ticket.',
+    page(() => import('@/pages/ti/TicketDetailPage'))),
   route('/ti/aprobaciones', 'changes:approve', 'Aprobación de cambios', 'Cambios propuestos por desarrollo con comparación antes y después.'),
 ]);

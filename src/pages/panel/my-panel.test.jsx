@@ -14,6 +14,9 @@ vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => mocks.ct
 vi.mock('./useToday', async (orig) => ({ ...(await orig()), useToday: () => mocks.today }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('@/data/repositories/projectsRepository', () => ({ getProjectsRepository: () => mocks.repo }));
+vi.mock('@/data/repositories/ticketsRepository', () => ({
+  getTicketsRepository: () => ({ listUrgentTickets: async () => [], ticketStats: async () => ({ open: 0, urgent: 0, resolvedMonth: 0 }) }),
+}));
 vi.mock('@/pages/DashboardPage', () => ({ default: ({ embedded }) => <p>mapa de proyectos actual{embedded ? ' (incrustado)' : ''}</p> }));
 
 const MONDAY = new Date('2026-12-07T12:00:00');

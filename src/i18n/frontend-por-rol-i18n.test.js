@@ -7,6 +7,7 @@ import { HUBS } from '../config/navigation';
 import { APP_ROUTES } from '../config/appRoutes';
 import { ROLE_BANNERS } from '../pages/operations/projects/projectView';
 import { PLACEHOLDER_TEXTS } from '../pages/panel/sections/PlaceholderSections';
+import { SEVERITY_LABEL, STATUS_LABEL } from '../pages/ti/ticketView';
 
 // Front-end por rol: todo texto fijo que pasa por tx() (literal en el archivo o dato de una constante)
 // debe tener su traducción al inglés en literals.en.json.
@@ -42,12 +43,19 @@ const FILES = [
   'src/pages/panel/sections/ProjectsProgressSection.jsx',
   'src/pages/panel/sections/CommercialQueueSection.jsx',
   'src/pages/panel/sections/PlaceholderSections.jsx',
+  'src/pages/panel/sections/TiTicketsSection.jsx',
+  'src/pages/ti/TicketsPage.jsx',
+  'src/pages/ti/TicketDetailPage.jsx',
+  'src/lib/timeAgo.js',
 ];
 
 // Textos que llegan a tx() desde constantes (no como literal directo en la llamada).
 const FROM_CONSTANTS = [
   ...Object.values(ROLE_BANNERS),
   ...Object.values(PLACEHOLDER_TEXTS).flat(),
+  ...Object.values(SEVERITY_LABEL), ...Object.values(STATUS_LABEL),
+  'Severidad', 'Ticket', 'Módulo', 'Reportó', 'Estado', 'Creado', 'Pantalla', 'Rol al reportar', 'Todos',
+  'Aún no hay tickets.', 'Ningún ticket coincide con los filtros.',
   'Incidencias abiertas', 'Urgentes', 'Resueltas este mes',
   'Proyectos activos · % de avance', 'Avance de proyectos de reparación e inspección',
   'Palas', 'Mantenimiento', 'Mtto', 'Todas', 'Inspección y reparación', 'Preventivo y correctivo',

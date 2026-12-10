@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n/i18n';
-import { permissionsFor, legacyRoleFor } from '@/lib/permissions/catalog';
+import { permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
 import SideNav from './SideNav';
 
 const mocks = vi.hoisted(() => ({ perms: {}, access: {} }));
@@ -15,7 +15,7 @@ const renderNav = (roleKey, { registries = [], registriesLoading = false, path =
     effectiveRoleKey: roleKey,
     permissions: permissionsFor(roleKey),
     legacyRole: legacyRoleFor(roleKey),
-    can: () => false,
+    can: (p) => canPerm(permissionsFor(roleKey), p),
     canPreview: preview,
     previewRoleKey: null,
     startPreview: vi.fn(),
@@ -109,5 +109,10 @@ describe('SideNav: hubs por departamento', () => {
     renderNav('ti_lead', { registries: ['rh'] });
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Mi panel');
     expect(screen.getByRole('button', { name: /Reportar problema/ })).toBeInTheDocument();
+  });
+
+  it('el cliente no ve Reportar problema (la base no le deja crear tickets)', () => {
+    renderNav('client');
+    expect(screen.queryByRole('button', { name: /Reportar problema/ })).toBeNull();
   });
 });

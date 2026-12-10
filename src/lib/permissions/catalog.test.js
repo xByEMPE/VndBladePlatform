@@ -81,6 +81,13 @@ describe('catálogo de permisos', () => {
     ROLE_KEYS.flatMap(permissionsFor).forEach((p) => expect(p).toMatch(/^[a-z_]+(:[a-z_]+)+$/));
   });
 
+  it('todos reportan problemas (tickets:report) menos el cliente; solo TI atiende (tickets:manage)', () => {
+    ROLE_KEYS.forEach((r) => {
+      expect(can(permissionsFor(r), 'tickets:report')).toBe(r !== 'client');
+      expect(can(permissionsFor(r), 'tickets:manage')).toBe(r === 'ti_lead' || r === 'ti_dev');
+    });
+  });
+
   it('can acepta una lista (cualquiera) y rechaza vacíos', () => {
     expect(can(['a:b'], ['x:y', 'a:b'])).toBe(true);
     expect(can(['a:b'], 'x:y')).toBe(false);

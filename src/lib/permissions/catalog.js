@@ -77,7 +77,10 @@ const TI_DEV = [
   ...catalogs([...CATALOGS_OPS, 'materiales']), 'tickets:manage', 'audit:read',
 ];
 
-const ROLE_PERMISSIONS = Object.freeze({
+// Todo el personal puede reportar un problema (spec: «todos excepto cliente»; la base también lo exige).
+const REPORT = 'tickets:report';
+
+const BASE_PERMISSIONS = Object.freeze({
   ti_dev: TI_DEV,
   ti_lead: [...TI_DEV, 'changes:approve'],
   planner_palas: [
@@ -99,6 +102,12 @@ const ROLE_PERMISSIONS = Object.freeze({
   auxiliar: ['projects:read', 'repairs:capture', 'courses:read'],
   client: ['inspections:read', 'repair_reviews:read_published'],
 });
+
+const ROLE_PERMISSIONS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(BASE_PERMISSIONS).map(([role, perms]) => [role, role === 'client' ? perms : [...perms, REPORT]]),
+  ),
+);
 
 // Mapeo temporal de los roles actuales (user_profiles/staff_members) a las claves del spec.
 // `management` sin sub-rol conocido NO recibe un rol (fallo cerrado: sin permisos).

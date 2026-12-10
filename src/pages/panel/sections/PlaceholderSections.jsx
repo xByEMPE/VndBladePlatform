@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import BentoCard from '@/components/ui/BentoCard';
-import KpiMetric from '@/components/ui/KpiMetric';
-import AttentionQueue from '@/components/ui/AttentionQueue';
 import InDevelopment from '@/components/feedback/InDevelopment';
 import TreeBrowserTemplate from '@/components/templates/TreeBrowserTemplate';
 import { BTN_INFO } from '@/lib/classes';
@@ -44,25 +42,6 @@ export const QualityTreeSection = () => {
       <h3 className="text-sm font-semibold text-ink">{tx(title)}</h3>
       <TreeBrowserTemplate tree={<InDevelopment compact description={tx(description)} />} />
     </section>
-  );
-};
-
-/** TI: tickets urgentes e incidencias de la aplicación (sin tabla de tickets todavía). */
-export const TiTicketsSection = () => {
-  useTranslation();
-  return (
-    <div className="flex flex-col gap-4">
-      <AttentionQueue
-        title={tx('Tickets urgentes')}
-        items={[]}
-        empty={<InDevelopment compact description={tx('Aquí verás los tickets urgentes con su severidad, módulo y quién los reportó.')} />}
-      />
-      <BentoCard flat className="grid gap-4 p-5 sm:grid-cols-3">
-        {['Incidencias abiertas', 'Urgentes', 'Resueltas este mes'].map((label) => (
-          <KpiMetric key={label} label={tx(label)} value="—" caption={tx('En desarrollo')} />
-        ))}
-      </BentoCard>
-    </div>
   );
 };
 
