@@ -251,11 +251,29 @@ describe('catálogos del asistente', () => {
   });
 
   it('listCollaborators pide solo columnas no sensibles', async () => {
-    state.responses.collaborators = { data: [{ id: 'c1', full_name: 'Ana Vega', is_technician: false }], error: null };
+    state.responses.collaborators = { data: [{ id: 'c1', full_name: 'Ana Vega', job_positions: null }], error: null };
     await repo.listCollaborators();
     const select = opsOf(callsOf('collaborators')[0], 'select')[0][1];
-    expect(select).toBe('id, full_name, is_technician');
-    expect(select).not.toMatch(/curp|nss|rfc|\*/i);
+    expect(select).toBe('id, full_name, job_positions(job_position_roles(role_key))');
+    expect(select).not.toMatch(/curp|nss|rfc|\*|is_technician/i);
+  });
+
+  it('es técnico quien tiene un puesto con rol «Técnico» (objeto o lista); sin puesto o con otro rol, no', async () => {
+    const pos = (role) => ({ job_position_roles: role ? { role_key: role } : null });
+    state.responses.collaborators = {
+      data: [
+        { id: 'c1', full_name: 'Con rol técnico', job_positions: pos('repairer') },
+        { id: 'c2', full_name: 'Relación en lista', job_positions: [{ job_position_roles: [{ role_key: 'repairer' }] }] },
+        { id: 'c3', full_name: 'Supervisor', job_positions: pos('supervisor') },
+        { id: 'c4', full_name: 'Puesto sin rol', job_positions: pos(null) },
+        { id: 'c5', full_name: 'Sin puesto', job_positions: null },
+      ],
+      error: null,
+    };
+    const res = await repo.listCollaborators();
+    expect(res.map((c) => [c.name, c.isTechnician])).toEqual([
+      ['Con rol técnico', true], ['Relación en lista', true], ['Supervisor', false], ['Puesto sin rol', false], ['Sin puesto', false],
+    ]);
   });
 });
 

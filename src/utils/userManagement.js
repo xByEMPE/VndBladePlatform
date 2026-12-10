@@ -227,6 +227,14 @@ export const getCurrentUserRole = async () => {
   }
 }
 
+// Rol fino de la plataforma del usuario actual (ti_lead, ti_dev, hse, repairer… o 'client'). Lanza si la base no tiene
+// la función (entornos sin role_key): quien lo pide cae al rol de siempre (rol + sub-rol).
+export const getCurrentRoleKey = async () => {
+  const { data, error } = await supabase.rpc('get_current_role_key')
+  if (error) throw error
+  return data ?? null
+}
+
 // Sub-rol del usuario actual (solo existe para 'management'). Tolerante a propósito: cualquier error, o un
 // entorno donde la columna aún no existe, devuelve null en vez de romper la pantalla que lo pide.
 export const getCurrentSubRole = async () => {

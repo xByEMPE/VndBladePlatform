@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
+import { generateTempPassword } from '@/lib/tempPassword';
 import { supabase } from '@/lib/supabase';
 import { toast } from '@/components/ui/use-toast';
 import { tx } from '@/i18n/tx';
@@ -25,12 +26,46 @@ const toPayload = (fields, values) =>
  * @param {() => void} reload vuelve a leer las filas tras guardar
  * @param {Record<string, unknown>} [extra] columnas fijas que se añaden en el ALTA (p. ej. `{ manufacturer_id }` de un modelo)
  */
-export const useRegistryMutations = (registry, reload, extra) => {
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** Mensaje legible del cuerpo de una Edge Function (o de su equivalente local en Docker). */
+const functionErrorMessage = async (error) => {
+  try {
+    return (await error?.context?.json?.())?.error || '';
+  } catch {
+    return '';
+  }
+};
+
+export const useRegistryMutations = (registry, reload, extra, { onAccess } = {}) => {
   const { form, source } = registry;
+  const onAccessRef = useRef(onAccess);
+  onAccessRef.current = onAccess;
+
+  // Crea la cuenta de acceso del colaborador recién guardado (contraseña temporal aleatoria, rol fino elegido).
+  // El colaborador ya quedó guardado: si el acceso falla se avisa aparte y se puede reintentar desde Gestión de usuarios.
+  const createAccess = useCallback(async (payload, access) => {
+    const email = String(payload.work_email).trim().toLowerCase();
+    const password = generateTempPassword();
+    const { error } = await supabase.functions.invoke('admin-create-staff-user', {
+      body: { full_name: payload.full_name, email, role_key: access.roleKey, password },
+    });
+    if (error) {
+      toast({
+        title: tx('Colaborador guardado, pero sin acceso'),
+        description: (await functionErrorMessage(error)) || tx('No se pudo crear el acceso. Intenta de nuevo desde Gestión de usuarios.'),
+        variant: 'destructive',
+      });
+      return;
+    }
+    onAccessRef.current?.({ name: payload.full_name, email, password, roleKey: access.roleKey });
+  }, []);
 
   const run = useCallback(
-    async (values, write, doneText) => {
-      const payload = toPayload(form.fields, values);
+    async (values, write, doneText, withAccess = false) => {
+      const access = withAccess && form.access && values.__access?.enabled ? values.__access : null
+      // `form.derive` completa columnas calculadas (p. ej. el nombre completo a partir de nombre y apellidos)
+      const payload = toPayload(form.fields, form.derive ? form.derive(values) : values);
       if (form.fields.some((f) => f.required && payload[f.key] === null)) {
         toast({ title: tx('Revisa el formulario'), description: tx('Completa los campos obligatorios.'), variant: 'destructive' });
         return false;
@@ -45,6 +80,14 @@ export const useRegistryMutations = (registry, reload, extra) => {
         toast({ title: tx('Revisa el formulario'), description: tx('Los valores numéricos deben ser mayores que cero.'), variant: 'destructive' });
         return false;
       }
+      if (access && (!EMAIL_RE.test(String(payload.work_email ?? '').trim()) || !access.roleKey)) {
+        toast({
+          title: tx('Revisa el formulario'),
+          description: tx('Para crear el acceso captura un correo de trabajo válido y elige el rol.'),
+          variant: 'destructive',
+        });
+        return false;
+      }
       try {
         const { data, error } = await write(payload);
         if (error) throw error;
@@ -54,6 +97,14 @@ export const useRegistryMutations = (registry, reload, extra) => {
           return false;
         }
         toast({ title: tx(doneText), description: payload[form.fields[0].key] ?? undefined });
+        if (access) {
+          try {
+            await createAccess(payload, access);
+          } catch (accessError) {
+            console.error('Error creando el acceso:', accessError);
+            toast({ title: tx('Colaborador guardado, pero sin acceso'), description: tx('No se pudo crear el acceso. Intenta de nuevo desde Gestión de usuarios.'), variant: 'destructive' });
+          }
+        }
         reload();
         return true;
       } catch (error) {
@@ -67,11 +118,11 @@ export const useRegistryMutations = (registry, reload, extra) => {
         return false;
       }
     },
-    [form, source.table, reload],
+    [form, source.table, reload, createAccess],
   );
 
   const create = useCallback(
-    (values) => run(values, (payload) => supabase.from(source.table).insert({ ...payload, ...extra }).select('id'), form?.texts?.created),
+    (values) => run(values, (payload) => supabase.from(source.table).insert({ ...payload, ...extra }).select('id'), form?.texts?.created, true),
     [run, source.table, form?.texts?.created, extra],
   );
   const update = useCallback(

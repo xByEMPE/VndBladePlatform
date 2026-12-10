@@ -9,8 +9,8 @@ export const ROLE_KEYS = Object.freeze([
 
 // Textos en español; quien los muestre los pasa por tx().
 export const ROLE_LABELS = Object.freeze({
-  ti_lead: 'TI líder',
-  ti_dev: 'TI desarrollador',
+  ti_lead: 'DEV master',
+  ti_dev: 'DEV',
   planner_palas: 'Planner palas',
   planner_mtto: 'Planner mantenimiento',
   supervisor: 'Supervisor',
@@ -20,7 +20,7 @@ export const ROLE_LABELS = Object.freeze({
   quality: 'Calidad',
   hse: 'HSE',
   hr_admin: 'Recursos Humanos',
-  repairer: 'Reparador',
+  repairer: 'Técnico',
   auxiliar: 'Auxiliar',
   client: 'Cliente',
 });

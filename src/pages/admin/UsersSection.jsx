@@ -16,7 +16,7 @@ import RoleMenu from "./RoleMenu";
 import { TH } from "./adminStyles";
 
 // Etiquetas en español de cada rol (la vista no muestra los slugs técnicos dev/admin/…).
-const ROLE_ES = { dev: "Desarrollador", management: "Gerencia", technician: "Técnico", client: "Cliente" };
+const ROLE_ES = { dev: "DEV", management: "Gerencia", technician: "Técnico", client: "Cliente" };
 
 /**
  * Gestión de usuarios: filtros + tabla con cambio de rol (activar/desactivar cuentas ya no existe).
@@ -46,6 +46,8 @@ const UsersSection = ({
   // Paso 2 de «Gerencia»: usuario al que se le está asignando y sub-rol elegido (null hasta que lo elija).
   const [pending, setPending] = useState(null);
   const roleName = (role) => t(`roles.${role}`, { defaultValue: ROLE_ES[role] ?? role });
+  // La cuenta del Master Dev se llama «DEV master»; el resto de cuentas dev, «DEV».
+  const userRoleName = (user) => (user.role === "dev" && isMasterDevEmail(user.email) ? tx("DEV master") : roleName(user.role));
   // Filtro: todos + los 4 roles (incluye "Desarrollador": filtrar no es asignar)
   const filterOptions = [
     { value: "all", label: t("admin.userManagement.allRoles") },
@@ -178,7 +180,7 @@ const UsersSection = ({
                           // Gerencia con sub-rol: un solo chip dorado con el sub-rol (el rol se lee por el color)
                           <RoleChip role="management" label={getSubRoleName(user.sub_role)} />
                         ) : (
-                          <RoleChip role={user.role} label={roleName(user.role)} />
+                          <RoleChip role={user.role} label={userRoleName(user)} />
                         )}
                         <Lock className="h-3 w-3 text-ink-muted" aria-hidden="true" />
                       </span>
@@ -209,7 +211,7 @@ const UsersSection = ({
                       // «Gerencia» abre el paso 2 (sub-rol) en vez de guardar.
                       <RoleMenu
                         value={user.role}
-                        currentLabel={roleName(user.role)}
+                        currentLabel={userRoleName(user)}
                         ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
                         options={roleOptions}
                         onChange={(next) =>

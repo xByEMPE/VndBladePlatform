@@ -1,10 +1,15 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { PermissionsProvider, usePermissions } from './PermissionsContext';
 
-const mocks = vi.hoisted(() => ({ role: 'dev', subRole: null }));
+const mocks = vi.hoisted(() => ({ role: 'dev', subRole: null, roleKey: null }));
 vi.mock('@/utils/userManagement', () => ({
+  // null = la base aún no tiene role_key: se deriva de rol + sub-rol; una clave real manda sobre el rol de siempre
+  getCurrentRoleKey: vi.fn(async () => {
+    if (mocks.roleKey === 'fail') throw new Error('function get_current_role_key does not exist');
+    return mocks.roleKey;
+  }),
   getCurrentUserRole: vi.fn(async () => mocks.role),
   getCurrentSubRole: vi.fn(async () => mocks.subRole),
   onRoleChange: vi.fn(() => () => {}),
@@ -15,71 +20,65 @@ const Probe = () => {
   api = usePermissions();
   return <div data-testid="state">{api.loading ? 'loading' : api.effectiveRoleKey ?? 'none'}</div>;
 };
-const mount = async () => {
-  render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
+const mount = async (userId = 'u1') => {
+  render(<PermissionsProvider userId={userId}><Probe /></PermissionsProvider>);
   await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
 };
 
 beforeEach(() => {
   mocks.role = 'dev';
   mocks.subRole = null;
-  try { sessionStorage.clear(); } catch { /* sin storage */ }
+  mocks.roleKey = null;
+});
+
+describe('PermissionsProvider: rol fino de la base', () => {
+  it('usa el rol fino de la base (hse) aunque el rol de siempre sea management/administrative', async () => {
+    mocks.role = 'management'; mocks.subRole = 'administrative'; mocks.roleKey = 'hse';
+    await mount();
+    expect(api.effectiveRoleKey).toBe('hse');
+    expect(api.realRoleKey).toBe('hse');
+    expect(api.legacyRole).toBe('management');
+    expect(api.can('hse:write')).toBe(true);
+  });
+
+  it('un DEV (ti_dev) y el DEV master (ti_lead) son roles distintos', async () => {
+    mocks.roleKey = 'ti_dev';
+    await mount();
+    expect(api.realRoleKey).toBe('ti_dev');
+    cleanup();
+    mocks.roleKey = 'ti_lead';
+    await mount();
+    expect(api.realRoleKey).toBe('ti_lead');
+    expect(api.can('tickets:manage')).toBe(true);
+  });
+
+  it('si la base no tiene la función o devuelve una clave desconocida, cae al rol de siempre', async () => {
+    mocks.roleKey = 'fail';
+    await mount();
+    expect(api.effectiveRoleKey).toBe('ti_lead');
+    cleanup();
+    mocks.roleKey = 'inventado'; mocks.role = 'technician';
+    await mount();
+    expect(api.effectiveRoleKey).toBe('repairer');
+  });
+
+  it('un técnico (repairer) no tiene permisos de TI ni se le abre una vista previa de otros roles', async () => {
+    mocks.role = 'technician';
+    await mount();
+    expect(api.effectiveRoleKey).toBe('repairer');
+    expect(api.can('tickets:manage')).toBe(false);
+    expect(api).not.toHaveProperty('startPreview');
+  });
 });
 
 describe('PermissionsProvider', () => {
-  it('sin sesión de TI no hay vista previa: startPreview no cambia el rol efectivo', async () => {
-    mocks.role = 'technician';
-    await mount();
-    expect(api.canPreview).toBe(false);
-    act(() => api.startPreview('planner_palas'));
-    expect(api.effectiveRoleKey).toBe('repairer');
-    expect(api.previewRoleKey).toBeNull();
+  it('sin sesión no hay rol ni permisos', async () => {
+    await mount(null);
+    expect(api.effectiveRoleKey).toBeNull();
+    expect(api.permissions).toEqual([]);
   });
 
-  it("ti_lead: startPreview('planner_palas') cambia effectiveRoleKey y permissions, no realRoleKey", async () => {
-    await mount();
-    expect(api.canPreview).toBe(true);
-    expect(api.can('tickets:manage')).toBe(true);
-    act(() => api.startPreview('planner_palas'));
-    expect(api.realRoleKey).toBe('ti_lead');
-    expect(api.effectiveRoleKey).toBe('planner_palas');
-    expect(api.can('tickets:manage')).toBe(false);
-    expect(api.can('projects:write')).toBe(true);
-    expect(api.legacyRole).toBe('management');
-  });
-
-  it('stopPreview restaura el rol real', async () => {
-    await mount();
-    act(() => api.startPreview('client'));
-    act(() => api.stopPreview());
-    expect(api.effectiveRoleKey).toBe('ti_lead');
-    expect(api.previewRoleKey).toBeNull();
-  });
-
-  it('el valor de sessionStorage inválido o ajeno a ROLE_KEYS se ignora', async () => {
-    sessionStorage.setItem('vnd-view-as', 'superadmin');
-    await mount();
-    expect(api.previewRoleKey).toBeNull();
-    expect(api.effectiveRoleKey).toBe('ti_lead');
-  });
-
-  it('una vista previa guardada válida se restaura al montar (solo TI)', async () => {
-    sessionStorage.setItem('vnd-view-as', 'hse');
-    await mount();
-    expect(api.effectiveRoleKey).toBe('hse');
-  });
-
-  it('sessionStorage que lanza no rompe el provider', async () => {
-    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('bloqueado'); });
-    const setSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('bloqueado'); });
-    await mount();
-    act(() => api.startPreview('hse'));
-    expect(api.effectiveRoleKey).toBe('hse');
-    spy.mockRestore();
-    setSpy.mockRestore();
-  });
-
-  it('management sin sub-rol: sin rol efectivo y sin permisos', async () => {
+  it('management sin sub-rol (y sin rol fino): sin rol efectivo y sin permisos', async () => {
     mocks.role = 'management';
     mocks.subRole = null;
     await mount();

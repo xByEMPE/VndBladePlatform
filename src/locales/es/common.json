@@ -589,7 +589,7 @@
     "model3dError": "No se pudo cargar el modelo 3D."
   },
   "roles": {
-    "dev": "Desarrollador",
+    "dev": "DEV",
     "management": "Gerencia",
     "technician": "Técnico",
     "client": "Cliente"

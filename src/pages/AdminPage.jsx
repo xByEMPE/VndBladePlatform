@@ -17,6 +17,7 @@ import KpiGrid from "@/components/ui/KpiGrid";
 import KpiMetric from "@/components/ui/KpiMetric";
 import Reveal from "@/components/ui/Reveal";
 import UsersSection from "@/pages/admin/UsersSection";
+import CollaboratorsByPositionSection from "@/pages/admin/CollaboratorsByPositionSection";
 import ChangeEmailDialog from "@/pages/admin/ChangeEmailDialog";
 import { ICON_BLUE } from "@/pages/admin/adminStyles";
 // import UserManagement from '@/components/UserManagement';
@@ -254,6 +255,11 @@ const AdminPage = () => {
               canDelete={canDelete}
               onDelete={setDeleteTarget}
             />
+          </Reveal>
+
+          {/* Colaboradores activos con el rol que les toca por su puesto, y si ya tienen cuenta */}
+          <Reveal delay={0.12}>
+            <CollaboratorsByPositionSection accounts={users} />
           </Reveal>
 
         </div>

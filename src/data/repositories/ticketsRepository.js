@@ -118,6 +118,14 @@ const repository = {
   },
 
   /** Conteos del panel de TI: abiertas, urgentes (abiertas) y resueltas este mes. */
+  /** Quién puede atender un ticket: todo el personal con rol dev (activo), por nombre o, si no tiene, por correo. */
+  async listAssignees() {
+    const { data } = unwrap(
+      await supabase.from('staff_members').select('user_id, full_name, email').eq('role', 'dev').eq('is_active', true).order('full_name'),
+    );
+    return (data ?? []).map((s) => ({ id: s.user_id, name: s.full_name || s.email || '—' }));
+  },
+
   async ticketStats() {
     const { data } = unwrap(await supabase.rpc('ticket_stats'));
     const r = Array.isArray(data) ? data[0] : data;

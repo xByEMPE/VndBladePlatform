@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeToggle from './ThemeToggle';
+import NotificationBell from './NotificationBell';
 import { useTheme } from '@/contexts/ThemeContext';
 import UserProfile from '@/components/layout/UserProfile';
 import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
@@ -97,6 +98,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                         {/* Preferencias (idioma, modo claro/oscuro) | cuenta. La función del tema se conecta por aparte. */}
                         <LanguageSwitcher compact />
                         <ThemeToggle mode={theme} onToggle={toggleTheme} />
+                        {user ? <NotificationBell /> : null}
                         <div aria-hidden="true" className="h-5 w-px bg-line-subtle" />
                         <UserProfile
                             email={user?.email || 'admin@vindgroup.com'}

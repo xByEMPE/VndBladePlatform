@@ -13,7 +13,7 @@ import StatusPill from '@/components/ui/StatusPill';
 import PageState from '@/components/feedback/PageState';
 import Skeleton from '@/components/feedback/Skeleton';
 import OfflineBanner from '@/components/feedback/OfflineBanner';
-import { BTN_INFO, BTN_PRIMARY, BTN_SECONDARY, FOCUS_RING, INPUT } from '@/lib/classes';
+import { BTN_INFO, BTN_PRIMARY, FOCUS_RING, INPUT } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import { SEVERITIES, SEVERITY_LABEL, SEVERITY_PILL, STATUSES, STATUS_LABEL, STATUS_PILL } from './ticketView';
 
@@ -40,6 +40,7 @@ const TicketDetailPage = () => {
   const [state, setState] = useState({ status: 'loading', ticket: null, error: '' });
   const [comments, setComments] = useState({ status: 'loading', rows: [] });
   const [meId, setMeId] = useState(null);
+  const [assignees, setAssignees] = useState([]);
   const [draft, setDraft] = useState('');
   const [draftError, setDraftError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -72,6 +73,18 @@ const TicketDetailPage = () => {
   useEffect(() => {
     let cancelled = false;
     supabase.auth.getUser().then(({ data }) => !cancelled && setMeId(data?.user?.id ?? null)).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Todos los devs activos aparecen para poder asignarles el ticket (si la lista no carga, queda solo «Asignármelo»)
+  useEffect(() => {
+    let cancelled = false;
+    getTicketsRepository()
+      .listAssignees()
+      .then((rows) => !cancelled && setAssignees(rows))
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -234,19 +247,33 @@ const TicketDetailPage = () => {
                     ))}
                   </select>
                 </div>
-                <div className="flex flex-col gap-2">
-                  <p className="text-sm text-ink">
-                    {mine ? tx('Asignado a ti') : ticket.assignedTo ? tx('Asignado a otra persona') : tx('Sin asignar')}
-                  </p>
-                  {mine ? (
-                    <button type="button" disabled={busy} onClick={() => update({ assigned_to: null })} className={BTN_SECONDARY}>
-                      {tx('Quitar asignación')}
-                    </button>
-                  ) : (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="ticket-assignee" className="text-sm font-medium text-ink">
+                    {tx('Asignado a')}
+                  </label>
+                  <select
+                    id="ticket-assignee"
+                    value={ticket.assignedTo ?? ''}
+                    disabled={busy}
+                    onChange={(e) => update({ assigned_to: e.target.value || null })}
+                    className={INPUT}
+                  >
+                    <option value="">{tx('Sin asignar')}</option>
+                    {assignees.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.id === meId ? `${a.name} (${tx('tú')})` : a.name}
+                      </option>
+                    ))}
+                    {/* quien lo atiende ya no es dev activo (o no se pudo leer la lista): se conserva visible */}
+                    {ticket.assignedTo && !assignees.some((a) => a.id === ticket.assignedTo) ? (
+                      <option value={ticket.assignedTo}>{mine ? tx('Asignado a ti') : tx('Asignado a otra persona')}</option>
+                    ) : null}
+                  </select>
+                  {!mine ? (
                     <button type="button" disabled={busy || !meId} onClick={() => update({ assigned_to: meId })} className={BTN_INFO}>
                       {tx('Asignármelo')}
                     </button>
-                  )}
+                  ) : null}
                 </div>
                 {actionError ? (
                   <p role="alert" className="rounded-lg border border-error-border bg-error-bg px-3 py-2 text-sm text-error-text">

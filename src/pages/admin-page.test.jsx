@@ -46,6 +46,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@/data/repositories/collaboratorRolesRepository', () => ({ getCollaboratorRolesRepository: () => ({ listMappedCollaborators: async () => [] }) }));
 vi.mock('@/i18n/tx', () => ({ tx: (s) => s, dateLocale: () => 'es' }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k, d) => (typeof d === 'string' ? d : k) }),

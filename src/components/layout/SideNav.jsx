@@ -7,7 +7,6 @@ import { tx } from '@/i18n/tx';
 import { getVisibleHubs } from '@/config/navigation';
 import { useRolePermissions } from '@/hooks/useRolePermissions';
 import { usePermissions } from '@/contexts/PermissionsContext';
-import RolePreviewSwitcher from '@/components/layout/RolePreviewSwitcher';
 import ReportProblemButton from '@/components/ReportProblemButton';
 import { FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
@@ -96,8 +95,6 @@ const SideNav = ({ collapsed = false }) => {
         collapsed ? 'w-0 overflow-hidden border-r-0 p-0' : 'w-64 p-3',
       )}
     >
-      <RolePreviewSwitcher />
-
       <NavLink to="/" end className={itemClass}>
         <LayoutDashboard size={16} aria-hidden="true" className="shrink-0" />
         {tx('Mi panel')}

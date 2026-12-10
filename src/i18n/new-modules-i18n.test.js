@@ -114,6 +114,6 @@ describe('i18n de los módulos nuevos', () => {
       expect(esCommon.roles[role], `es roles.${role}`).toBeTruthy();
       expect(enCommon.roles[role], `en roles.${role}`).toBeTruthy();
     }
-    expect(enCommon.roles.dev).toBe('Developer');
+    expect(enCommon.roles.dev).toBe('DEV');
   });
 });

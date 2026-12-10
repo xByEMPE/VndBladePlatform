@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import RegistryCards from './RegistryCards';
 import RegistryChildrenSheet from './RegistryChildrenSheet';
 import RegistryForm, { formValues } from './RegistryForm';
+import AccessOptions from './AccessOptions';
 import { cellText } from './registryFormat';
 import { applyFilters, buildFilters } from './registryFilters';
 
@@ -216,6 +217,14 @@ const AdminRegistryTemplate = ({
               {createOpen && (
                 <form id="registry-create-panel" onSubmit={submitCreate} className="space-y-4 border-t border-line-subtle p-4 sm:p-5">
                   <RegistryForm idPrefix="create" form={form} columns={columns} values={createValues} relations={relations} suggestions={suggestions} onChange={(k, v) => setCreateValues((p) => ({ ...p, [k]: v }))} />
+                  {form.access ? (
+                    <AccessOptions
+                      value={createValues.__access}
+                      onChange={(a) => setCreateValues((p) => ({ ...p, __access: a }))}
+                      positionId={createValues.job_position_id}
+                      email={createValues.work_email}
+                    />
+                  ) : null}
                   <div className="flex flex-col-reverse gap-3 border-t border-line-subtle pt-4 sm:flex-row sm:justify-end">
                     <button type="button" onClick={() => setCreateValues(formValues(form))} className={BTN_SECONDARY}>
                       <RotateCcw size={15} aria-hidden="true" />

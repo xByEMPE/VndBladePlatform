@@ -23,9 +23,27 @@ export const formValues = (form, row) =>
  * `suggestions` (clave de campo -> valores) alimenta una lista de sugerencias en los campos de texto con `suggest`.
  * `excludeId` quita esa fila de las opciones de 'relation' (una fila no puede ser su propio jefe directo).
  */
-const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {}, excludeId, suggestions = {} }) => (
+const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {}, excludeId, suggestions = {} }) => {
+  const visible = form.fields.filter((f) => !f.hidden);
+  // Con `groups` los campos se agrupan bajo un título; sin ellos, una sola cuadrícula como siempre.
+  const groups = form.groups
+    ? form.groups.map((g) => ({ title: g.title, fields: g.fields.map((k) => visible.find((f) => f.key === k)).filter(Boolean) }))
+    : [{ title: null, fields: visible }];
+  return (
+    <div className="space-y-6">
+      {groups.map((g) => (
+        <fieldset key={g.title ?? 'all'} className="min-w-0 space-y-3 border-0 p-0">
+          {g.title ? <legend className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">{tx(g.title)}</legend> : null}
+          <FieldsGrid fields={g.fields} {...{ idPrefix, columns, values, onChange, relations, excludeId, suggestions }} />
+        </fieldset>
+      ))}
+    </div>
+  );
+};
+
+const FieldsGrid = ({ fields, idPrefix, columns, values, onChange, relations, excludeId, suggestions }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {form.fields.map(({ key, input = 'text', required, wide, relation, suggest }) => {
+    {fields.map(({ key, input = 'text', required, wide, relation, suggest }) => {
       const col = columns.find((c) => c.key === key);
       const id = `${idPrefix}-${key}`;
       const label = tx(col.label);

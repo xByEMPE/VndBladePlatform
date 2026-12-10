@@ -197,3 +197,21 @@ describe('ticketStats y listUrgentTickets', () => {
     expect(res[0].id).toBe(ID);
   });
 });
+
+describe('listAssignees', () => {
+  it('pide a TODO el personal con rol dev y activo, y usa el nombre o, si falta, el correo', async () => {
+    state.responses.staff_members = {
+      data: [{ user_id: 'u1', full_name: 'Ana Dev', email: 'ana@x.com' }, { user_id: 'u2', full_name: null, email: 'enrique@x.com' }],
+      error: null,
+    };
+    const res = await repo.listAssignees();
+    const call = callsOf('staff_members')[0];
+    expect(opsOf(call, 'eq')).toEqual([['eq', 'role', 'dev'], ['eq', 'is_active', true]]);
+    expect(res).toEqual([{ id: 'u1', name: 'Ana Dev' }, { id: 'u2', name: 'enrique@x.com' }]);
+  });
+
+  it('un error de la base se lanza', async () => {
+    state.responses.staff_members = { data: null, error: { message: 'permission denied for table staff_members' } };
+    await expect(repo.listAssignees()).rejects.toThrow(/permission denied/);
+  });
+});

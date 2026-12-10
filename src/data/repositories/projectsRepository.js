@@ -7,6 +7,8 @@ import { GROUP_STATUSES, PALAS_CATEGORY, escapeSearch, isLegacyCode, lifecycleOf
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DASH = '—';
+/** Rol por puesto que hace técnico a un colaborador (en pantalla se llama «Técnico»). */
+const TECHNICIAN_ROLE_KEY = 'repairer';
 
 const AWAITING_COMMERCIAL = ['POR_APROBAR_COMERCIAL', 'EN_PLANEACION'];
 const PERSON = 'id, full_name';
@@ -209,12 +211,23 @@ const repository = {
     return (data ?? []).map((s) => ({ id: s.id, name: s.name, category: s.category ?? null, line: serviceLine(s.category) }));
   },
 
-  /** Colaboradores activos para armar el equipo (solo id, nombre y si es técnico). */
+  /**
+   * Colaboradores activos para armar el equipo (solo id, nombre y si es técnico). Es técnico quien tiene un puesto con
+   * el rol «Técnico» (`job_position_roles.role_key = 'repairer'`); ya no hay una casilla aparte.
+   */
   async listCollaborators() {
     const { data } = unwrap(
-      await supabase.from('collaborators').select('id, full_name, is_technician').eq('is_active', true).order('full_name'),
+      await supabase
+        .from('collaborators')
+        .select('id, full_name, job_positions(job_position_roles(role_key))')
+        .eq('is_active', true)
+        .order('full_name'),
     );
-    return (data ?? []).map((c) => ({ id: c.id, name: c.full_name ?? DASH, isTechnician: c.is_technician === true }));
+    return (data ?? []).map((c) => {
+      const position = Array.isArray(c.job_positions) ? c.job_positions[0] : c.job_positions;
+      const link = Array.isArray(position?.job_position_roles) ? position.job_position_roles[0] : position?.job_position_roles;
+      return { id: c.id, name: c.full_name ?? DASH, isTechnician: link?.role_key === TECHNICIAN_ROLE_KEY };
+    });
   },
 
   /**

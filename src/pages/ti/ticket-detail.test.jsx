@@ -6,7 +6,7 @@ import '@/i18n/i18n';
 import TicketDetailPage from './TicketDetailPage';
 
 const mocks = vi.hoisted(() => ({
-  repo: { getTicket: vi.fn(), listComments: vi.fn(), addComment: vi.fn(), updateTicket: vi.fn() },
+  repo: { getTicket: vi.fn(), listComments: vi.fn(), addComment: vi.fn(), updateTicket: vi.fn(), listAssignees: vi.fn() },
   me: 'me-user-id',
 }));
 vi.mock('@/data/repositories/ticketsRepository', () => ({ getTicketsRepository: () => mocks.repo }));
@@ -34,6 +34,9 @@ beforeEach(() => {
   mocks.repo.getTicket.mockReset().mockResolvedValue(ticket());
   mocks.repo.listComments.mockReset().mockResolvedValue(comments);
   mocks.repo.addComment.mockReset().mockResolvedValue(undefined);
+  mocks.repo.listAssignees.mockReset().mockResolvedValue([
+    { id: 'dev-ana', name: 'Ana Dev' }, { id: 'dev-enrique', name: 'Enrique Dev' }, { id: mocks.me, name: 'Mi Cuenta' },
+  ]);
   // El repo recibe columnas de la base (assigned_to) y devuelve el ticket ya mapeado (assignedTo)
   mocks.repo.updateTicket.mockReset().mockImplementation(async (id, patch) =>
     ticket(Object.fromEntries(Object.entries(patch).map(([k, v]) => [k === 'assigned_to' ? 'assignedTo' : k, v]))));
@@ -46,7 +49,7 @@ describe('TicketDetailPage', () => {
     expect(screen.getByText('Al hacer clic no pasa nada')).toBeInTheDocument();
     expect(screen.getByText('/operaciones/proyectos')).toBeInTheDocument();
     expect(screen.getByText('ana@vindgroup.com')).toBeInTheDocument();
-    expect(screen.getByText('Reparador')).toBeInTheDocument();
+    expect(screen.getByText('Técnico')).toBeInTheDocument();
     expect(screen.getByLabelText('Estado')).toHaveValue('abierto');
     expect(screen.getByLabelText('Severidad')).toHaveValue('alta');
   });
@@ -86,14 +89,49 @@ describe('TicketDetailPage', () => {
     await waitFor(() => expect(mocks.repo.updateTicket).toHaveBeenCalledWith(ID, { severity: 'urgente' }));
   });
 
-  it('Asignármelo asigna al usuario actual; Quitar asignación lo libera', async () => {
+  it('«Asignado a» lista a TODOS los devs activos (y «Sin asignar»), con «tú» en el usuario actual', async () => {
+    renderAt();
+    await screen.findByRole('heading', { level: 1 });
+    const select = screen.getByLabelText('Asignado a');
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(4));
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin asignar', 'Ana Dev', 'Enrique Dev', 'Mi Cuenta (tú)']);
+    expect(select).toHaveValue('');
+  });
+
+  it('elegir a otra persona del selector asigna a esa persona; «Sin asignar» lo libera', async () => {
+    renderAt();
+    await screen.findByRole('heading', { level: 1 });
+    const select = screen.getByLabelText('Asignado a');
+    await waitFor(() => expect(within(select).getAllByRole('option')).toHaveLength(4));
+    fireEvent.change(select, { target: { value: 'dev-enrique' } });
+    await waitFor(() => expect(mocks.repo.updateTicket).toHaveBeenCalledWith(ID, { assigned_to: 'dev-enrique' }));
+    await waitFor(() => expect(screen.getByLabelText('Asignado a')).toHaveValue('dev-enrique'));
+    fireEvent.change(screen.getByLabelText('Asignado a'), { target: { value: '' } });
+    await waitFor(() => expect(mocks.repo.updateTicket).toHaveBeenCalledWith(ID, { assigned_to: null }));
+  });
+
+  it('Asignármelo asigna al usuario actual y desaparece cuando ya es tuyo', async () => {
     renderAt();
     await screen.findByRole('heading', { level: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Asignármelo' }));
     await waitFor(() => expect(mocks.repo.updateTicket).toHaveBeenCalledWith(ID, { assigned_to: mocks.me }));
-    expect(await screen.findByText('Asignado a ti')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar asignación' }));
-    await waitFor(() => expect(mocks.repo.updateTicket).toHaveBeenCalledWith(ID, { assigned_to: null }));
+    await waitFor(() => expect(screen.getByLabelText('Asignado a')).toHaveValue(mocks.me));
+    expect(screen.queryByRole('button', { name: 'Asignármelo' })).toBeNull();
+  });
+
+  it('si quien lo atiende ya no es dev activo, sigue visible como «Asignado a otra persona»', async () => {
+    mocks.repo.getTicket.mockResolvedValue(ticket({ assignedTo: 'ex-dev' }));
+    renderAt();
+    await screen.findByRole('heading', { level: 1 });
+    expect(await screen.findByRole('option', { name: 'Asignado a otra persona' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Asignado a')).toHaveValue('ex-dev');
+  });
+
+  it('si la lista de devs no carga, el ticket sigue usable con Asignármelo', async () => {
+    mocks.repo.listAssignees.mockRejectedValue(new Error('x'));
+    renderAt();
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('button', { name: 'Asignármelo' })).toBeEnabled();
   });
 
   it('si la actualización falla muestra el error y deja el valor anterior', async () => {

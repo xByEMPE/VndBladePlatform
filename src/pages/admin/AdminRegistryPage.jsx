@@ -11,6 +11,7 @@ import WindFarmsPage from '@/pages/WindFarmsPage';
 import { useRegistryRows } from '@/hooks/useRegistryRows';
 import { useRegistryMutations } from '@/hooks/useRegistryMutations';
 import { useRelationOptions, useRowCount } from '@/hooks/useRegistryLookups';
+import TempPasswordDialog from '@/components/admin/TempPasswordDialog';
 
 /**
  * Vista de un registro administrativo. Los registros con `source` (fabricantes, materiales, servicios) leen sus filas
@@ -70,7 +71,8 @@ const AdminRegistryPage = () => {
  */
 const DataRegistry = ({ registry, config, tabs, onCount }) => {
   const { rows, loading, error, reload } = useRegistryRows(config.source);
-  const { create, update } = useRegistryMutations(config, reload);
+  const [issued, setIssued] = useState(null); // acceso recién creado (contraseña temporal, se muestra una sola vez)
+  const { create, update } = useRegistryMutations(config, reload, undefined, { onAccess: setIssued });
   const relations = useRelationOptions(config.form);
   // Filas de otra tabla que la tarjeta muestra como lista (p. ej. modelos de aerogenerador en la Pala); sin `related` no consulta
   const { rows: relatedRows } = useRegistryRows(config.related);
@@ -81,6 +83,8 @@ const DataRegistry = ({ registry, config, tabs, onCount }) => {
   }, [loading, error, rows.length, onCount]);
 
   return (
+    <>
+    <TempPasswordDialog access={issued} onClose={() => setIssued(null)} />
     <AdminRegistryTemplate
       title={registry.label}
       description={registry.description}
@@ -102,6 +106,7 @@ const DataRegistry = ({ registry, config, tabs, onCount }) => {
       onChildrenChanged={reload}
       tabs={tabs}
     />
+    </>
   );
 };
 

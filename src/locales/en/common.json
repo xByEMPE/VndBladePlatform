@@ -498,7 +498,7 @@
     "damageType": "Damage type"
   },
   "roles": {
-    "dev": "Developer",
+    "dev": "DEV",
     "management": "Management",
     "technician": "Technician",
     "client": "Client"

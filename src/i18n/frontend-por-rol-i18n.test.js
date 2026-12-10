@@ -18,8 +18,6 @@ const FILES = [
   'src/components/feedback/OfflineBanner.jsx',
   'src/components/feedback/InDevelopment.jsx',
   'src/components/layout/SideNav.jsx',
-  'src/components/layout/RolePreviewSwitcher.jsx',
-  'src/components/layout/ViewAsBar.jsx',
   'src/components/templates/DashboardTemplate.jsx',
   'src/components/templates/WizardTemplate.jsx',
   'src/components/templates/TreeBrowserTemplate.jsx',
@@ -47,6 +45,10 @@ const FILES = [
   'src/pages/ti/TicketsPage.jsx',
   'src/pages/ti/TicketDetailPage.jsx',
   'src/lib/timeAgo.js',
+  'src/components/NotificationBell.jsx',
+  'src/components/admin/AccessOptions.jsx',
+  'src/components/admin/TempPasswordDialog.jsx',
+  'src/pages/admin/CollaboratorsByPositionSection.jsx',
 ];
 
 // Textos que llegan a tx() desde constantes (no como literal directo en la llamada).
