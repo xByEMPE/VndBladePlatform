@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import LoginPage from '@/pages/LoginPage';
 import InvitePage from '@/pages/InvitePage';
 import PasswordResetPage from '@/pages/PasswordResetPage';
-import DashboardPage from '@/pages/DashboardPage';
+import MyPanelPage from '@/pages/panel/MyPanelPage';
 import ProjectsPage from '@/pages/ProjectsPage';
 import GeneralProgressPage from '@/pages/GeneralProgressPage';
 import DataCapturePage from '@/pages/DataCapturePage';
@@ -27,6 +27,10 @@ import WtgGeneratorPage from '@/pages/WtgGeneratorPage';
 import ProjectProgressPage from '@/pages/operations/ProjectProgressPage';
 import AdminRegistryPage from '@/pages/admin/AdminRegistryPage';
 import AppShell from '@/components/layout/AppShell';
+import PermissionGuard from '@/components/auth/PermissionGuard';
+import SectionPlaceholderPage from '@/pages/SectionPlaceholderPage';
+import { PermissionsProvider } from '@/contexts/PermissionsContext';
+import { APP_ROUTES } from '@/config/appRoutes';
 
 import Header from '@/components/Header';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -178,6 +182,7 @@ const App = () => {
   const showShell = showHeader && location.pathname !== '/password-reset';
 
   return (
+    <PermissionsProvider userId={user?.id ?? null}>
     <div className="min-h-screen bg-surface-base text-ink">
       <Helmet>
         <title>{t('app.title')}</title>
@@ -221,7 +226,7 @@ const App = () => {
             path="/"
             element={isAuthenticated ? (
               <RoleGuard role={role}>
-                <DashboardPage role={role} />
+                <MyPanelPage />
               </RoleGuard>
             ) : <Navigate to="/login" />}
           />
@@ -331,6 +336,19 @@ const App = () => {
               </RoleGuard>
             ) : <Navigate to="/login" />}
           />
+          {/* Rutas del front-end por rol: protegidas por permiso (no por RoleGuard); «En desarrollo» hasta tener pantalla */}
+          {APP_ROUTES.map(({ path, permission, title, description, element }) => (
+            <Route
+              key={path}
+              path={path}
+              element={isAuthenticated ? (
+                <PermissionGuard permission={permission}>
+                  {element ?? <SectionPlaceholderPage title={title} description={description} />}
+                </PermissionGuard>
+              ) : <Navigate to="/login" />}
+            />
+          ))}
+
           {/* Redirección de la ruta legacy /admin hacia /settings (protegida por RoleGuard) */}
           <Route
             path="/admin"
@@ -344,6 +362,7 @@ const App = () => {
       </main>
       <Toaster />
     </div>
+    </PermissionsProvider>
   );
 };
 

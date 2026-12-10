@@ -1,22 +1,16 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Activity, BarChart3, BookOpen, Database, ChevronDown, FolderKanban, LayoutDashboard, Shield, Sliders } from 'lucide-react';
+import { ChevronDown, LayoutDashboard } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
-import { getVisibleRegistries } from '@/config/adminRegistries';
+import { getVisibleHubs } from '@/config/navigation';
 import { useRolePermissions } from '@/hooks/useRolePermissions';
+import { usePermissions } from '@/contexts/PermissionsContext';
+import RolePreviewSwitcher from '@/components/layout/RolePreviewSwitcher';
+import ReportProblemButton from '@/components/ReportProblemButton';
 import { FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
-
-const OPERATIONS_ITEMS = [
-  { to: '/', label: 'Panel principal', icon: LayoutDashboard, end: true },
-  { to: '/progress', label: 'Progreso General', icon: BarChart3 },
-  { to: '/reports-portal', label: 'Portal de Reportes', icon: BookOpen },
-  { to: '/projects', label: 'Inspecciones de Palas', icon: FolderKanban, adminOnly: true },
-  { to: '/capture', label: 'Inspecciones LPS', icon: Shield, adminOnly: true },
-  { to: '/wtg-generator', label: 'Generador WTG', icon: Sliders, adminOnly: true },
-];
 
 const itemClass = ({ isActive }) =>
   cn(
@@ -46,21 +40,52 @@ const GroupHeader = ({ icon: Icon, label, open, onToggle, id }) => (
   </button>
 );
 
+const isActivePath = (pathname, to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`));
+
+const ItemList = ({ items, id }) => (
+  <motion.ul
+    id={id}
+    initial={{ opacity: 0, y: -10, scale: 0.95 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    transition={{ duration: 0.15 }}
+    className="flex origin-top flex-col gap-1 pl-2"
+  >
+    {items.map(({ id: itemId, to, label, icon: Icon }) => (
+      <li key={itemId}>
+        <NavLink to={to} className={itemClass}>
+          <Icon size={16} aria-hidden="true" className="shrink-0" />
+          {tx(label)}
+        </NavLink>
+      </li>
+    ))}
+  </motion.ul>
+);
+
 /**
- * Menú lateral: dos bloques en acordeón (Centro de Operaciones y Centro Administrativo).
+ * Menú lateral por hubs (departamentos): solo aparecen los hubs con al menos una sección permitida; con un solo
+ * hub el menú es plano; el hub de la ruta activa abre solo. Arriba, «Ver como rol» (solo TI); al pie, Reportar problema.
  */
 const SideNav = ({ collapsed = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { pathname } = useLocation();
-  const inAdmin = pathname.startsWith('/centro-admin');
-  const [opsOpen, setOpsOpen] = useState(!inAdmin);
-  const [adminOpen, setAdminOpen] = useState(inAdmin);
-  const { isAdmin, registries, registriesLoading } = useRolePermissions();
-  const isUserAdmin = isAdmin();
-  const operationsItems = OPERATIONS_ITEMS.filter((item) => !item.adminOnly || isUserAdmin);
-  // Centro Administrativo: solo los registros permitidos (my_registry_access). Sin ninguno (técnicos, clientes,
-  // o mientras se consulta) el bloque no existe: ni encabezado ni acordeón.
-  const adminRegistries = registriesLoading ? [] : getVisibleRegistries(registries);
+  const { permissions, legacyRole, effectiveRoleKey } = usePermissions();
+  // Registros del Centro Administrativo permitidos por la base (my_registry_access); mientras se consulta, ninguno.
+  const { registries, registriesLoading } = useRolePermissions();
+  const [toggled, setToggled] = useState({});
+
+  const hubs = useMemo(
+    () =>
+      getVisibleHubs({
+        permissions,
+        legacyRole,
+        roleKey: effectiveRoleKey,
+        registryIds: registriesLoading ? [] : registries,
+      }),
+    [permissions, legacyRole, effectiveRoleKey, registries, registriesLoading],
+  );
+  const flat = hubs.length === 1;
+  const activeHubId = hubs.find((hub) => hub.items.some((item) => isActivePath(pathname, item.to)))?.id;
+  const isOpen = (hubId) => flat || (toggled[hubId] ?? (hubId === activeHubId || hubs.length <= 3));
 
   return (
     <aside
@@ -71,59 +96,34 @@ const SideNav = ({ collapsed = false }) => {
         collapsed ? 'w-0 overflow-hidden border-r-0 p-0' : 'w-64 p-3',
       )}
     >
-      <GroupHeader
-        id="nav-operations"
-        icon={Activity}
-        label={tx('Centro de Operaciones')}
-        open={opsOpen}
-        onToggle={() => setOpsOpen((v) => !v)}
-      />
-      {opsOpen && (
-        <motion.ul
-          id="nav-operations"
-          initial={{ opacity: 0, y: -10, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.15 }}
-          className="flex origin-top flex-col gap-1 pl-2"
-        >
-          {operationsItems.map(({ to, label, icon: Icon, end }) => (
-            <li key={to}>
-              <NavLink to={to} end={end} className={itemClass}>
-                <Icon size={16} aria-hidden="true" />
-                {tx(label)}
-              </NavLink>
-            </li>
-          ))}
-        </motion.ul>
-      )}
+      <RolePreviewSwitcher />
 
-      {adminRegistries.length > 0 && (
-        <GroupHeader
-          id="nav-admin"
-          icon={Database}
-          label={tx('Centro Administrativo')}
-          open={adminOpen}
-          onToggle={() => setAdminOpen((v) => !v)}
-        />
-      )}
-      {adminRegistries.length > 0 && adminOpen && (
-        <motion.ul
-          id="nav-admin"
-          initial={{ opacity: 0, y: -10, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.15 }}
-          className="flex origin-top flex-col gap-1 pl-2"
-        >
-          {adminRegistries.map((registry) => (
-            <li key={registry.id}>
-              <NavLink to={`/centro-admin/${registry.id}`} className={itemClass}>
-                <registry.icon size={16} aria-hidden="true" className="shrink-0" />
-                {tx(registry.label)}
-              </NavLink>
-            </li>
-          ))}
-        </motion.ul>
-      )}
+      <NavLink to="/" end className={itemClass}>
+        <LayoutDashboard size={16} aria-hidden="true" className="shrink-0" />
+        {tx('Mi panel')}
+      </NavLink>
+
+      {hubs.map((hub) => {
+        const listId = `nav-hub-${hub.id}`;
+        const open = isOpen(hub.id);
+        if (flat) return <ItemList key={hub.id} id={listId} items={hub.items} />;
+        return (
+          <div key={hub.id} className="flex flex-col gap-1">
+            <GroupHeader
+              id={listId}
+              icon={hub.icon}
+              label={tx(hub.label)}
+              open={open}
+              onToggle={() => setToggled((prev) => ({ ...prev, [hub.id]: !open }))}
+            />
+            {open && <ItemList id={listId} items={hub.items} />}
+          </div>
+        );
+      })}
+
+      <div className="mt-auto pt-2">
+        <ReportProblemButton variant="menu" />
+      </div>
     </aside>
   );
 };

@@ -114,3 +114,46 @@ Borradores en `supabase/proposals/staff_01_split_staff_members.sql` + `staff_02_
   comparta proyecto con ellos también fallaría). Revisar lo mismo en la nube antes de migrar.
 - **Cambio de rol cliente ↔ personal:** no existe (la tabla de Gestión de Usuarios bloquea el rol de los clientes y
   `update_user_role` solo cambia roles de personal). Si algún día se necesita, es una operación aparte.
+
+## 7. Tablas y datos que necesita el front-end por rol (2026-12-10, I0–I3 terminados)
+
+El front-end de Proyectos y de «Mi panel» ya corre contra la base de Docker. Estas son las secciones que hoy dicen
+«En desarrollo» y lo que les falta en la base para mostrar datos reales. Nada de esto está creado (el front-end no
+toca la base); cada punto se revisa y aprueba antes de escribir SQL.
+
+**Ya hay datos y se usan hoy:** `projects_backoffice` (lista, detalle, cola de aprobación comercial), `services`,
+`wind_farms`, `companies`, `collaborators` (solo `id` y `full_name`), `project_technicians`, `repair_damages`
+(avance de reparaciones), `collaborator_emails` («mis proyectos» del reparador).
+
+| Pantalla (hoy «En desarrollo») | Qué falta en la base |
+|---|---|
+| Tickets urgentes e incidencias (panel de TI, `/ti/tickets`) | Tabla `tickets`: título, módulo, severidad, estado (Abierto, En proceso, Resuelto, Cerrado), reportante, ruta y rol capturados, `created_at`, `resolved_at`; comentarios y adjuntos. «Reportar problema» hoy guarda en el equipo (`vnd-problem-reports`) y se vaciaría a esta tabla. |
+| Reportes diarios y semanales (pestañas del proyecto, panel de planners, `/operaciones/reportes`) | Cabecera del reporte por proyecto, equipo y fecha; horas por concepto y técnico; comentarios para el PDF; fuente (App o Clever); estado Pendiente, Revisado, Compartido; fotos. |
+| Horas «ayer · semana» en la lista de Proyectos | Salen del punto anterior (horas por proyecto). |
+| Avance por máquina (WTG concluidas ÷ asignadas) | Estado por aerogenerador dentro del proyecto. `project_turbines` (35 561 filas) no tiene estado. Hoy solo hay avance real para reparaciones (`repair_damages`). |
+| Rendimiento por equipo (a tiempo o con retraso y su motivo) | Plan contra real por equipo y proyecto, y motivo de retraso. |
+| Aprobar / Rechazar del gestor comercial | Transición validada (`commercial_approved_at`, motivo de rechazo en `rejection_*`) y registro de quién decidió. Hoy los botones solo avisan, no escriben. |
+| Documentación del proyecto, pendientes y recordatorios del gestor documental | Checklist por requisito con evidencia, vigencia y confirmación de entrega al cliente; recordatorios a 30, 15 y 7 días. |
+| Planeación (Gantt) | Planes y actividades por proyecto, y línea base. |
+| Revisión de reparaciones (coordinador) | Estados Enviado, En revisión, Aprobado, Rechazado y Publicado por daño, con motivo y quién concluyó y envió. |
+| HSE (cumplimiento del mes, calendario, extintores, kits, canastillas) | Modelo HSE: RS, PT, JSA y SV por día y proyecto (✓, I, NA, Stand by), estados del día, y los controles de extintores, kits y canastillas. |
+| RH (cursos por vencer, «Esta semana») | Cursos y exámenes con fecha, lugar, enlace y asistentes; vencimientos de certificaciones. |
+| Calidad (árbol Cliente, Año, Mes, WTG; KPI; control; encuestas) | Reportes de reparación por cliente, año, mes y WTG; KPI; encuestas; documentos controlados con versión. |
+| Reparador y auxiliar («Mis proyectos y aerogeneradores») | Asignación de proyecto y WTG por persona. Hoy se resuelve por correo contra `collaborator_emails` (solo 4 cuentas coinciden). |
+| Permisos por rol | Tabla `role_permissions` y `my_permissions()`. El front-end usa un catálogo temporal (`src/lib/permissions/catalog.js`, misma forma `string[]`). |
+
+**Detalles que conviene resolver al conectar:**
+- **Línea de servicio (Palas o Mantenimiento):** hoy se deriva de `services.category` (solo «Servicios de palas» es Palas;
+  verticales, supervisión y proyectos sin servicio cuentan como Mantenimiento). Es una suposición: confirmar o guardar
+  la línea en el servicio.
+- **Proyectos migrados de Salvacon:** los 823 tienen `legacy_system='salvacon'`, así que «LEGADO» se decide por el formato
+  del código (`PE-N-AA`; 604 no lo cumplen).
+- **Estados reales:** `finalizado` 668, `en_ejecucion` 81, `programado` 59, `planificacion` 7, `cancelado` 6, `rechazado` 1,
+  `pausado` 1. La cola comercial toma `workflow_state` `POR_APROBAR_COMERCIAL` (28) o `EN_PLANEACION` (3) sin aprobación.
+- **WTG planeados:** se guardan como texto en `turbines_planned`; un trigger (`norm_00_sync_before`) calcula
+  `turbines_planned_norm`. Escribir solo la columna normalizada se pierde.
+- **Parques sin cliente:** algunos parques (p. ej. AMISTAD I) no tienen `client_id`; el proyecto nuevo queda sin cliente.
+- **Encargado del parque:** no existe como dato; el asistente y el detalle muestran «—».
+- **Código del proyecto:** el asistente sugiere `PE-NNNN-AA` (siguiente al máximo del año) y lo escribe al enviar; la
+  generación definitiva y sin choques debería hacerla la base.
+- **Auditoría:** crear y borrar un proyecto de prueba deja registros en `audit_logs` (comportamiento normal).

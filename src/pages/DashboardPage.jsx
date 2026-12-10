@@ -54,7 +54,8 @@ const buildProjectPositions = (projects, turbines, farms = []) => {
   });
 };
 
-const DashboardPage = ({ role: propRole }) => {
+// `embedded`: se incrusta dentro de «Mi panel» (sin su propio encabezado ni altura de página completa).
+const DashboardPage = ({ role: propRole, embedded = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { role: hookRole, isAdmin } = useRolePermissions();
 
@@ -150,7 +151,7 @@ const DashboardPage = ({ role: propRole }) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background">
+      <div className={embedded ? "flex h-64 items-center justify-center" : "flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background"}>
         <LoadingSpinner size="lg" text={tx("Iniciando centro de operaciones...")} />
       </div>
     );
@@ -160,10 +161,11 @@ const DashboardPage = ({ role: propRole }) => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[calc(100vh-4rem)] w-full bg-background p-4 text-ink sm:p-8">
-        <div className="mx-auto max-w-7xl space-y-6">
+      <div className={embedded ? "w-full text-ink" : "min-h-[calc(100vh-4rem)] w-full bg-background p-4 text-ink sm:p-8"}>
+        <div className={embedded ? "space-y-6" : "mx-auto max-w-7xl space-y-6"}>
 
           {/* Encabezado */}
+          {embedded ? null : (
           <Reveal>
             {/* El encabezado va dentro de un recuadro (tarjeta bento plana), como en el diseño de referencia */}
             <BentoCard flat className="p-5 sm:p-6">
@@ -178,6 +180,7 @@ const DashboardPage = ({ role: propRole }) => {
               />
             </BentoCard>
           </Reveal>
+          )}
 
           {/* Resumen de proyectos (Panel principal) */}
           <ProjectSummaryPanel
