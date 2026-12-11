@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 're
 import { Helmet } from 'react-helmet';
 import { Toaster } from '@/components/ui/toaster';
 import { supabase, fetchCurrentUserRole } from '@/lib/supabase';
+import { notifyRoleChange } from '@/utils/userManagement';
 import { clearImageUrlCache } from '@/lib/storageUrls';
 import RoleGuard from '@/components/RoleGuard';
 import RegistryGuard from '@/components/RegistryGuard';
@@ -91,6 +92,7 @@ const App = () => {
             try {
               const r = await fetchCurrentUserRole();
               setRole(r || 'client');
+              notifyRoleChange();
             } catch (e) {
               console.error('Error obteniendo rol:', e);
               setRole('client');
@@ -128,6 +130,8 @@ const App = () => {
               const r = await fetchCurrentUserRole();
               const keep = r === 'client' && roleRef.current && roleRef.current !== 'client';
               if (!keep) setRole(r || 'client');
+              // Con la sesión ya lista, el menú vuelve a pedir su rol (si arrancó antes, quedaba solo «Mi panel» hasta recargar)
+              notifyRoleChange();
             } catch (e) {
               console.error('Error obteniendo rol (auth change):', e);
               if (!roleRef.current) setRole('client');
@@ -150,7 +154,9 @@ const App = () => {
   }, []);
 
   const handleLogin = (userData) => {
-    setUser(userData);
+    // El login solo pasa { email }: si la sesión ya dejó al usuario completo (con id), no se pisa. Sin id, los permisos
+    // no se cargaban hasta recargar y el menú quedaba solo con «Mi panel».
+    setUser((prev) => (prev?.id ? prev : userData));
     setIsAuthenticated(true);
   };
 

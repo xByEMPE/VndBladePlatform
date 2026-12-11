@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú de usuario y hub TI</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.mi{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;border:1px solid transparent;color:#F8FAFC;font-size:14px;text-decoration:none}
+.mi:hover{border-color:rgba(56,189,248,.3);background:rgba(56,189,248,.15);color:#38BDF8}
+.grp{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:6px;color:#8FA2BF;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.nav{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:8px;border:1px solid transparent;color:#F8FAFC;font-size:14px;text-decoration:none}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t thead th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF;padding:10px 14px;border-bottom:1px solid #19263A}
+.t td,.t tbody th{padding:11px 14px;border-bottom:1px solid #19263A;text-align:left;font-weight:400}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+button:focus-visible,a:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 720px; box-sizing: border-box; position: relative; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #070B11">
+
+  <header style="height: 64px; box-sizing: border-box; padding: 0 16px 0 20px; display: flex; align-items: center; gap: 16px; background: #0D1420; border-bottom: 1px solid #19263A">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#DEAB47" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v11M12 11L4.5 4.5M12 11l9.5 1.5M12 11l-2 -9"></path><circle cx="12" cy="11" r="1.6" fill="#DEAB47"></circle></svg>
+    <span style="font-size: 20px; font-weight: 700">VINDGROUP</span>
+    <div style="margin-left: 24px; width: 360px; height: 36px; box-sizing: border-box; border-radius: 8px; border: 1px solid #243550; background: #070B11; display: flex; align-items: center; gap: 10px; padding: 0 12px; font-size: 13px; color: #8FA2BF">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      Buscar proyecto, WTG o colaborador…
+    </div>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+      <button type="button" aria-label="Notificaciones: 3 sin leer" style="position: relative; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: #F8FAFC; display: flex; align-items: center; justify-content: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>
+        <span style="position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: #DEAB47; color: #070B11; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+      </button>
+      <span style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #19263A; display: flex; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #8FA2BF">ES</span>
+      <button type="button" aria-haspopup="menu" aria-expanded="{{expanded}}" onClick="{{toggle}}" style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 10px; border-radius: 10px; border: 1px solid {{btnBorder}}; background: {{btnBg}}; color: #F8FAFC; font: inherit; cursor: pointer; text-align: left">
+        <span aria-hidden="true" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #243550; background: #070B11; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #8FA2BF">EH</span>
+        <span style="display: flex; flex-direction: column; line-height: 1.25">
+          <span style="font-size: 13px; font-weight: 600">{{userName}}</span>
+          <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">{{roleLabel}}</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="{{chevron}}"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div style="display: flex; height: 656px">
+    <nav aria-label="Menú principal" style="width: 256px; box-sizing: border-box; padding: 12px; background: #0D1420; border-right: 1px solid #19263A; display: flex; flex-direction: column; gap: 4px">
+      <a class="nav" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"></path></svg>Mi panel</a>
+      <div style="margin-top: 6px; display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{closedHubs}}" as="h" hint-placeholder-count="7">
+          <div class="grp">{{h}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></div>
+        </sc-for>
+      </div>
+      <p style="margin: auto 0 0; padding: 12px; border-top: 1px solid #19263A; font-size: 12px; color: #8FA2BF; line-height: 1.5">Sin hub TI: sus herramientas viven en el menú de usuario.</p>
+    </nav>
+
+    <main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px">
+      <div style="padding-bottom: 18px; border-bottom: 1px solid #19263A">
+        <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">Herramientas de TI</p>
+        <h1 style="margin: 6px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Gestión de usuarios</h1>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #8FA2BF">Se abre desde el menú de usuario · solo TI líder y TI desarrollador</p>
+      </div>
+      <div style="border: 1px solid #19263A; border-radius: 12px; background: #0D1420; width: 760px">
+        <table class="t">
+          <thead><tr><th scope="col" style="width: 30%">Nombre</th><th scope="col" style="width: 40%">Roles</th><th scope="col" style="width: 30%">Colaborador enlazado</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Ana Vega</th><td style="color: #8FA2BF">Planner palas</td><td style="color: #34D399">Sí</td></tr>
+            <tr><th scope="row">Ricardo Méndez</th><td style="color: #8FA2BF">Supervisor · Planner palas</td><td style="color: #34D399">Sí</td></tr>
+            <tr><th scope="row">Martha Salinas</th><td style="color: #8FA2BF">Cliente</td><td style="color: #8FA2BF">No aplica</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+    <div role="menu" aria-label="Menú de usuario" style="position: absolute; top: 68px; right: 16px; width: 320px; box-sizing: border-box; padding: 8px; border-radius: 14px; border: 1px solid #243550; background: #0D1420; box-shadow: 0 16px 40px rgba(0,0,0,.55)">
+      <div style="padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 15px; font-weight: 600">{{userName}}</span>
+        <span style="font-size: 12px; color: #8FA2BF">{{email}}</span>
+        <span style="margin-top: 6px"><span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; background: rgba(56,189,248,.12); color: #38BDF8">{{roleLabel}}</span></span>
+      </div>
+      <div role="separator" style="margin: 0 6px 6px; border-top: 1px solid #19263A"></div>
+      <a class="mi" role="menuitem" href="#">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+        Mi perfil
+      </a>
+      <sc-if value="{{notTi}}" hint-placeholder-val="{{ false }}">
+        <a class="mi" role="menuitem" href="#">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C99355" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          Reportar problema
+        </a>
+      </sc-if>
+      <sc-if value="{{isTi}}" hint-placeholder-val="{{ true }}">
+        <div role="group" aria-label="Herramientas de TI" style="margin-top: 6px; padding-top: 6px; border-top: 1px solid #19263A">
+          <p style="margin: 4px 12px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8FA2BF">Herramientas de TI</p>
+          <sc-for list="{{tiItems}}" as="it" hint-placeholder-count="5">
+            <a class="mi" role="menuitem" href="#">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{it.stroke}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="{{it.icon}}"></path></svg>
+              <span style="flex: 1">{{it.label}}</span>
+              <sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: rgba(222,171,71,.12); color: #DEAB47">{{it.badge}}</span></sc-if>
+              <sc-if value="{{it.hasTag}}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8FA2BF">{{it.tag}}</span></sc-if>
+            </a>
+          </sc-for>
+        </div>
+      </sc-if>
+      <div role="separator" style="margin: 6px; border-top: 1px solid #19263A"></div>
+      <a class="mi" role="menuitem" href="#" style="color: #E06C75">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>
+        Cerrar sesión
+      </a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"usuario":{"editor":"enum","default":"ti_lider","options":["ti_lider","ti_dev","otro"]},"$preview":{"width":1440,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const open = this.state.open ?? true;
+    const who = this.props.usuario ?? 'ti_lider';
+    const isTi = who !== 'otro';
+    const lead = who === 'ti_lider';
+    const T = [
+      { label: 'Tickets', badge: '5', icon: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z' },
+      { label: 'Aprobación de cambios', badge: lead ? '2' : '', tag: lead ? '' : 'Mis propuestas', icon: 'M6 3v18M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 6-6 6-12 9' },
+      { label: 'Gestión de usuarios', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' },
+      { label: 'Auditoría y registros', icon: 'M4 6h16M4 12h16M4 18h10' },
+      { label: 'Ver como rol…', tag: 'Vista previa', icon: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', stroke: '#A78BFA' },
+    ];
+    const tiItems = T.map((it) => ({ ...it, hasBadge: !!it.badge, badge: it.badge || '', hasTag: !!it.tag, tag: it.tag || '', stroke: it.stroke || 'currentColor' }));
+    return {
+      open, expanded: open ? 'true' : 'false',
+      btnBorder: open ? 'rgba(56,189,248,.4)' : 'transparent', btnBg: open ? '#121C2C' : 'transparent',
+      chevron: open ? 'transform: rotate(180deg)' : '',
+      toggle: () => this.setState({ open: !open }),
+      closedHubs: ['Operaciones', 'Comercial', 'Documentación', 'Calidad', 'HSE', 'Recursos Humanos', 'Catálogos'],
+      isTi, notTi: !isTi, tiItems,
+      userName: isTi ? 'Enrique Hernández' : 'Ana Vega',
+      email: isTi ? 'enrique.hernandez@bo.vindgroup.com.mx' : 'ana.vega@bo.vindgroup.com.mx',
+      roleLabel: who === 'ti_lider' ? 'TI líder' : who === 'ti_dev' ? 'TI desarrollador' : 'Planner palas',
+    };
+  }
+}
+</script>
+</body>
+</html>

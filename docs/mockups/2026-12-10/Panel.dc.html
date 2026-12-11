@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.card{border:1px solid #19263A;border-radius:12px;background:#0D1420;padding:20px;min-width:0}
+.cap{margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF}
+.h2{margin:0;font-size:16px;font-weight:600}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t thead th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF;padding:8px 12px;border-bottom:1px solid #19263A}
+.t td,.t tbody th{padding:10px 12px;border-bottom:1px solid #19263A;text-align:left;font-weight:400}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:#070B11;border:1px solid #19263A;font-size:13px}
+.btn{height:34px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;border:0;background:#DEAB47;color:#070B11;font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn-2{height:34px;display:inline-flex;align-items:center;padding:0 12px;border-radius:8px;border:1px solid #243550;background:transparent;color:#F8FAFC;font:inherit;font-size:13px;text-decoration:none;cursor:pointer}
+.btn-2:hover{background:#121C2C}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button:focus-visible,a:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #070B11; min-height: 100vh">
+  <dc-import name="Header" role="{{role}}" on-role="{{setRole}}" hint-size="100%,64px"></dc-import>
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch">
+    <div style="flex: 0 0 256px; background: #0D1420; border-right: 1px solid #19263A">
+      <dc-import name="SideNav" role="{{role}}" active="panel" hint-size="256px,760px"></dc-import>
+    </div>
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+
+      <div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid #19263A">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,.12); color: #38BDF8">{{roleLabel}}</span>
+          <sc-if value="{{hasLine}}" hint-placeholder-val="{{ true }}"><span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; border: 1px solid #19263A; background: #121C2C">{{line}}</span></sc-if>
+        </div>
+        <div>
+          <h1 style="margin: 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Mi panel</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #8FA2BF">{{today}}</p>
+        </div>
+        <sc-if value="{{multi}}" hint-placeholder-val="{{ false }}">
+          <div role="tablist" aria-label="Tus roles" style="display: flex; gap: 4px; border-bottom: 1px solid #19263A">
+            <sc-for list="{{roleTabs}}" as="t" hint-placeholder-count="2">
+              <button role="tab" type="button" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="padding: 8px 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid {{t.line}}; background: transparent; font: inherit; font-size: 14px; cursor: pointer; {{t.style}}">{{t.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{showKpis}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Propuestas opcionales" style="display: flex; flex-direction: column; gap: 8px">
+          <p class="cap" style="color: #A78BFA">Propuesta opcional · no se construye sin aprobación</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+              <div class="card" style="padding: 14px 16px; border-style: dashed; border-color: rgba(167,139,250,.45)">
+                <div class="cap">{{k.label}}</div>
+                <div style="margin-top: 6px; font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700">{{k.value}}</div>
+              </div>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{hasAttention}}" hint-placeholder-val="{{ true }}">
+        <section aria-labelledby="att" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <h2 id="att" class="h2">Requiere tu atención</h2>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(222,171,71,.12); color: #DEAB47">{{attCount}}</span>
+          </div>
+
+          <sc-if value="{{showMonday}}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="border-color: rgba(222,171,71,.55); background: rgba(222,171,71,.05); display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                <span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #DEAB47; color: #070B11">Lunes</span>
+                <h3 style="margin: 0; font-size: 14px; font-weight: 600">Reportes semanales pendientes de revisión · semana 49</h3>
+              </div>
+              <sc-for list="{{weeklies}}" as="w" hint-placeholder-count="2">
+                <div class="item" style="background: #0D1420">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #38BDF8">{{w.code}}</span>
+                  <span style="flex: 1 1 220px">{{w.name}}</span>
+                  <span style="color: #8FA2BF">Compartir con: {{w.team}}</span>
+                  <a class="btn" href="ProjectDetail.dc.html">Revisar y compartir</a>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showDaily}}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="padding: 0; overflow-x: auto">
+              <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Reportes diarios pendientes por proyecto</h3></div>
+              <table class="t" style="min-width: 600px">
+                <thead><tr><th scope="col" style="width: 34%">Proyecto</th><th scope="col" style="width: 24%">Equipo</th><th scope="col" style="width: 26%">Días sin reporte</th><th scope="col" style="width: 16%"><span class="sr">Acción</span></th></tr></thead>
+                <tbody>
+                  <sc-for list="{{dailyPending}}" as="d" hint-placeholder-count="3">
+                    <tr><th scope="row"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #38BDF8">{{d.code}}</span> {{d.name}}</th><td>{{d.team}}</td><td style="color: #8FA2BF">{{d.days}}</td><td><a href="#" style="text-decoration: none">Avisar al equipo</a></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showRepairs}}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="padding: 0; overflow-x: auto">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #19263A"><h3 style="margin: 0; font-size: 14px; font-weight: 600; flex: 1">Reportes de reparación por revisar y aprobar</h3><a href="#" style="font-size: 13px; text-decoration: none">Abrir la cola</a></div>
+              <table class="t" style="min-width: 680px">
+                <thead><tr><th scope="col" style="width: 16%">Proyecto</th><th scope="col" style="width: 26%">WTG · pala · daño</th><th scope="col" style="width: 24%">Concluyó y envió</th><th scope="col" style="width: 18%">Enviado</th><th scope="col" style="width: 16%"><span class="sr">Acción</span></th></tr></thead>
+                <tbody>
+                  <sc-for list="{{repairs}}" as="r" hint-placeholder-count="4">
+                    <tr><th scope="row" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #38BDF8">{{r.code}}</th><td>{{r.where}}</td><td>{{r.tech}}</td><td style="color: #8FA2BF">{{r.age}}</td><td><a class="btn" href="#">Revisar</a></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showDocs}}" hint-placeholder-val="{{ false }}">
+            <div class="card" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 style="margin: 0; font-size: 14px; font-weight: 600">Carga documental por confirmar con el cliente</h3>
+              <p style="margin: 0; font-size: 13px; color: #8FA2BF">Al cargar la evidencia, el proyecto puede pasar a Movilización.</p>
+              <sc-for list="{{docProjects}}" as="d" hint-placeholder-count="3">
+                <div class="item">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #38BDF8">{{d.code}}</span>
+                  <span style="flex: 1 1 220px"><span style="display: block">{{d.name}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #8FA2BF">{{d.client}} · {{d.status}}</span></span>
+                  <a class="btn" href="ProjectDetail.dc.html">{{d.action}}</a>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showHse}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+              <div class="card" style="flex: 2 1 480px; padding: 0; overflow-x: auto">
+                <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Por recabar y cargar · diciembre 2026, días 1 al 9</h3></div>
+                <table class="t" style="min-width: 560px">
+                  <thead><tr><th scope="col" style="width: 34%">Proyecto · equipo</th><th scope="col" style="width: 12%">RS</th><th scope="col" style="width: 12%">PT</th><th scope="col" style="width: 12%">JSA</th><th scope="col" style="width: 12%">SV</th><th scope="col" style="width: 18%"><span class="sr">Acción</span></th></tr></thead>
+                  <tbody>
+                    <sc-for list="{{hseRows}}" as="h" hint-placeholder-count="3">
+                      <tr><th scope="row"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #38BDF8">{{h.code}}</span> {{h.team}}</th><td style="font-family: 'JetBrains Mono', monospace">{{h.rs}}</td><td style="font-family: 'JetBrains Mono', monospace">{{h.pt}}</td><td style="font-family: 'JetBrains Mono', monospace">{{h.jsa}}</td><td style="font-family: 'JetBrains Mono', monospace">{{h.sv}}</td><td><a href="#" style="text-decoration: none">Capturar</a></td></tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+                <p style="margin: 0; padding: 10px 18px 14px; font-size: 12px; color: #8FA2BF">Días sin captura por concepto. Cada día se marca ✓, I, NA o Stand by.</p>
+              </div>
+              <div class="card" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+                <h3 class="cap">Mes siguiente</h3>
+                <p style="margin: 0; font-size: 20px; font-weight: 600">Enero 2027</p>
+                <p style="margin: 0; font-size: 13px; color: #8FA2BF; line-height: 1.5">Aún no existe. Se crea con los proyectos activos y sus equipos.</p>
+                <button class="btn" type="button" style="justify-content: center">Crear enero 2027</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{showRh}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+              <div class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 10px">
+                <h3 style="margin: 0; font-size: 14px; font-weight: 600">Certificaciones y cursos por vencer</h3>
+                <sc-for list="{{rhExp}}" as="e" hint-placeholder-count="4">
+                  <div class="item"><span style="flex: 1 1 200px"><span style="display: block">{{e.who}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #8FA2BF">{{e.what}}</span></span><span style="color: #8FA2BF">{{e.due}}</span><a class="btn-2" href="#">Programar</a></div>
+                </sc-for>
+              </div>
+              <div class="card" style="flex: 1 1 380px; display: flex; flex-direction: column; gap: 10px">
+                <h3 style="margin: 0; font-size: 14px; font-weight: 600">Esta semana</h3>
+                <sc-for list="{{rhWeek}}" as="e" hint-placeholder-count="3">
+                  <div class="item"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #DEAB47; min-width: 72px">{{e.when}}</span><span style="flex: 1 1 200px"><span style="display: block">{{e.what}} · {{e.who}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #8FA2BF">{{e.where}}</span></span><a href="#" style="text-decoration: none">{{e.link}}</a></div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showQueue}}" hint-placeholder-val="{{ false }}">
+        <section aria-label="Proyectos en Planeación esperando aprobación" style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+            <h2 class="h2" style="margin-bottom: 4px">Esperando aprobación · 3</h2>
+            <sc-for list="{{queue}}" as="q" hint-placeholder-count="3">
+              <button type="button" onClick="{{q.pick}}" aria-pressed="{{q.pressed}}" style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; border: 1px solid {{q.border}}; background: {{q.bg}}; color: #F8FAFC; font: inherit; text-align: left; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; border: 1px solid #19263A; background: #121C2C">{{q.line}}</span><span style="margin-left: auto; color: #8FA2BF">{{q.age}}</span></span>
+                <span style="font-size: 14px; font-weight: 600">{{q.name}}</span>
+                <span style="font-size: 12px; color: #8FA2BF">{{q.client}} · {{q.park}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <article class="card" style="flex: 2 1 460px; display: flex; flex-direction: column; gap: 16px">
+            <div>
+              <p class="cap">Vista previa · creado por {{sel.planner}}</p>
+              <h2 style="margin: 6px 0 0; font-size: 20px; font-weight: 600">{{sel.name}}</h2>
+            </div>
+            <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; font-size: 13px">
+              <sc-for list="{{sel.facts}}" as="f" hint-placeholder-count="6"><div><dt style="color: #8FA2BF">{{f.k}}</dt><dd style="margin: 3px 0 0">{{f.v}}</dd></div></sc-for>
+            </dl>
+            <div>
+              <p class="cap" style="margin-bottom: 8px">Equipo propuesto</p>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{sel.team}}" as="m" hint-placeholder-count="4"><span style="padding: 4px 10px; border-radius: 999px; background: #121C2C; border: 1px solid #243550; font-size: 12px">{{m.n}}</span></sc-for></div>
+            </div>
+            <div>
+              <p class="cap" style="margin-bottom: 8px">Planeación</p>
+              <sc-if value="{{sel.hasGantt}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <sc-for list="{{sel.gantt}}" as="g" hint-placeholder-count="3">
+                    <div style="display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="flex: 0 0 150px; color: #8FA2BF">{{g.n}}</span><span style="flex: 1; position: relative; height: 10px; border-radius: 2px; background: #070B11"><span style="position: absolute; top: 0; bottom: 0; border-radius: 2px; border: 1px dashed #8FA2BF; box-sizing: border-box; left: {{g.l}}; width: {{g.w}}"></span></span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <sc-if value="{{sel.noGantt}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: #8FA2BF">Aún no tiene Gantt.</p></sc-if>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid #19263A">
+              <button class="btn" type="button" style="flex: 1 1 160px; justify-content: center; height: 40px">Aprobar</button>
+              <button type="button" style="flex: 1 1 160px; height: 40px; border-radius: 8px; border: 1px solid #4C1D24; background: #1E1215; color: #E06C75; font: inherit; font-size: 13px; cursor: pointer">Rechazar con motivo</button>
+            </div>
+          </article>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showTree}}" hint-placeholder-val="{{ false }}">
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <h2 class="h2" style="flex: 1">Reportes de reparación</h2>
+            <span style="font-size: 12px; color: #8FA2BF">5 KPI · pendientes de definir (Cumplimiento SGI: fuente por definir)</span>
+          </div>
+          <nav aria-label="Ruta" style="font-size: 13px; color: #8FA2BF">Eólica del Golfo › 2026 › Diciembre › <strong style="color: #F8FAFC">WTG-07</strong></nav>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+            <ul aria-label="Árbol de reportes" class="card" style="flex: 1 1 240px; list-style: none; margin: 0; padding: 14px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+              <sc-for list="{{tree}}" as="n" hint-placeholder-count="8">
+                <li style="padding: 6px 8px; border-radius: 6px; {{n.style}}">{{n.label}}</li>
+              </sc-for>
+            </ul>
+            <div class="card" style="flex: 3 1 420px; padding: 0; overflow-x: auto">
+              <table class="t" style="min-width: 480px">
+                <thead><tr><th scope="col" style="width: 26%">Daño</th><th scope="col" style="width: 26%">Proyecto</th><th scope="col" style="width: 22%">Técnico</th><th scope="col" style="width: 26%">Estado</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Pala A · daño 1</th><td style="font-family: 'JetBrains Mono', monospace; font-size: 12px">PE-0818-26</td><td>Daniel Cruz</td><td>Aprobado</td></tr>
+                  <tr><th scope="row">Pala B · daño 3</th><td style="font-family: 'JetBrains Mono', monospace; font-size: 12px">PE-0818-26</td><td>Daniel Cruz</td><td>En revisión</td></tr>
+                  <tr><th scope="row">Pala C · daño 1</th><td style="font-family: 'JetBrains Mono', monospace; font-size: 12px">PE-0818-26</td><td>Sofía Ramos</td><td>Publicado al cliente</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showField}}" hint-placeholder-val="{{ false }}">
+        <section style="display: flex; flex-direction: column; gap: 12px">
+          <h2 class="h2">Informes de reparación · PE-0818-26 Reparación de borde de ataque</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px">
+            <sc-for list="{{fieldWtg}}" as="w" hint-placeholder-count="4">
+              <a href="#" style="display: flex; flex-direction: column; gap: 10px; min-height: 120px; padding: 16px; border-radius: 12px; border: 1px solid #19263A; background: #0D1420; color: #F8FAFC; text-decoration: none">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 700">{{w.id}}</span>
+                <span style="font-size: 13px; color: #8FA2BF">{{w.done}} de {{w.total}} daños concluidos</span>
+                <span style="height: 6px; border-radius: 3px; background: #19263A"><span style="display: block; height: 6px; border-radius: 3px; background: #38BDF8; width: {{w.pct}}"></span></span>
+                <span style="font-size: 12px; color: {{w.noteColor}}">{{w.note}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showClient}}" hint-placeholder-val="{{ false }}">
+        <section class="card" style="padding: 0; overflow-x: auto">
+          <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h2 class="h2">Reportes publicados</h2></div>
+          <table class="t" style="min-width: 520px">
+            <thead><tr><th scope="col" style="width: 40%">Reporte</th><th scope="col" style="width: 30%">Parque</th><th scope="col" style="width: 15%">Fecha</th><th scope="col" style="width: 15%"><span class="sr">Descargar</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Inspección de palas con drone</th><td>P.E. Sierra Norte</td><td>2 dic</td><td><a href="#" style="text-decoration: none">Descargar PDF</a></td></tr>
+              <tr><th scope="row">Reparación de erosión · 9 WTG</th><td>P.E. Laguna Seca</td><td>28 nov</td><td><a href="#" style="text-decoration: none">Descargar PDF</a></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showProgress}}" hint-placeholder-val="{{ true }}">
+        <section class="card" style="display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <h2 class="h2" style="flex: 1">{{progressTitle}}</h2>
+            <span style="font-size: 12px; color: #8FA2BF">unidades concluidas ÷ asignadas</span>
+          </div>
+          <sc-for list="{{progress}}" as="p" hint-placeholder-count="4">
+            <a href="ProjectDetail.dc.html" style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; align-items: center; gap: 16px; color: #F8FAFC; text-decoration: none; font-size: 13px">
+              <span style="min-width: 0"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #38BDF8">{{p.code}}</span> {{p.name}}</span>
+              <span style="height: 6px; border-radius: 3px; background: #19263A"><span style="display: block; height: 6px; border-radius: 3px; background: #38BDF8; width: {{p.pctW}}"></span></span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8FA2BF; text-align: right; min-width: 180px">{{p.units}} · <strong style="color: #F8FAFC">{{p.pctW}}</strong></span>
+            </a>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showTeams}}" hint-placeholder-val="{{ false }}">
+        <section class="card" style="padding: 0; overflow-x: auto">
+          <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h2 class="h2">Avance y rendimiento de cada equipo por proyecto</h2></div>
+          <table class="t" style="min-width: 680px">
+            <thead><tr><th scope="col" style="width: 18%">Equipo</th><th scope="col" style="width: 24%">Proyecto</th><th scope="col" style="width: 12%">Avance</th><th scope="col" style="width: 18%">Contra lo planeado</th><th scope="col" style="width: 28%">Motivo del retraso</th></tr></thead>
+            <tbody>
+              <sc-for list="{{teams}}" as="t" hint-placeholder-count="3">
+                <tr><th scope="row">{{t.team}}</th><td><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #38BDF8">{{t.code}}</span> {{t.name}}</td><td style="font-family: 'JetBrains Mono', monospace">{{t.pct}}</td><td><span style="padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: {{t.fg}}; background: {{t.bg}}">{{t.status}}</span></td><td style="color: #8FA2BF">{{t.why}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showReminders}}" hint-placeholder-val="{{ false }}">
+        <section class="card" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 class="h2">Documentos que debes actualizar</h2>
+          <sc-for list="{{expiring}}" as="e" hint-placeholder-count="4">
+            <div class="item"><span style="flex: 1 1 220px"><span style="display: block">{{e.doc}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #8FA2BF">{{e.owner}}</span></span><span style="padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: {{e.fg}}; background: {{e.bg}}">{{e.due}}</span><a class="btn-2" href="#">Actualizar</a></div>
+          </sc-for>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{showTodo}}" hint-placeholder-val="{{ false }}">
+        <section style="border: 1px dashed #243550; border-radius: 12px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">El panel de {{roleLabel}} aún no está definido</h2>
+          <p style="margin: 0; font-size: 14px; color: #8FA2BF; max-width: 520px">Tus herramientas (Tickets, Aprobación de cambios, Gestión de usuarios y Auditoría) están en tu menú de usuario.</p>
+        </section>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lunes":{"editor":"boolean","default":true},"variosRoles":{"editor":"boolean","default":false},"propuestas":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const role = this.state.role ?? 'planner_palas';
+    const monday = this.props.lunes ?? true;
+    const multi = this.props.variosRoles ?? false;
+    const extras = this.props.propuestas ?? false;
+    const N = { ti_lider: 'TI líder', ti_dev: 'TI desarrollador', planner_palas: 'Planner palas', planner_mtto: 'Planner mantenimiento', supervisor: 'Supervisor', coord_palas: 'Coordinador palas', comercial: 'Gestor comercial', gestor_doc: 'Gestor documental', calidad: 'Calidad', hse: 'HSE', rh: 'Recursos Humanos', reparador: 'Reparador', auxiliar: 'Auxiliar', cliente: 'Cliente' };
+    const planner = role === 'planner_palas' || role === 'planner_mtto';
+    const mtto = role === 'planner_mtto';
+    const lineOf = { planner_palas: 'Palas', planner_mtto: 'Mantenimiento', supervisor: 'Palas', coord_palas: 'Palas' };
+    const P = mtto ? [
+      { code: 'PE-0815-26', name: 'Cambio de rodamiento de pitch', units: '5 de 6 WTG', pct: 83 },
+      { code: 'PE-0811-26', name: 'Correctivo de generador', units: '3 de 8 WTG', pct: 38 },
+      { code: 'PE-0824-26', name: 'Mantenimiento preventivo · movilización', units: '0 de 40 WTG', pct: 0 },
+    ] : [
+      { code: 'PE-0821-26', name: 'Inspección de palas con drone', units: '21 de 32 WTG', pct: 66 },
+      { code: 'PE-0818-26', name: 'Reparación de borde de ataque', units: '26 de 68 reparaciones', pct: 38 },
+      { code: 'PE-0812-26', name: 'Reparación de erosión', units: '41 de 45 reparaciones', pct: 91 },
+      { code: 'PE-0826-26', name: 'Inspección de sistema LPS · pausado', units: '9 de 24 WTG', pct: 38 },
+    ];
+    const progress = P.map((p) => ({ ...p, pctW: p.pct + '%' }));
+    const due = (d) => d <= 7 ? ['#E06C75', '#1E1215'] : d <= 15 ? ['#FB923C', 'rgba(251,146,60,.10)'] : ['#DEAB47', 'rgba(222,171,71,.10)'];
+    const expiring = [
+      { doc: 'Permiso de acceso · P.E. Sierra Norte', owner: 'PE-0821-26', d: 6 },
+      { doc: 'DC-3 trabajo en alturas · Iván Pérez', owner: 'Colaborador', d: 12 },
+      { doc: 'Exámenes médicos · Equipo Palas 2', owner: 'PE-0818-26', d: 25 },
+      { doc: 'Verificación vehicular · camioneta 04', owner: 'Vehículo', d: 28 },
+    ].map((e) => ({ ...e, due: 'vence en ' + e.d + ' días', fg: extras ? due(e.d)[0] : '#8FA2BF', bg: extras ? due(e.d)[1] : '#121C2C' }));
+    const Q = [
+      { name: 'Reparación de palas temporada 2027', client: 'Eólica del Golfo', park: 'P.E. Sierra Norte', line: 'Palas', age: 'hace 4 días', planner: 'Ana Vega', service: 'Reparación de palas', dates: '11 ene – 19 feb 2027', wtg: '12', team: ['Sup. Ricardo Méndez', 'Coord. Marco Torres', 'Daniel Cruz', 'Sofía Ramos'], gantt: [{ n: 'Movilización', l: '0%', w: '15%' }, { n: 'Reparación WTG 1–6', l: '15%', w: '40%' }, { n: 'Reparación WTG 7–12', l: '52%', w: '40%' }] },
+      { name: 'Correctivo de multiplicadora', client: 'Vientos del Istmo', park: 'P.E. Istmo II', line: 'Mtto', age: 'hace 2 días', planner: 'Jorge Ruiz', service: 'Mantenimiento correctivo', dates: '4 – 22 ene 2027', wtg: '2', team: ['Sup. Laura Ortega', 'Coord. Elena Díaz', 'Héctor Cano'], gantt: [] },
+      { name: 'Inspección de palas con drone', client: 'Renovables del Norte', park: 'P.E. Cerro Alto', line: 'Palas', age: 'hoy', planner: 'Ana Vega', service: 'Inspección con drone', dates: '18 ene – 5 feb 2027', wtg: '24', team: ['Sup. Ricardo Méndez', 'Iván Pérez'], gantt: [] },
+    ];
+    const qi = this.state.q ?? 0;
+    const s = Q[qi];
+    const queue = Q.map((q, i) => ({ ...q, pressed: i === qi ? 'true' : 'false', border: i === qi ? '#DEAB47' : '#19263A', bg: i === qi ? 'rgba(222,171,71,.06)' : '#0D1420', pick: () => this.setState({ q: i }) }));
+    const sel = {
+      name: s.name, planner: s.planner,
+      facts: [{ k: 'Cliente', v: s.client }, { k: 'Parque', v: s.park }, { k: 'Servicio', v: s.service }, { k: 'Línea', v: s.line }, { k: 'Fechas', v: s.dates }, { k: 'Aerogeneradores', v: s.wtg }],
+      team: s.team.map((n) => ({ n })), gantt: s.gantt, hasGantt: s.gantt.length > 0, noGantt: s.gantt.length === 0,
+    };
+    const kpisBy = {
+      planner: [{ label: 'En ejecución', value: '3' }, { label: 'Avance promedio', value: '58%' }, { label: 'Reportes atrasados', value: '2' }, { label: 'Movilizaciones por vencer', value: '1' }],
+      coord_palas: [{ label: 'Proyectos a tiempo', value: '67%' }, { label: 'Rechazos de la semana', value: '2' }],
+      comercial: [{ label: 'Pendientes', value: '3' }, { label: 'Aprobados del mes', value: '5' }, { label: 'Respuesta promedio', value: '2.4 días' }],
+      hse: [{ label: 'Cumplimiento del mes', value: '88%' }, { label: 'Proyectos en banda roja', value: '0' }, { label: 'Extintores y kits por vencer', value: '4' }],
+    };
+    const kpis = kpisBy[planner ? 'planner' : role] || [];
+    const ok = (status) => status === 'A tiempo' ? ['#34D399', 'rgba(52,211,153,.10)'] : ['#FB923C', 'rgba(251,146,60,.10)'];
+    const teams = [
+      { team: 'Equipo Palas 1', code: 'PE-0812-26', name: 'Reparación de erosión', pct: '91%', status: 'A tiempo', why: '—' },
+      { team: 'Equipo Palas 2', code: 'PE-0821-26', name: 'Inspección con drone', pct: '66%', status: 'Retraso de 2 días', why: 'Clima: viento sobre 12 m/s' },
+      { team: 'Equipo Palas 3', code: 'PE-0818-26', name: 'Borde de ataque', pct: '38%', status: 'Retraso de 5 días', why: 'Espera de material (resina)' },
+    ].map((t) => ({ ...t, fg: ok(t.status)[0], bg: ok(t.status)[1] }));
+    const tree = [
+      { label: '▾ Eólica del Golfo', d: 0 }, { label: '▾ 2026', d: 1 }, { label: '▸ Noviembre', d: 2 }, { label: '▾ Diciembre', d: 2 },
+      { label: 'WTG-03', d: 3 }, { label: 'WTG-07', d: 3, on: true }, { label: 'WTG-11', d: 3 }, { label: '▸ Energía Altiplano', d: 0 },
+    ].map((n) => ({ label: n.label, style: 'padding-left: ' + (8 + n.d * 16) + 'px; ' + (n.on ? 'background: rgba(56,189,248,.15); color: #38BDF8; font-weight: 600' : 'color: #F8FAFC') }));
+    const showMonday = planner && monday;
+    const counts = {
+      planner: (showMonday ? 2 : 0) + 3, coord_palas: 4, gestor_doc: 3, hse: 3, rh: 7,
+    };
+    const attCount = counts[planner ? 'planner' : role] || 0;
+    const roleTabs = ['planner_palas', 'coord_palas'].map((r) => ({
+      label: N[r], selected: r === role ? 'true' : 'false', line: r === role ? '#DEAB47' : 'transparent',
+      style: r === role ? 'color: #F8FAFC; font-weight: 600' : 'color: #8FA2BF', pick: () => this.setState({ role: r }),
+    }));
+    return {
+      role, setRole: (r) => this.setState({ role: r }), roleLabel: N[role],
+      hasLine: !!lineOf[role], line: lineOf[role] || '',
+      today: monday ? 'Lunes 7 de diciembre de 2026' : 'Jueves 10 de diciembre de 2026',
+      multi, roleTabs,
+      showKpis: extras && kpis.length > 0, kpis,
+      hasAttention: attCount > 0, attCount: String(attCount),
+      showMonday,
+      weeklies: mtto ? [
+        { code: 'PE-0815-26', name: 'Cambio de rodamiento de pitch', team: 'Equipo Mtto 1' },
+        { code: 'PE-0811-26', name: 'Correctivo de generador', team: 'Equipo Mtto 3' },
+      ] : [
+        { code: 'PE-0821-26', name: 'Inspección de palas con drone', team: 'Equipo Palas 2' },
+        { code: 'PE-0818-26', name: 'Reparación de borde de ataque', team: 'Equipo Palas 3' },
+      ],
+      showDaily: planner,
+      dailyPending: mtto ? [
+        { code: 'PE-0815-26', name: 'Rodamiento de pitch', team: 'Equipo Mtto 1', days: 'ayer' },
+        { code: 'PE-0811-26', name: 'Correctivo de generador', team: 'Equipo Mtto 3', days: 'ayer y antier' },
+        { code: 'PE-0811-26', name: 'Correctivo de generador', team: 'Equipo Mtto 4', days: 'ayer' },
+      ] : [
+        { code: 'PE-0821-26', name: 'Inspección con drone', team: 'Equipo Palas 2', days: 'ayer' },
+        { code: 'PE-0818-26', name: 'Borde de ataque', team: 'Equipo Palas 3', days: 'ayer y antier' },
+        { code: 'PE-0818-26', name: 'Borde de ataque', team: 'Equipo Palas 4', days: 'ayer' },
+      ],
+      showRepairs: role === 'coord_palas',
+      repairs: [
+        { code: 'PE-0818-26', where: 'WTG-07 · pala B · daño 3', tech: 'Daniel Cruz', age: 'hace 2 días' },
+        { code: 'PE-0818-26', where: 'WTG-07 · pala A · daño 1', tech: 'Daniel Cruz', age: 'hace 1 día' },
+        { code: 'PE-0812-26', where: 'WTG-15 · pala C · daño 2', tech: 'Sofía Ramos', age: 'hace 5 h' },
+        { code: 'PE-0812-26', where: 'WTG-16 · pala A · daño 1', tech: 'Sofía Ramos', age: 'hace 2 h' },
+      ],
+      showDocs: role === 'gestor_doc',
+      docProjects: [
+        { code: 'PE-0827-26', name: 'Inspección anual con drone', client: 'Energía Altiplano', status: 'evidencia cargada, falta confirmar entrega', action: 'Confirmar entrega' },
+        { code: 'PE-0830-26', name: 'Correctivo de multiplicadora', client: 'Vientos del Istmo', status: '2 de 9 requisitos con evidencia', action: 'Cargar evidencia' },
+        { code: 'PE-0832-26', name: 'Inspección de palas con drone', client: 'Renovables del Norte', status: 'aprobado hoy, sin evidencia', action: 'Cargar evidencia' },
+      ],
+      showReminders: role === 'gestor_doc', expiring,
+      showHse: role === 'hse',
+      hseRows: [
+        { code: 'PE-0821-26', team: 'Equipo Palas 2', rs: '1', pt: '1', jsa: '2', sv: '0' },
+        { code: 'PE-0818-26', team: 'Equipo Palas 3', rs: '3', pt: '3', jsa: '3', sv: '1' },
+        { code: 'PE-0815-26', team: 'Equipo Mtto 1', rs: '0', pt: '0', jsa: '1', sv: '0' },
+      ],
+      showRh: role === 'rh',
+      rhExp: [
+        { who: 'Iván Pérez', what: 'DC-3 trabajo en alturas', due: 'vence en 12 días' },
+        { who: 'Equipo Palas 2 (4 personas)', what: 'Examen médico anual', due: 'vence en 25 días' },
+        { who: 'Héctor Cano', what: 'Curso de espacios confinados', due: 'vence en 28 días' },
+        { who: 'Sofía Ramos', what: 'Primeros auxilios', due: 'vence en 30 días' },
+      ],
+      rhWeek: [
+        { when: 'Vie 11', what: 'Curso de rescate en alturas', who: 'Daniel Cruz, Sofía Ramos', where: 'Centro de capacitación, Monterrey · 8:00', link: 'Enlace' },
+        { when: 'Sáb 12', what: 'Examen médico', who: 'Iván Pérez', where: 'Clínica del Valle · 9:30', link: 'Ubicación' },
+        { when: 'Sáb 12', what: 'Inducción en línea', who: '3 nuevos ingresos', where: 'Videollamada · 11:00', link: 'Enlace' },
+      ],
+      showQueue: role === 'comercial', queue, sel,
+      showTree: role === 'calidad', tree,
+      showField: role === 'reparador' || role === 'auxiliar',
+      fieldWtg: [
+        { id: 'WTG-07', done: 2, total: 5, pct: '40%', note: '1 rechazado: revisa el motivo', noteColor: '#E06C75' },
+        { id: 'WTG-08', done: 0, total: 3, pct: '0%', note: 'Sin empezar', noteColor: '#8FA2BF' },
+        { id: 'WTG-12', done: 4, total: 4, pct: '100%', note: 'Todo enviado a revisión', noteColor: '#34D399' },
+        { id: 'WTG-15', done: 1, total: 6, pct: '17%', note: '1 en proceso', noteColor: '#8FA2BF' },
+      ],
+      showClient: role === 'cliente',
+      showProgress: planner || role === 'supervisor' || role === 'coord_palas', progress,
+      progressTitle: role === 'coord_palas' ? 'Avance de proyectos de reparación e inspección' : role === 'supervisor' ? 'Proyectos activos · % de avance' : 'Avance de proyectos',
+      showTeams: role === 'supervisor' || role === 'coord_palas', teams,
+      showTodo: role === 'ti_lider' || role === 'ti_dev',
+    };
+  }
+}
+</script>
+</body>
+</html>

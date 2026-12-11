@@ -54,6 +54,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: vi.fn() }));
 vi.mock('react-helmet', () => ({ Helmet: () => null }));
+vi.mock('@/contexts/PermissionsContext', () => ({ useOptionalPermissions: () => null }));
 
 const setUser = (email, role, extra = {}) => {
   mocks.user = { id: 'u1', email, ...extra };

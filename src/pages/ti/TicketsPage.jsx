@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Ticket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
-import { getTicketsRepository } from '@/data/repositories/ticketsRepository';
+import { getTicketsRepository, folioLabel } from '@/data/repositories/ticketsRepository';
 import ListTemplate from '@/components/templates/ListTemplate';
 import FilterBar from '@/components/ui/FilterBar';
 import BentoCard from '@/components/ui/BentoCard';
@@ -17,10 +17,11 @@ import { TH } from '@/pages/admin/adminStyles';
 import { FOCUS_RING } from '@/lib/classes';
 import { ageLabel } from '@/lib/timeAgo';
 import { cn } from '@/lib/utils';
+import { LinkRow, LinkRowHead } from '@/components/ui/LinkRow';
 import { SEVERITY_LABEL, SEVERITY_PILL, STATUSES, STATUS_LABEL, STATUS_PILL } from './ticketView';
 
 const DEBOUNCE_MS = 300;
-const COLUMNS = ['Severidad', 'Ticket', 'Módulo', 'Reportó', 'Estado', 'Creado'];
+const COLUMNS = ['Folio', 'Severidad', 'Asunto', 'Parte del sistema', 'Reportó', 'Estado', 'Creado'];
 
 /** Bandeja de tickets de TI (`/ti/tickets`): filtro por estado, búsqueda y paginación, con datos reales. */
 const TicketsPage = () => {
@@ -100,19 +101,20 @@ const TicketsPage = () => {
                       {tx(c)}
                     </th>
                   ))}
+                  <LinkRowHead />
                 </tr>
               </thead>
               <tbody>
                 {rows.map((t) => (
-                  <tr key={t.id} className="border-b border-line-subtle last:border-0 hover:bg-surface-card/50">
+                  <LinkRow key={t.id} to={`/ti/tickets/${t.id}`}>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-muted">{folioLabel(t.folio)}</td>
                     <td className="px-4 py-3">
                       <StatusPill status={SEVERITY_PILL[t.severity] ?? 'pending'} label={tx(SEVERITY_LABEL[t.severity] ?? t.severity)} />
                     </td>
                     <td className="min-w-[16rem] px-4 py-3">
-                      <Link to={`/ti/tickets/${t.id}`} className={cn('text-sm font-medium text-ink hover:text-info', FOCUS_RING)}>
+                      <Link to={`/ti/tickets/${t.id}`} className={cn('text-sm font-medium text-ink group-hover:text-info', FOCUS_RING)}>
                         {t.title}
                       </Link>
-                      {t.route ? <p className="truncate font-mono text-xs text-ink-muted">{t.route}</p> : null}
                     </td>
                     <td className="px-4 py-3 text-sm text-ink">{t.module ?? '—'}</td>
                     <td className="px-4 py-3 text-sm text-ink">{t.reporterEmail ?? '—'}</td>
@@ -122,7 +124,7 @@ const TicketsPage = () => {
                     <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-muted" title={t.createdAt}>
                       {ageLabel(t.createdAt)}
                     </td>
-                  </tr>
+                  </LinkRow>
                 ))}
               </tbody>
             </table>

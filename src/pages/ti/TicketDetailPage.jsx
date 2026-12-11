@@ -4,7 +4,12 @@ import { ArrowLeft, Ticket } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx, dateLocale } from '@/i18n/tx';
 import { supabase } from '@/lib/supabase';
-import { getTicketsRepository } from '@/data/repositories/ticketsRepository';
+import { usePermissions } from '@/contexts/PermissionsContext';
+import { getTicketsRepository, folioLabel } from '@/data/repositories/ticketsRepository';
+import { readFileAsAttachment } from '@/lib/ticketFiles';
+import AttachmentList from '@/components/support/AttachmentList';
+import AttachmentPicker from '@/components/support/AttachmentPicker';
+import TicketThread from '@/components/support/TicketThread';
 import { ROLE_LABELS } from '@/lib/permissions/catalog';
 import PageHeader from '@/components/layout/PageHeader';
 import BentoCard from '@/components/ui/BentoCard';
@@ -40,17 +45,30 @@ const TicketDetailPage = () => {
   const [state, setState] = useState({ status: 'loading', ticket: null, error: '' });
   const [comments, setComments] = useState({ status: 'loading', rows: [] });
   const [meId, setMeId] = useState(null);
+  // Solo el Master Dev asigna tickets; los demás desarrolladores cambian el estado y la severidad (la base lo exige igual)
+  const { realRoleKey } = usePermissions();
+  const canAssign = realRoleKey === 'ti_lead';
   const [assignees, setAssignees] = useState([]);
+  // Cambios sin guardar del panel «Atención»: { status?, severity?, assignedTo? }. Nada se guarda hasta pulsar «Guardar».
+  const [edits, setEdits] = useState({});
   const [draft, setDraft] = useState('');
+  const [internal, setInternal] = useState(false); // nota interna: solo TI la ve
+  const [files, setFiles] = useState([]);
+  const [attachments, setAttachments] = useState([]);
   const [draftError, setDraftError] = useState('');
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const loadComments = useCallback(() => {
-    getTicketsRepository()
+    const repo = getTicketsRepository();
+    repo
       .listComments(id)
       .then((rows) => setComments({ status: 'ready', rows }))
       .catch(() => setComments((c) => ({ ...c, status: 'error' })));
+    repo
+      .listAttachments(id)
+      .then(setAttachments)
+      .catch(() => {});
   }, [id]);
 
   const load = useCallback(() => {
@@ -78,7 +96,7 @@ const TicketDetailPage = () => {
     };
   }, []);
 
-  // Todos los devs activos aparecen para poder asignarles el ticket (si la lista no carga, queda solo «Asignármelo»)
+  // Todos los devs activos aparecen para poder asignarles el ticket (la elección se guarda con el botón «Asignar»)
   useEffect(() => {
     let cancelled = false;
     getTicketsRepository()
@@ -98,11 +116,28 @@ const TicketDetailPage = () => {
     try {
       const updated = await getTicketsRepository().updateTicket(ticket.id, patch);
       setState((s) => ({ ...s, ticket: updated }));
+      return true;
     } catch (e) {
       setActionError(e?.message || tx('No se pudo actualizar el ticket.'));
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+
+  // Solo se guardan los campos que cambiaron; la asignación solo la guarda el Master Dev (la base también lo exige)
+  const changes = ticket
+    ? {
+        ...(edits.status !== undefined && edits.status !== ticket.status ? { status: edits.status } : {}),
+        ...(edits.severity !== undefined && edits.severity !== ticket.severity ? { severity: edits.severity } : {}),
+        ...(canAssign && edits.assignedTo !== undefined && edits.assignedTo !== (ticket.assignedTo ?? '')
+          ? { assigned_to: edits.assignedTo || null }
+          : {}),
+      }
+    : {};
+  const hasChanges = Object.keys(changes).length > 0;
+  const save = async () => {
+    if (await update(changes)) setEdits({});
   };
 
   const sendComment = async () => {
@@ -113,10 +148,15 @@ const TicketDetailPage = () => {
     }
     setBusy(true);
     try {
-      await getTicketsRepository().addComment(ticket.id, text);
+      const read = await Promise.all(files.map(readFileAsAttachment));
+      await getTicketsRepository().addComment(ticket.id, text, { internal, attachments: read });
       setDraft('');
+      setFiles([]);
+      setInternal(false);
       setDraftError('');
       loadComments();
+      // Un comentario público del reportante (o de TI) puede cambiar el estado: se vuelve a leer el ticket
+      getTicketsRepository().getTicket(ticket.id).then((t) => t && setState((s) => ({ ...s, ticket: t }))).catch(() => {});
     } catch (e) {
       setDraftError(e?.message || tx('No se pudo enviar el comentario.'));
     } finally {
@@ -148,7 +188,7 @@ const TicketDetailPage = () => {
           <OfflineBanner />
           <BackLink />
           <PageHeader
-            overline={tx('Ticket')}
+            overline={folioLabel(ticket.folio)}
             icon={<Ticket />}
             title={ticket.title}
             subtitle={tx('Creado el {{fecha}}', { fecha: fmtDate(ticket.createdAt) })}
@@ -162,10 +202,13 @@ const TicketDetailPage = () => {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="flex min-w-0 flex-col gap-5">
               <BentoCard flat className="flex flex-col gap-4 p-5">
+                <AttachmentList
+                  attachments={attachments.filter((a) => !a.commentId)}
+                  loadUrl={(attId) => getTicketsRepository().getAttachmentUrl(attId)}
+                />
                 <p className="whitespace-pre-wrap text-sm text-ink">{ticket.description || '—'}</p>
                 <dl className="grid gap-3 sm:grid-cols-2">
-                  <Fact k="Pantalla" v={ticket.route} />
-                  <Fact k="Módulo" v={ticket.module} />
+                  <Fact k="Parte del sistema" v={ticket.module} />
                   <Fact k="Reportó" v={ticket.reporterEmail} />
                   <Fact k="Rol al reportar" v={roleText} />
                 </dl>
@@ -178,19 +221,14 @@ const TicketDetailPage = () => {
                 <h2 className="text-sm font-semibold text-ink">{tx('Conversación')}</h2>
                 {comments.status === 'error' ? (
                   <p className="text-sm text-error-text">{tx('No se pudieron cargar los comentarios.')}</p>
-                ) : comments.rows.length === 0 && comments.status === 'ready' ? (
-                  <p className="text-sm text-ink-muted">{tx('Aún no hay comentarios.')}</p>
                 ) : (
-                  <ul aria-label={tx('Comentarios')} className="flex flex-col gap-3">
-                    {comments.rows.map((c) => (
-                      <li key={c.id} className="rounded-lg border border-line-subtle bg-surface-card p-3">
-                        <p className="text-xs text-ink-muted">
-                          <span className="font-semibold text-ink">{c.authorName}</span> · {fmtDate(c.createdAt)}
-                        </p>
-                        <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{c.body}</p>
-                      </li>
-                    ))}
-                  </ul>
+                  <TicketThread
+                    comments={comments.rows}
+                    attachments={attachments}
+                    labelFor={(c) => c.authorName}
+                    isMine={(c) => c.authorId === meId}
+                    loadUrl={(attId) => getTicketsRepository().getAttachmentUrl(attId)}
+                  />
                 )}
                 <label htmlFor="ticket-comment" className="sr-only">
                   {tx('Escribe un comentario')}
@@ -207,6 +245,14 @@ const TicketDetailPage = () => {
                   placeholder={tx('Escribe un comentario')}
                   className={cn('w-full rounded-md border border-line-subtle bg-surface-card px-3 py-2 text-sm text-ink', FOCUS_RING)}
                 />
+                <AttachmentPicker files={files} onChange={setFiles} disabled={busy} id="ti-comment-files" />
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} className="h-4 w-4 accent-brand" />
+                  <span>
+                    {tx('Nota interna (solo TI)')}
+                    <span className="block text-xs text-ink-muted">{tx('El reportante no la verá; sin marcar, la lee y le llega un aviso.')}</span>
+                  </span>
+                </label>
                 {draftError ? (
                   <p role="alert" className="text-sm text-error-text">
                     {draftError}
@@ -227,7 +273,7 @@ const TicketDetailPage = () => {
                   <label htmlFor="ticket-status" className="text-sm font-medium text-ink">
                     {tx('Estado')}
                   </label>
-                  <select id="ticket-status" value={ticket.status} disabled={busy} onChange={(e) => update({ status: e.target.value })} className={INPUT}>
+                  <select id="ticket-status" value={edits.status ?? ticket.status} disabled={busy} onChange={(e) => setEdits((d) => ({ ...d, status: e.target.value }))} className={INPUT}>
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
                         {tx(STATUS_LABEL[s])}
@@ -239,7 +285,7 @@ const TicketDetailPage = () => {
                   <label htmlFor="ticket-severity" className="text-sm font-medium text-ink">
                     {tx('Severidad')}
                   </label>
-                  <select id="ticket-severity" value={ticket.severity} disabled={busy} onChange={(e) => update({ severity: e.target.value })} className={INPUT}>
+                  <select id="ticket-severity" value={edits.severity ?? ticket.severity} disabled={busy} onChange={(e) => setEdits((d) => ({ ...d, severity: e.target.value }))} className={INPUT}>
                     {SEVERITIES.map((s) => (
                       <option key={s} value={s}>
                         {tx(SEVERITY_LABEL[s])}
@@ -253,9 +299,9 @@ const TicketDetailPage = () => {
                   </label>
                   <select
                     id="ticket-assignee"
-                    value={ticket.assignedTo ?? ''}
-                    disabled={busy}
-                    onChange={(e) => update({ assigned_to: e.target.value || null })}
+                    value={edits.assignedTo ?? ticket.assignedTo ?? ''}
+                    disabled={busy || !canAssign}
+                    onChange={(e) => setEdits((d) => ({ ...d, assignedTo: e.target.value }))}
                     className={INPUT}
                   >
                     <option value="">{tx('Sin asignar')}</option>
@@ -269,12 +315,11 @@ const TicketDetailPage = () => {
                       <option value={ticket.assignedTo}>{mine ? tx('Asignado a ti') : tx('Asignado a otra persona')}</option>
                     ) : null}
                   </select>
-                  {!mine ? (
-                    <button type="button" disabled={busy || !meId} onClick={() => update({ assigned_to: meId })} className={BTN_INFO}>
-                      {tx('Asignármelo')}
-                    </button>
-                  ) : null}
+                  {!canAssign ? <p className="text-xs text-ink-muted">{tx('Solo el Master Dev asigna tickets.')}</p> : null}
                 </div>
+                <button type="button" disabled={busy || !hasChanges} onClick={save} className={BTN_INFO}>
+                  {busy ? tx('Guardando…') : tx('Guardar')}
+                </button>
                 {actionError ? (
                   <p role="alert" className="rounded-lg border border-error-border bg-error-bg px-3 py-2 text-sm text-error-text">
                     {actionError}

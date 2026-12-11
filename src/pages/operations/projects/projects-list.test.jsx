@@ -7,7 +7,7 @@ import ProjectsListPage from './ProjectsListPage';
 
 const mocks = vi.hoisted(() => ({
   ctx: {},
-  repo: { listProjects: vi.fn(), countProjects: vi.fn(), getProjectProgress: vi.fn() },
+  repo: { listProjects: vi.fn(), countProjects: vi.fn(), getProjectProgress: vi.fn(), listProjectClients: vi.fn() },
   email: 'yo@vindgroup.com',
 }));
 vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => mocks.ctx }));
@@ -40,8 +40,66 @@ beforeEach(() => {
   mocks.repo.listProjects.mockReset();
   mocks.repo.countProjects.mockResolvedValue({ total: 823, fromYear: 2021, toYear: 2026 });
   mocks.repo.getProjectProgress.mockResolvedValue({});
+  mocks.repo.listProjectClients.mockResolvedValue([{ id: 'c-golfo', name: 'Eólica del Golfo' }, { id: 'c-norte', name: 'Viento del Norte' }]);
   mocks.repo.listProjects.mockImplementation(async ({ group }) => ({ rows: byGroup[group] ?? [], total: (byGroup[group] ?? []).length }));
   mocks.email = 'yo@vindgroup.com';
+});
+
+describe('ProjectsListPage: filtros Cliente y Año', () => {
+  const lastCall = (group) => mocks.repo.listProjects.mock.calls.map((c) => c[0]).filter((p) => p.group === group).at(-1);
+
+  it('ofrece Cliente (con los clientes que tienen proyectos) y Año (del último al primero), con «Todos»', async () => {
+    setup();
+    const cliente = await screen.findByLabelText('Cliente');
+    await waitFor(() => expect(within(cliente).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', 'Eólica del Golfo', 'Viento del Norte']));
+    const anio = screen.getByLabelText('Año');
+    expect(within(anio).getAllByRole('option').map((o) => o.textContent)).toEqual(['Todos', '2026', '2025', '2024', '2023', '2022', '2021']);
+  });
+
+  it('por defecto filtra por el año en curso y sin cliente; el repo recibe year y no clientId', async () => {
+    setup();
+    await screen.findByText('PE-0821-26');
+    expect(screen.getByLabelText('Año')).toHaveValue(String(new Date().getFullYear()));
+    expect(screen.getByLabelText('Cliente')).toHaveValue('');
+    const params = lastCall('activos');
+    expect(params.year).toBe(String(new Date().getFullYear()));
+    expect(params.clientId).toBeUndefined();
+  });
+
+  it('elegir un cliente lo manda al repo en TODOS los grupos y vuelve a la página 1', async () => {
+    setup();
+    await screen.findByText('PE-0821-26');
+    await waitFor(() => expect(within(screen.getByLabelText('Cliente')).getAllByRole('option')).toHaveLength(3));
+    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'c-golfo' } });
+    await waitFor(() => {
+      for (const g of ['activos', 'planeados', 'concluidos']) expect(lastCall(g)).toMatchObject({ clientId: 'c-golfo', page: 1 });
+    });
+  });
+
+  it('«Todos» en Año quita el filtro de año; se combina con la línea, la búsqueda y el cliente', async () => {
+    setup();
+    await screen.findByText('PE-0821-26');
+    await waitFor(() => expect(within(screen.getByLabelText('Cliente')).getAllByRole('option')).toHaveLength(3));
+    fireEvent.change(screen.getByLabelText('Año'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: 'c-norte' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Palas' }));
+    await waitFor(() => expect(lastCall('activos')).toMatchObject({ clientId: 'c-norte', line: 'Palas' }));
+    expect(lastCall('activos').year).toBeUndefined();
+  });
+
+  it('si el año en curso no tiene proyectos en los datos, arranca en «Todos»', async () => {
+    mocks.repo.countProjects.mockResolvedValue({ total: 10, fromYear: 2019, toYear: 2020 });
+    setup();
+    await screen.findByText('10 proyectos de 2019 a 2020');
+    await waitFor(() => expect(screen.getByLabelText('Año')).toHaveValue(''));
+  });
+
+  it('un error al cargar los clientes no rompe la lista: el filtro queda con «Todos»', async () => {
+    mocks.repo.listProjectClients.mockRejectedValue(new Error('x'));
+    setup();
+    await screen.findByText('PE-0821-26');
+    expect(within(screen.getByLabelText('Cliente')).getAllByRole('option')).toHaveLength(1);
+  });
 });
 
 describe('ProjectsListPage', () => {
@@ -66,7 +124,7 @@ describe('ProjectsListPage', () => {
     setup();
     await screen.findByText('PE-0821-26');
     const heads = within(section('Activos')).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(heads).toEqual(['Código', 'Proyecto', 'Cliente', 'Línea', 'Estado', 'Técnicos', 'Horas ayer · semana']);
+    expect(heads).toEqual(['Código', 'Proyecto', 'Cliente', 'Línea', 'Estado', 'Técnicos', 'Horas ayer · semana', 'Abrir']);
     within(section('Activos')).getAllByRole('columnheader').forEach((h) => expect(h).toHaveAttribute('scope', 'col'));
   });
 
@@ -174,9 +232,12 @@ describe('ProjectsListPage', () => {
       expect((await screen.findAllByRole('status', { name: 'Cargando' })).length).toBeGreaterThan(0);
     });
 
-    it('vacío: cada grupo sin filas muestra su mensaje', async () => {
+    it('vacío: cada grupo sin filas muestra su mensaje (sin filtros) o el de filtros (con año o cliente)', async () => {
       mocks.repo.listProjects.mockResolvedValue({ rows: [], total: 0 });
       setup();
+      // con el año en curso activo por defecto, el vacío se explica por los filtros
+      expect((await screen.findAllByText('Ningún proyecto coincide con los filtros.')).length).toBeGreaterThan(0);
+      fireEvent.change(screen.getByLabelText('Año'), { target: { value: '' } });
       expect(await screen.findByText('No hay proyectos activos.')).toBeInTheDocument();
     });
 

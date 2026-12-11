@@ -62,8 +62,15 @@ export const APP_ROUTES = Object.freeze([
   // Campo
   route('/campo/reparaciones', 'repairs:capture', 'Informes de reparación', 'Proyecto, aerogenerador, pala y daño con captura por proceso.'),
   route('/campo/reparaciones/:damageId', 'repairs:capture', 'Detalle de daño', 'Captura del daño por proceso, con fotos y materiales.'),
+  // Portal de soporte (todo el personal): reportar, «Mis tickets» y seguimiento
+  route('/soporte', 'tickets:report', 'Portal de soporte', 'Reporta un problema y da seguimiento a tus tickets.',
+    page(() => import('@/pages/soporte/SupportPortalPage'))),
+  route('/soporte/nuevo', 'tickets:report', 'Reportar un problema', 'Título, qué pasó, parte del sistema y archivos adjuntos.',
+    page(() => import('@/pages/soporte/SupportNewTicketPage'))),
+  route('/soporte/:id', 'tickets:report', 'Detalle de ticket', 'Reporte original, progreso y respuestas de TI.',
+    page(() => import('@/pages/soporte/SupportTicketPage'))),
   // TI
-  route('/ti/tickets', 'tickets:manage', 'Tickets', 'Bandeja de incidencias con severidad, módulo y reportante.',
+  route('/ti/tickets','tickets:manage', 'Tickets', 'Bandeja de incidencias con severidad, módulo y reportante.',
     page(() => import('@/pages/ti/TicketsPage'))),
   route('/ti/tickets/:id', 'tickets:manage', 'Detalle de ticket', 'Contexto, conversación y atención de un ticket.',
     page(() => import('@/pages/ti/TicketDetailPage'))),

@@ -539,15 +539,15 @@ describe('AdminRegistryPage: Clientes con contactos y pestaña «Contactos sin a
 
 describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => {
   const ANA = {
-    id: 'u1', full_name: 'Ana Ruiz', first_name: 'Ana', last_name: 'Ruiz', second_last_name: null, employee_number: 1042,
+    id: 'u1', full_name: 'Ana Ruiz', first_name: 'Ana', last_name: 'Ruiz', second_last_name: null,
     hire_date: '2020-01-15', work_email: 'ana@vnd.com', department: 'Operaciones', area: null,
-    position_type: null, shift_type: null, technician_role: null, is_active: true,
+    position_type: null, technician_role: null, is_active: true,
     job_position_id: 'p1', manager_id: 'u2',
     job_positions: { name: 'PLANNER', company: 'VND GROUP' }, manager: { full_name: 'Luis Mora' },
     // aunque llegara (no debe: el select no lo pide), la tarjeta nunca muestra datos personales
     curp: 'RUIA900101MDFXXX00', nss: '12345678901',
   };
-  const LUIS = { ...ANA, id: 'u2', full_name: 'Luis Mora', manager_id: null, manager: null, job_positions: null, job_position_id: null, hire_date: null, work_email: null, department: null, employee_number: null };
+  const LUIS = { ...ANA, id: 'u2', full_name: 'Luis Mora', manager_id: null, manager: null, job_positions: null, job_position_id: null, hire_date: null, work_email: null, department: null };
   const PUESTOS = [
     { id: 'p1', name: 'PLANNER', company: 'VND GROUP' },
     { id: 'p2', name: 'PLANNER', company: 'SALVACON' },
@@ -601,19 +601,18 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
     fireEvent.change(field('Apellido paterno'), { target: { value: 'Díaz' } });
     fireEvent.change(puesto, { target: { value: 'p2' } });
     fireEvent.change(screen.getByLabelText(/^Jefe directo/), { target: { value: 'u1' } });
-    fireEvent.change(field('No. de empleado'), { target: { value: '2001' } });
     fireEvent.change(field('Fecha de ingreso'), { target: { value: '2024-03-05' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar colaborador' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
     expect(mocks.writes[0].table).toBe('collaborators');
     expect(mocks.writes[0].payload).toMatchObject({
-      full_name: 'Beto Díaz', job_position_id: 'p2', manager_id: 'u1', employee_number: 2001, hire_date: '2024-03-05',
+      full_name: 'Beto Díaz', job_position_id: 'p2', manager_id: 'u1', hire_date: '2024-03-05',
       is_active: true, work_email: null,
     });
     expect(Object.keys(mocks.writes[0].payload)).not.toEqual(expect.arrayContaining(['curp', 'nss', 'rfc']));
   });
 
-  it('edición: un colaborador no puede ser su propio jefe y el no. de empleado debe ser entero', async () => {
+  it('edición: un colaborador no puede ser su propio jefe y guarda puesto y jefe por id', async () => {
     mocks.result = { data: [ANA, LUIS], error: null };
     renderAt('rh');
     fireEvent.click(within(await cardOf('Ana Ruiz')).getByRole('button', { name: /Editar/ }));
@@ -621,15 +620,12 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
     await waitFor(() => expect(within(jefe).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin jefe directo', 'Luis Mora']));
     expect(jefe).toHaveValue('u2');
     expect(field('Fecha de ingreso')).toHaveValue('2020-01-15');
-    fireEvent.change(field('No. de empleado'), { target: { value: '10.5' } });
-    fireEvent.submit(nombre().closest('form'));
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Los valores numéricos deben ser mayores que cero.' })));
-    expect(mocks.writes).toHaveLength(0);
-    fireEvent.change(field('No. de empleado'), { target: { value: '1043' } });
+    expect(screen.queryByLabelText(/No\. de empleado/)).toBeNull(); // el no. de empleado ya no existe
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
     expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'collaborators', val: 'u1' });
-    expect(mocks.writes[0].payload).toMatchObject({ employee_number: 1043, manager_id: 'u2', job_position_id: 'p1' });
+    expect(mocks.writes[0].payload).toMatchObject({ manager_id: 'u2', job_position_id: 'p1' });
+    expect(mocks.writes[0].payload).not.toHaveProperty('employee_number');
   });
 
   it('Puestos: pestaña propia con conteo de colaboradores (singular/plural) y alta', async () => {
@@ -677,7 +673,7 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
 });
 
 describe('AdminRegistryPage: filtros de Recursos Humanos', () => {
-  const base = {"first_name":null,"last_name":null,"second_last_name":null,"employee_number":null,"hire_date":null,"work_email":null,"department":null,"area":null,"position_type":null,"shift_type":null,"technician_role":null,"job_position_id":null,"manager_id":null,"manager":null};
+  const base = {"first_name":null,"last_name":null,"second_last_name":null,"hire_date":null,"work_email":null,"department":null,"area":null,"position_type":null,"technician_role":null,"job_position_id":null,"manager_id":null,"manager":null};
   const mk = (id, name, extra) => ({ ...base, id, full_name: name, is_active: true, job_positions: null, ...extra });
   const DATOS = [
     mk('a', 'Ana Activa', { job_positions: { name: 'TECNICO', company: 'VND GROUP' } }),

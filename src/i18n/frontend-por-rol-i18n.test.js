@@ -12,8 +12,14 @@ import { SEVERITY_LABEL, STATUS_LABEL } from '../pages/ti/ticketView';
 // Front-end por rol: todo texto fijo que pasa por tx() (literal en el archivo o dato de una constante)
 // debe tener su traducción al inglés en literals.en.json.
 const FILES = [
-  'src/components/ReportProblemButton.jsx',
   'src/components/auth/ForbiddenPage.jsx',
+  'src/components/support/AttachmentPicker.jsx',
+  'src/components/support/AttachmentList.jsx',
+  'src/components/support/SupportProgress.jsx',
+  'src/components/support/TicketThread.jsx',
+  'src/pages/soporte/SupportPortalPage.jsx',
+  'src/pages/soporte/SupportNewTicketPage.jsx',
+  'src/pages/soporte/SupportTicketPage.jsx',
   'src/components/feedback/PageState.jsx',
   'src/components/feedback/OfflineBanner.jsx',
   'src/components/feedback/InDevelopment.jsx',

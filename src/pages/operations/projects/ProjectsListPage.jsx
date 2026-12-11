@@ -10,7 +10,8 @@ import ListTemplate from '@/components/templates/ListTemplate';
 import FilterBar from '@/components/ui/FilterBar';
 import Pill from '@/components/ui/Pill';
 import OfflineBanner from '@/components/feedback/OfflineBanner';
-import { BTN_PRIMARY } from '@/lib/classes';
+import { BTN_PRIMARY, INPUT } from '@/lib/classes';
+import { cn } from '@/lib/utils';
 import ProjectGroup from './ProjectGroup';
 import { LINE_LOCK, OWN_ROLES, ROLE_BANNERS } from './projectView';
 
@@ -32,6 +33,10 @@ const ProjectsListPage = () => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [chosenLine, setChosenLine] = useState('Todas');
+  // Filtros del mockup: cliente y año de inicio (por defecto, el año en curso)
+  const [clientId, setClientId] = useState('');
+  const [year, setYear] = useState(() => String(new Date().getFullYear()));
+  const [clients, setClients] = useState([]);
   const [collapsed, setCollapsed] = useState({});
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -59,6 +64,27 @@ const ProjectsListPage = () => {
       cancelled = true;
     };
   }, []);
+
+  // Clientes con proyectos para el filtro «Cliente»
+  useEffect(() => {
+    let cancelled = false;
+    getProjectsRepository()
+      .listProjectClients()
+      .then((rows) => !cancelled && setClients(rows))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Años de la lista: del último al primero con proyectos. Si el año en curso no existe en los datos, se muestran todos.
+  const years = summary?.fromYear && summary?.toYear
+    ? Array.from({ length: summary.toYear - summary.fromYear + 1 }, (_, i) => String(summary.toYear - i))
+    : [];
+  useEffect(() => {
+    if (years.length > 0 && year && !years.includes(year)) setYear('');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary]);
 
   useEffect(() => {
     if (!own) return undefined;
@@ -123,7 +149,46 @@ const ProjectsListPage = () => {
               options: LINES.map((l) => ({ value: l, label: tx(l), disabled: Boolean(lock) && l !== lock })),
             },
           ]}
-        />
+        >
+          <label htmlFor="projects-client" className="flex items-center gap-2 text-sm text-info">
+            {tx('Cliente')}
+            <select
+              id="projects-client"
+              value={clientId}
+              onChange={(e) => {
+                setClientId(e.target.value);
+                setPage(1);
+              }}
+              className={cn(INPUT, 'h-10 w-auto min-w-[10rem] max-w-[16rem] text-ink')}
+            >
+              <option value="">{tx('Todos')}</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor="projects-year" className="flex items-center gap-2 text-sm text-info">
+            {tx('Año')}
+            <select
+              id="projects-year"
+              value={year}
+              onChange={(e) => {
+                setYear(e.target.value);
+                setPage(1);
+              }}
+              className={cn(INPUT, 'h-10 w-auto min-w-[6rem] text-ink')}
+            >
+              <option value="">{tx('Todos')}</option>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </label>
+        </FilterBar>
       }
     >
       {groups.map((group) => (
@@ -132,6 +197,8 @@ const ProjectsListPage = () => {
           group={group}
           line={line === 'Todas' ? undefined : line}
           search={search}
+          clientId={clientId}
+          year={year}
           ownerEmail={own ? ownerEmail || undefined : undefined}
           enabled={!own || ownerEmail !== undefined}
           own={own}

@@ -122,7 +122,6 @@ const COLLABORATOR_COLUMNS = [
   { key: 'position_name', label: 'Puesto' },
   { key: 'position_company', label: 'Empresa' },
   { key: 'manager_name', label: 'Jefe directo' },
-  { key: 'employee_number', label: 'No. de empleado' },
   { key: 'area', label: 'Área' },
   { key: 'department', label: 'Departamento' },
   { key: 'work_email', label: 'Correo de trabajo' },
@@ -136,7 +135,6 @@ const COLLABORATOR_COLUMNS = [
   { key: 'job_position_id', label: 'Puesto', searchable: false },
   { key: 'manager_id', label: 'Jefe directo', searchable: false },
   { key: 'position_type', label: 'Tipo de puesto' },
-  { key: 'shift_type', label: 'Turno' },
 ];
 
 const JOB_POSITION_COLUMNS = [
@@ -430,7 +428,7 @@ export const ADMIN_REGISTRIES = Object.freeze([
           hideEmpty: true,
           subtitle: { key: 'position_name', icon: Briefcase },
           fields: [
-            { key: 'position_company' }, { key: 'employee_number' }, { key: 'manager_name', span: 2 },
+            { key: 'position_company' }, { key: 'manager_name', span: 2 },
             { key: 'area' }, { key: 'department' }, { key: 'work_email', span: 2 },
             { key: 'hire_date' }, { key: 'technician_role' },
           ],
@@ -450,24 +448,24 @@ export const ADMIN_REGISTRIES = Object.freeze([
           },
           groups: [
             { title: 'Nombre', fields: ['first_name', 'last_name', 'second_last_name'] },
-            { title: 'Puesto y equipo', fields: ['job_position_id', 'manager_id', 'department', 'shift_type', 'technician_role'] },
-            { title: 'Contrato y contacto', fields: ['employee_number', 'hire_date', 'work_email', 'is_active'] },
+            { title: 'Puesto y equipo', fields: ['job_position_id', 'manager_id', 'department', 'technician_role'] },
+            { title: 'Contrato y contacto', fields: ['hire_date', 'work_email', 'is_active'] },
           ],
           fields: [
             { key: 'full_name', required: true, hidden: true },
             { key: 'first_name' }, { key: 'last_name' }, { key: 'second_last_name' },
             { key: 'job_position_id', input: 'relation', relation: { table: 'job_positions', label: ['name', 'company'], order: 'name', empty: 'Sin puesto' } },
             { key: 'manager_id', input: 'relation', relation: { table: 'collaborators', label: 'full_name', order: 'full_name', empty: 'Sin jefe directo' } },
-            { key: 'department' }, { key: 'shift_type' }, { key: 'technician_role' },
-            { key: 'employee_number', input: 'integer' }, { key: 'hire_date', input: 'date' },
+            { key: 'department' }, { key: 'technician_role' },
+            { key: 'hire_date', input: 'date' },
             { key: 'work_email', input: 'email' }, { key: 'is_active', input: 'boolean', required: true },
           ],
         },
         source: {
           table: 'collaborators',
           select:
-            'id, full_name, first_name, last_name, second_last_name, employee_number, hire_date, work_email, department, area, ' +
-            'position_type, shift_type, technician_role, is_active, job_position_id, manager_id, ' +
+            'id, full_name, first_name, last_name, second_last_name, hire_date, work_email, department, area, ' +
+            'position_type, technician_role, is_active, job_position_id, manager_id, ' +
             'job_positions(name, company), manager:collaborators!manager_id(full_name)',
           order: 'full_name',
           map: ({ job_positions, manager, ...row }) => ({

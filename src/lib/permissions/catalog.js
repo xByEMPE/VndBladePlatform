@@ -9,8 +9,8 @@ export const ROLE_KEYS = Object.freeze([
 
 // Textos en español; quien los muestre los pasa por tx().
 export const ROLE_LABELS = Object.freeze({
-  ti_lead: 'DEV master',
-  ti_dev: 'DEV',
+  ti_lead: 'Master Dev',
+  ti_dev: 'Desarrollador',
   planner_palas: 'Planner palas',
   planner_mtto: 'Planner mantenimiento',
   supervisor: 'Supervisor',
@@ -132,8 +132,14 @@ export const can = (permissions, permission) => {
 // tenían los ítems del menú que dependen del rol heredado y se ve bien con «Ver como».
 const LEGACY_BY_KEY = Object.freeze({
   ti_lead: 'dev', ti_dev: 'dev', planner_palas: 'management', planner_mtto: 'management', supervisor: 'management',
-  coord_palas: 'management', comercial: 'management', gestor_doc: 'management', quality: 'management',
-  hse: 'management', hr_admin: 'management', repairer: 'technician', auxiliar: 'technician', client: 'client',
+  coord_palas: 'management', comercial: 'management', gestor_doc: 'management', quality: 'technician',
+  hse: 'technician', hr_admin: 'management', repairer: 'technician', auxiliar: 'technician', client: 'client',
 });
 
-export const legacyRoleFor = (roleKey) => LEGACY_BY_KEY[roleKey] ?? null;
+// Categoría que se muestra junto al rol: «Administrativo» (planners, supervisor, coordinador, comercial, gestor documental)
+// y «Gerencia» (RH). HSE, Calidad, TI, técnicos y clientes no llevan categoría.
+const ADMIN_CATEGORY_KEYS = Object.freeze(['planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc']);
+export const roleCategoryFor = (roleKey) =>
+  ADMIN_CATEGORY_KEYS.includes(roleKey) ? 'Administrativo' : roleKey === 'hr_admin' ? 'Gerencia' : null;
+
+export const legacyRoleFor =(roleKey) => LEGACY_BY_KEY[roleKey] ?? null;

@@ -1,6 +1,31 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getCurrentUserRole, getCurrentSubRole, getCurrentRoleKey, onRoleChange } from '@/utils/userManagement';
 import { ROLE_KEYS, roleKeyFor, permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
+
+const ROLE_RETRIES = 4;
+const ROLE_RETRY_MS = 500;
+
+/**
+ * Rol fino de quien está conectado. `known` es false solo cuando todavía no se conoce el usuario (sin sesión lista):
+ * un management sin sub-rol, por ejemplo, sí es «conocido» (y no tiene rol efectivo).
+ */
+const resolveRoleKey = async () => {
+  let key = null;
+  try {
+    key = await getCurrentRoleKey();
+  } catch {
+    key = null;
+  }
+  if (ROLE_KEYS.includes(key)) return { key, known: true };
+  const role = await getCurrentUserRole();
+  if (role == null) return { key: null, known: false };
+  const subRole = role === 'management' ? await getCurrentSubRole() : null;
+  // «client» también es lo que devuelve getCurrentUserRole cuando aún no encuentra a la persona (sesión recién iniciada):
+  // no se da por definitivo hasta reintentar; un cliente real solo espera unos segundos más.
+  // (getCurrentSubRole también devuelve null cuando la consulta falla: un management sin sub-rol se reintenta igual)
+  const derived = roleKeyFor(role, subRole);
+  return { key: derived, known: role !== 'client' && derived !== null };
+};
 
 const PermissionsContext = createContext(null);
 
@@ -12,7 +37,11 @@ export const PermissionsProvider = ({ children, userId = null }) => {
   const [loading, setLoading] = useState(true);
   const [realRoleKey, setRealRoleKey] = useState(null);
 
+  // Cada carga lleva un número: si otra empieza mientras una reintenta, la vieja ya no pisa el resultado de la nueva
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;    const isCurrent = () => seq === loadSeq.current;
     if (!userId) {
       // Sin sesión no hay rol que consultar
       setRealRoleKey(null);
@@ -21,23 +50,21 @@ export const PermissionsProvider = ({ children, userId = null }) => {
     }
     setLoading(true);
     try {
-      // El rol fino sale de la base (staff_members.role_key); si ahí no existe o falla, se deriva de rol + sub-rol.
+      // Justo después de iniciar sesión la consulta puede llegar antes de que la sesión esté lista: el rol viene vacío y el
+      // menú se quedaba solo con «Mi panel». Si no se conoce el rol, se reintenta unas veces antes de darlo por vacío.
       let key = null;
-      try {
-        key = await getCurrentRoleKey();
-      } catch {
-        key = null;
-      }
-      if (!ROLE_KEYS.includes(key)) {
-        const role = await getCurrentUserRole();
-        const subRole = role === 'management' ? await getCurrentSubRole() : null;
-        key = roleKeyFor(role, subRole);
+      for (let i = 0; i < ROLE_RETRIES; i += 1) {
+        const result = await resolveRoleKey();        if (!isCurrent()) return;
+        key = result.key;
+        if (result.known || i === ROLE_RETRIES - 1) break;
+        await new Promise((resolve) => setTimeout(resolve, ROLE_RETRY_MS));
+        if (!isCurrent()) return;
       }
       setRealRoleKey(key);
     } catch {
-      setRealRoleKey(null);
+      if (isCurrent()) setRealRoleKey(null);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, [userId]);
 
@@ -62,6 +89,9 @@ export const PermissionsProvider = ({ children, userId = null }) => {
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
 };
+
+/** Igual que usePermissions, pero devuelve null fuera del proveedor (componentes que también se usan sin él). */
+export const useOptionalPermissions = () => useContext(PermissionsContext);
 
 export const usePermissions = () => {
   const ctx = useContext(PermissionsContext);

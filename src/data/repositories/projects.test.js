@@ -95,6 +95,40 @@ describe('listProjects', () => {
     expect(opsOf(call, 'is')[0]).toEqual(['is', 'commercial_approved_at', null]);
   });
 
+  it('cliente (UUID válido) filtra por client_id; un valor que no es UUID se ignora', async () => {
+    state.responses.projects_backoffice = { data: [], count: 0, error: null };
+    const CLIENT = '11111111-1111-4111-8111-111111111111';
+    await repo.listProjects({ group: 'activos', clientId: CLIENT });
+    await repo.listProjects({ group: 'activos', clientId: "x'; drop table projects" });
+    const [withClient, bad] = callsOf('projects_backoffice');
+    expect(opsOf(withClient, 'eq')).toContainEqual(['eq', 'client_id', CLIENT]);
+    expect(opsOf(bad, 'eq').find((o) => o[1] === 'client_id')).toBeUndefined();
+  });
+
+  it('año filtra por fecha de inicio dentro de ese año; un año inválido se ignora', async () => {
+    state.responses.projects_backoffice = { data: [], count: 0, error: null };
+    await repo.listProjects({ group: 'concluidos', year: '2024' });
+    await repo.listProjects({ group: 'concluidos', year: 'abc' });
+    await repo.listProjects({ group: 'concluidos', year: 99999 });
+    const [ok, nan, huge] = callsOf('projects_backoffice');
+    expect(opsOf(ok, 'gte')).toContainEqual(['gte', 'start_date', '2024-01-01']);
+    expect(opsOf(ok, 'lte')).toContainEqual(['lte', 'start_date', '2024-12-31']);
+    for (const c of [nan, huge]) expect(opsOf(c, 'gte').find((o) => o[1] === 'start_date')).toBeUndefined();
+  });
+
+  it('listProjectClients: clientes con proyectos, sin repetir y por nombre', async () => {
+    state.responses.projects_backoffice = {
+      data: [
+        { client_id: 'b', client: { name: 'Viento del Norte' } },
+        { client_id: 'a', client: [{ name: 'Eólica del Golfo' }] },
+        { client_id: 'b', client: { name: 'Viento del Norte' } },
+        { client_id: 'c', client: null },
+      ],
+      error: null,
+    };
+    expect(await repo.listProjectClients()).toEqual([{ id: 'a', name: 'Eólica del Golfo' }, { id: 'b', name: 'Viento del Norte' }]);
+  });
+
   it('sin awaitingCommercial no filtra por flujo ni por aprobación', async () => {
     state.responses.projects_backoffice = { data: [], count: 0, error: null };
     await repo.listProjects({ group: 'planeados' });

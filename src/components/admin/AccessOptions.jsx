@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { KeyRound } from 'lucide-react';
 import { tx } from '@/i18n/tx';
 import { usePermissions } from '@/contexts/PermissionsContext';
-import { ROLE_KEYS, ROLE_LABELS } from '@/lib/permissions/catalog';
+import { ROLE_LABELS } from '@/lib/permissions/catalog';
+import { grantableRoles } from '@/lib/permissions/grantable';
 import { Field } from '@/components/projects/formKit';
 import { INPUT } from '@/lib/classes';
 
-/** Roles que se pueden dar al crear un acceso: todos menos cliente y DEV master; «DEV» solo lo da el DEV master. */
-export const grantableRoles = (isMaster) => ROLE_KEYS.filter((k) => k !== 'client' && k !== 'ti_lead' && (k !== 'ti_dev' || isMaster));
 
 /**
  * «Crear acceso al sistema» en el alta de un colaborador (solo Recursos Humanos, DEV master y DEV). Marca la casilla y elige el rol; por

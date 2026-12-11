@@ -43,11 +43,11 @@ beforeEach(() => {
 });
 
 describe('MyPanelPage', () => {
-  it('muestra Mi panel con la fecha y el rol', async () => {
+  it('muestra Mi panel con la fecha, sin chip de rol', async () => {
     setup('planner_palas');
     expect(await screen.findByRole('heading', { level: 1, name: 'Mi panel' })).toBeInTheDocument();
     expect(screen.getByText(/jueves, 10 de diciembre de 2026/i)).toBeInTheDocument();
-    expect(screen.getByText('Planner palas')).toBeInTheDocument();
+    expect(screen.queryByText('Planner palas')).toBeNull();
   });
 
   it('planners: el bloque de semanales aparece solo los lunes', async () => {

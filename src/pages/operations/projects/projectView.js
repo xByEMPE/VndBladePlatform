@@ -42,5 +42,5 @@ export const ROLE_BANNERS = Object.freeze({
   comercial: 'Vista de Gestor comercial: ves los proyectos planeados para aprobarlos o rechazarlos.',
   repairer: 'Ves solo los proyectos donde estás asignado.',
   auxiliar: 'Ves solo los proyectos donde estás asignado.',
-  ti_dev: 'Como DEV, tus cambios quedan pendientes hasta que el DEV master los apruebe.',
+  ti_dev: 'Como Desarrollador, tus cambios quedan pendientes hasta que el Master Dev los apruebe.',
 });

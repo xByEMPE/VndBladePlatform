@@ -4,12 +4,14 @@ import { Helmet } from "react-helmet";
 import { useTranslation } from "react-i18next";
 import { MotionConfig } from "framer-motion";
 import { Users, Shield, Terminal, Wrench, User } from "lucide-react";
-import RegisterStaffPanel from "@/pages/admin/RegisterStaffPanel";
 import DeleteUserDialog from "@/pages/admin/DeleteUserDialog";
 import { supabase } from "@/lib/supabase";
 import { fetchAllPeople } from "@/utils/people";
 import { toast } from "@/components/ui/use-toast";
 import { isMasterDevEmail } from "@/lib/masterDev";
+import { ROLE_LABELS } from "@/lib/permissions/catalog";
+import { createStaffAccess } from "@/lib/createStaffAccess";
+import TempPasswordDialog from "@/components/admin/TempPasswordDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import PageHeader from "@/components/layout/PageHeader";
 import BentoCard from "@/components/ui/BentoCard";
@@ -38,6 +40,7 @@ const AdminPage = () => {
   const callerIsDev = isMaster || currentRole === "dev";
   // Eliminar usuarios: SOLO el Master Dev y gerencia con sub-rol RH (la base lo vuelve a validar).
   const canDelete = isMaster || (currentRole === "management" && currentRow?.sub_role === "hr");
+  const [issued, setIssued] = useState(null); // acceso recién creado (contraseña temporal, se muestra una sola vez)
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("all");
   const [stats, setStats] = useState({
@@ -86,28 +89,28 @@ const AdminPage = () => {
     }
   };
 
-  const updateUserRole = async (userId, newRole, newSubRole = null) => {
+  // Cambia el rol de la plataforma de una cuenta de personal (DEV master, DEV, Técnico, HSE…). La base deriva de ahí el
+  // rol de acceso y el sub-rol, y valida quién puede (set_user_role_key).
+  const updateUserRole = async (userId, newRoleKey) => {
     // Reglas del Master Dev (la BD las vuelve a validar):
-    // solo él asigna 'dev', su fila está protegida y los demás no cambian su propio rol.
+    // solo él asigna «Desarrollador», su fila está protegida y los demás no cambian su propio rol.
     const target = users.find((u) => u.id === userId);
     if (!callerIsDev && target?.role === "dev") return; // gerencia no toca cuentas dev
-    if (!isMaster && (userId === currentUserId || newRole === "dev" || isMasterDevEmail(target?.email))) return;
+    if (isMasterDevEmail(target?.email)) return;
+    if (!isMaster && (userId === currentUserId || newRoleKey === "ti_dev")) return;
     try {
-      // Rol y sub-rol viajan juntos: la base exige sub_role para 'management' y lo prohíbe para el resto.
-      const subRole = newRole === "management" ? newSubRole : null;
-      const { error } = await supabase.rpc("update_user_role", {
+      const { error } = await supabase.rpc("set_user_role_key", {
         target_user_id: userId,
-        new_role: newRole,
-        new_sub_role: subRole,
+        new_role_key: newRoleKey,
       });
 
       if (error) throw error;
 
-      // La fila cambia al momento; la recarga silenciosa confirma con lo que guardó la base.
-      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: newRole, sub_role: subRole } : u)));
+      // La fila cambia al momento; la recarga silenciosa confirma con lo que guardó la base (rol de acceso y sub-rol).
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role_key: newRoleKey } : u)));
       toast({
         title: t("messages.success"),
-        description: t("admin.messages.roleUpdated", { role: t(`roles.${newRole}`, newRole) }),
+        description: t("admin.messages.roleUpdated", { role: tx(ROLE_LABELS[newRoleKey] ?? newRoleKey) }),
         variant: "default",
       });
 
@@ -122,23 +125,8 @@ const AdminPage = () => {
     }
   };
 
-  // «Registrar Usuario»: crea de una vez la cuenta de acceso del personal interno y su fila en staff_members
-  // (nunca en user_profiles), con la contraseña inicial que define quien registra. Lo hace la función
-  // admin-create-staff-user (en Docker la imita el gateway local); la base valida quién registra a quién.
-  // Devuelve "" si salió bien o el mensaje a mostrar dentro del modal.
-  const registerStaff = async ({ fullName, email, role, subRole, password }) => {
-    const normalized = email.trim().toLowerCase();
-    const { error } = await supabase.functions.invoke("admin-create-staff-user", {
-      body: { full_name: fullName.trim(), email: normalized, role, sub_role: subRole, password },
-    });
-    if (error) return (await functionErrorMessage(error)) || tx("No se pudo completar la operación.");
-    toast({
-      title: tx("Usuario registrado"),
-      description: tx("{{email}} ya puede iniciar sesión con su contraseña inicial.", { email: normalized }),
-    });
-    await loadAdminData({ silent: true });
-    return "";
-  };
+  // Las cuentas nuevas ya no se registran a mano aquí: nacen desde el alta del colaborador o con «Crear acceso» en
+  // «Colaboradores por puesto» (contraseña temporal y rol por puesto).
 
   // Mensaje legible del cuerpo de una Edge Function (o de su equivalente local en Docker).
   const functionErrorMessage = async (error) => {
@@ -163,11 +151,27 @@ const AdminPage = () => {
     return "";
   };
 
+  // Dar acceso a un colaborador que aún no tiene cuenta (RH, DEV master y DEV): rol por puesto y contraseña temporal.
+  const canCreateAccess = isMaster || currentRole === "dev" || currentRow?.role_key === "hr_admin";
+  const createAccessFor = async (row) => {
+    const res = await createStaffAccess({ name: row.name, email: row.email, roleKey: row.roleKey });
+    if (!res.ok) {
+      toast({
+        title: tx("No se pudo crear el acceso"),
+        description: res.message || tx("Intenta de nuevo o avisa al administrador."),
+        variant: "destructive",
+      });
+      return;
+    }
+    setIssued(res.access);
+    await loadAdminData({ silent: true }); // la cuenta nueva aparece de inmediato en «Usuarios registrados»
+  };
+
   const filteredUsers = users.filter((user) => {
     const matchesSearch =
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.full_name?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = filterRole === "all" || user.role === filterRole;
+    const matchesRole = filterRole === "all" || (user.role === "client" ? filterRole === "client" : user.role_key === filterRole);
     return matchesSearch && matchesRole;
   });
 
@@ -234,11 +238,6 @@ const AdminPage = () => {
             </BentoCard>
           </Reveal>
 
-          {/* Registrar Usuario: tarjeta plegable (mismo patrón que «Nuevo Proyecto»), debajo del panel de estadísticas */}
-          <Reveal delay={0.08}>
-            <RegisterStaffPanel allowDev={isMaster} onSubmit={registerStaff} />
-          </Reveal>
-
           {/* Gestión de Usuarios */}
           <Reveal delay={0.1}>
             <UsersSection
@@ -259,11 +258,13 @@ const AdminPage = () => {
 
           {/* Colaboradores activos con el rol que les toca por su puesto, y si ya tienen cuenta */}
           <Reveal delay={0.12}>
-            <CollaboratorsByPositionSection accounts={users} />
+            <CollaboratorsByPositionSection accounts={users} onCreateAccess={canCreateAccess ? createAccessFor : undefined} />
           </Reveal>
 
         </div>
       </div>
+
+      <TempPasswordDialog access={issued} onClose={() => setIssued(null)} />
 
       {deleteTarget && (
         <DeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} onConfirm={deleteUser} />

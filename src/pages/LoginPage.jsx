@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import ThemeToggle from '@/components/ThemeToggle';
+import { useTheme } from '@/contexts/ThemeContext';
 import AuthField from '@/components/auth/AuthField';
 import AuthAlert from '@/components/auth/AuthAlert';
 import AuthButton from '@/components/auth/AuthButton';
@@ -22,6 +24,7 @@ const LOGIN_LABEL = "text-ink transition-colors group-focus-within:text-brand";
 const LOGIN_INPUT = "h-auto sm:h-auto rounded-xl !py-[clamp(0.5rem,1.5dvh,0.875rem)] bg-surface-card/80 shadow-inner duration-300 focus:bg-surface-card focus:ring-4 focus:ring-brand/10 focus:-translate-y-px";
 
 const LoginPage = ({ onLogin }) => {
+  const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -274,8 +277,10 @@ const LoginPage = ({ onLogin }) => {
           </g>
         </svg>
 
-        <div className="absolute top-2.5 right-3 z-20">
+        {/* Preferencias: idioma y modo claro/oscuro, en el mismo orden que el encabezado */}
+        <div className="absolute top-2.5 right-3 z-20 flex items-center gap-2">
           <LanguageSwitcher compact />
+          <ThemeToggle mode={theme} onToggle={toggleTheme} />
         </div>
 
         <motion.div 

@@ -2,9 +2,7 @@ import React, { Suspense, lazy, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tx, dateLocale } from '@/i18n/tx';
 import { usePermissions } from '@/contexts/PermissionsContext';
-import { ROLE_LABELS } from '@/lib/permissions/catalog';
 import DashboardTemplate from '@/components/templates/DashboardTemplate';
-import RoleChip from '@/components/ui/RoleChip';
 import ServiceLineBadge from '@/components/ui/ServiceLineBadge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import OfflineBanner from '@/components/feedback/OfflineBanner';
@@ -34,7 +32,7 @@ const TI_ROLES = ['ti_lead', 'ti_dev'];
  */
 const MyPanelPage = () => {
   useTranslation();
-  const { loading, effectiveRoleKey, legacyRole } = usePermissions();
+  const { loading, effectiveRoleKey } = usePermissions();
   const today = useToday();
   const [tab, setTab] = useState('panel');
 
@@ -70,7 +68,6 @@ const MyPanelPage = () => {
         subtitle: longDate(today),
         actions: (
           <>
-            <RoleChip role={legacyRole ?? ''} label={tx(ROLE_LABELS[effectiveRoleKey])} />
             {config.line ? <ServiceLineBadge line={config.line} /> : null}
           </>
         ),

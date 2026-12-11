@@ -2,16 +2,18 @@ import { tx } from '@/i18n/tx';
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { User, FileCheck2, ChevronDown, UserPlus, LogOut } from 'lucide-react';
+import { User, FileCheck2, ChevronDown, UserPlus, LogOut, Ticket, GitMerge } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GLOW_BUTTON_ACTIVE, GLOW_BUTTON_BASE, GLOW_BUTTON_HOVER } from '@/lib/classes';
+import { useOptionalPermissions } from '@/contexts/PermissionsContext';
 
 /**
  * Cápsula interactiva de perfil del navbar con menú desplegable:
- * - Perfil: visible para todos los roles autenticados.
- * - Gestión de Usuarios (antes «Configuración», /settings): gerencia y dev vía `canConfigure`.
- * - Auditoría y Registros: exclusivo para rol 'dev'.
- * - Cerrar Sesión: al final, separado; solo si se pasa `onLogout` (abre la confirmación del encabezado).
+ * - Mi perfil: visible para todos los roles autenticados.
+ * - Gestión de usuarios (/settings): gerencia y dev vía `canConfigure`.
+ * - «Herramientas de TI» (solo rol 'dev'): Tickets (con el contador de abiertos), Aprobación de cambios (solo el Master Dev),
+ *   Gestión de usuarios y Auditoría y registros.
+ * - Cerrar sesión: al final, separado; solo si se pasa `onLogout` (abre la confirmación del encabezado).
  * @param {{ email: string, role: string, isDev?: boolean, canConfigure?: boolean, onLogout?: () => void }} props
  */
 // Opción del menú: neutra por defecto; azul translúcido solo en hover o cuando la ruta está activa.
@@ -24,12 +26,26 @@ const itemClass = (active) =>
       : 'border-transparent text-ink hover:border-info/30 hover:bg-info/15 hover:text-info'
   }`;
 
+/** Contador a la derecha de una opción (p. ej. tickets abiertos). Sin número o en cero no se dibuja. */
+const CountBadge = ({ count, label }) =>
+  count > 0 ? (
+    <span
+      aria-label={label}
+      className="ml-auto inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brand/20 px-1.5 text-[11px] font-bold leading-none text-brand"
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  ) : null;
+
 const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogout }) => {
   const { t } = useTranslation('common'); // también re-renderiza al cambiar de idioma
   const [isOpen, setIsOpen] = useState(false);
+  const [openTickets, setOpenTickets] = useState(0);
   const menuRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const perms = useOptionalPermissions();
+  const canApprove = Boolean(isDev && perms?.can?.('changes:approve'));
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -49,10 +65,35 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogou
     };
   }, []);
 
+  // Contador de tickets abiertos (solo TI): se vuelve a pedir cada vez que se abre el menú; si falla, no se muestra.
+  useEffect(() => {
+    if (!isOpen || !isDev) return undefined;
+    let cancelled = false;
+    import('@/data/repositories/ticketsRepository')
+      .then((m) => m.getTicketsRepository().ticketStats())
+      .then((s) => !cancelled && setOpenTickets(s.open))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isDev]);
+
   const handleNavigate = (path) => {
     setIsOpen(false);
     navigate(path);
   };
+
+  const manageUsers = (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => handleNavigate('/settings')}
+      className={`mt-0.5 ${itemClass(pathname === '/settings')}`}
+    >
+      <UserPlus className="h-4 w-4" />
+      <span>{tx('Gestión de usuarios')}</span>
+    </button>
+  );
 
   return (
     <div className="relative" ref={menuRef}>
@@ -98,7 +139,7 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogou
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-60 origin-top-right rounded-xl border border-line-subtle bg-surface-panel p-1.5 shadow-xl"
+          className="absolute right-0 z-50 mt-2 w-64 origin-top-right rounded-xl border border-line-subtle bg-surface-panel p-1.5 shadow-xl"
         >
           {/* Visible para TODOS los usuarios autenticados */}
           <button
@@ -108,33 +149,51 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogou
             className={itemClass(pathname === '/profile')}
           >
             <User className="h-4 w-4" />
-            <span>{tx("Perfil")}</span>
+            <span>{tx('Mi perfil')}</span>
           </button>
 
-          {/* Gestión de Usuarios (antes «Configuración», ruta /settings): gerencia y dev */}
-          {(canConfigure || isDev) && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleNavigate('/settings')}
-              className={`mt-0.5 ${itemClass(pathname === '/settings')}`}
-            >
-              <UserPlus className="h-4 w-4" />
-              <span>{tx("Gestión de Usuarios")}</span>
-            </button>
-          )}
+          {/* Gerencia (no dev): Gestión de usuarios va suelta, sin la sección de TI */}
+          {canConfigure && !isDev ? manageUsers : null}
 
-          {/* Visible SOLO para rol 'dev' */}
+          {/* Herramientas de TI: solo rol 'dev' */}
           {isDev && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleNavigate('/dev/auditoria')}
-              className={`mt-0.5 ${itemClass(pathname === '/dev/auditoria')}`}
-            >
-              <FileCheck2 className="h-4 w-4" />
-              <span>{tx("Auditoría y Registros")}</span>
-            </button>
+            <>
+              <div role="separator" className="mx-2 my-1.5 border-t border-line-subtle" />
+              <p role="presentation" className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-ink-muted">
+                {tx('Herramientas de TI')}
+              </p>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => handleNavigate('/ti/tickets')}
+                className={itemClass(pathname.startsWith('/ti/tickets'))}
+              >
+                <Ticket className="h-4 w-4" />
+                <span>{tx('Tickets')}</span>
+                <CountBadge count={openTickets} label={tx('{{n}} tickets abiertos', { n: openTickets })} />
+              </button>
+              {canApprove && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => handleNavigate('/ti/aprobaciones')}
+                  className={`mt-0.5 ${itemClass(pathname.startsWith('/ti/aprobaciones'))}`}
+                >
+                  <GitMerge className="h-4 w-4" />
+                  <span>{tx('Aprobación de cambios')}</span>
+                </button>
+              )}
+              {manageUsers}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => handleNavigate('/dev/auditoria')}
+                className={`mt-0.5 ${itemClass(pathname === '/dev/auditoria')}`}
+              >
+                <FileCheck2 className="h-4 w-4" />
+                <span>{tx('Auditoría y registros')}</span>
+              </button>
+            </>
           )}
 
           {/* Cerrar sesión: separado y en rojo sobrio; abre la confirmación del encabezado */}
@@ -151,7 +210,7 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogou
                 className={`${ITEM_BASE} border-transparent text-error-text hover:border-error-border hover:bg-error-bg`}
               >
                 <LogOut className="h-4 w-4" />
-                <span>{t('navigation.logout')}</span>
+                <span>{tx('Cerrar sesión')}</span>
               </button>
             </>
           )}

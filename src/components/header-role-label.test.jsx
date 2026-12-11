@@ -7,6 +7,7 @@ import Header from './Header';
 
 // El selector de idioma no interviene en la etiqueta del rol (y depende de localStorage)
 vi.mock('./LanguageSwitcher', () => ({ default: () => null }));
+vi.mock('@/contexts/PermissionsContext', () => ({ useOptionalPermissions: () => null })); // sin rol fino: se usa el rol de siempre
 
 const mocks = vi.hoisted(() => ({ role: 'management', subRole: 'hr', getSubRole: vi.fn() }));
 vi.mock('@/utils/userManagement', () => ({

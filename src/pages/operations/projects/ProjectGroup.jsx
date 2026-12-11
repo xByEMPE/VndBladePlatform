@@ -1,6 +1,6 @@
 import React, { useEffect, useId } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronDown } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import BentoCard from '@/components/ui/BentoCard';
@@ -27,8 +27,16 @@ const TITLE = Object.freeze({ activos: 'Activos', planeados: 'Planeados', conclu
 
 const ProjectRow = ({ row }) => {
   const note = noteFor(row);
+  const navigate = useNavigate();
+  const to = `/operaciones/proyectos/${row.id}`;
+  // Toda la fila abre el proyecto (el enlace del nombre sigue siendo el acceso para teclado y lectores de pantalla)
   return (
-    <tr className="border-b border-line-subtle last:border-0 hover:bg-surface-card/50">
+    <tr
+      onClick={(e) => {
+        if (!e.target.closest('a,button')) navigate(to);
+      }}
+      className="group cursor-pointer border-b border-line-subtle transition-colors duration-150 last:border-0 hover:bg-info/10"
+    >
       <td className="whitespace-nowrap px-4 py-3 text-xs">
         <span className="font-mono font-semibold text-ink">{row.code}</span>
         {row.isLegacy ? (
@@ -38,7 +46,7 @@ const ProjectRow = ({ row }) => {
         ) : null}
       </td>
       <td className="min-w-[14rem] px-4 py-3">
-        <Link to={`/operaciones/proyectos/${row.id}`} className={cn('text-sm font-medium text-ink hover:text-info', FOCUS_RING)}>
+        <Link to={to} className={cn('text-sm font-medium text-ink group-hover:text-info', FOCUS_RING)}>
           {row.name}
         </Link>
         <p className="text-xs text-ink-muted">
@@ -60,6 +68,9 @@ const ProjectRow = ({ row }) => {
       <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-muted" title={tx('Sin datos todavía')}>
         —
       </td>
+      <td className="w-8 px-3 py-3" aria-hidden="true">
+        <ChevronRight size={18} className="text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-info" />
+      </td>
     </tr>
   );
 };
@@ -68,17 +79,17 @@ const ProjectRow = ({ row }) => {
  * Grupo colapsable de la lista de Proyectos (Activos | Planeados | Concluidos) con sus 5 estados. Cada grupo
  * consulta por su cuenta; Concluidos se pagina.
  * @param {{
- *   group: 'activos'|'planeados'|'concluidos', line?: string, search?: string, ownerEmail?: string, enabled?: boolean,
+ *   group: 'activos'|'planeados'|'concluidos', line?: string, search?: string, clientId?: string, year?: number, ownerEmail?: string, enabled?: boolean,
  *   collapsed: boolean, onToggle: () => void, own?: boolean,
  *   page?: number, pageSize?: number, onPage?: (p: number) => void, onPageSize?: (n: number) => void
  * }} props
  */
-const ProjectGroup = ({ group, line, search, ownerEmail, enabled = true, collapsed, onToggle, own = false, page = 1, pageSize = 100, onPage, onPageSize }) => {
+const ProjectGroup = ({ group, line, search, clientId, year, ownerEmail, enabled = true, collapsed, onToggle, own = false, page = 1, pageSize = 100, onPage, onPageSize }) => {
   useTranslation();
   const headingId = useId();
   const paged = group === 'concluidos';
   const { status, rows, total, error, reload } = useProjectList(
-    { group, line, search: search || undefined, ownerEmail, page: paged ? page : 1, pageSize },
+    { group, line, search: search || undefined, clientId: clientId || undefined, year: year || undefined, ownerEmail, page: paged ? page : 1, pageSize },
     enabled,
   );
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -91,7 +102,7 @@ const ProjectGroup = ({ group, line, search, ownerEmail, enabled = true, collaps
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
   const state = status === 'loading' && rows.length === 0 ? 'loading' : status === 'error' ? 'error' : rows.length === 0 ? 'empty' : 'ready';
-  const emptyText = own ? 'No tienes proyectos asignados en este grupo.' : search ? 'Ningún proyecto coincide con la búsqueda.' : EMPTY_TEXT[group];
+  const emptyText = own ? 'No tienes proyectos asignados en este grupo.' : clientId || year ? 'Ningún proyecto coincide con los filtros.' : search ? 'Ningún proyecto coincide con la búsqueda.' : EMPTY_TEXT[group];
 
   return (
     <section aria-labelledby={headingId}>
@@ -126,6 +137,7 @@ const ProjectGroup = ({ group, line, search, ownerEmail, enabled = true, collaps
                         {tx(h)}
                       </th>
                     ))}
+                    <th scope="col" className={TH}><span className="sr-only">{tx('Abrir')}</span></th>
                   </tr>
                 </thead>
                 <tbody>

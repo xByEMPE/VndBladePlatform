@@ -10,6 +10,8 @@ import { useTheme } from '@/contexts/ThemeContext';
 import UserProfile from '@/components/layout/UserProfile';
 import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
 import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
+import { ROLE_LABELS, roleCategoryFor } from '@/lib/permissions/catalog';
+import { useOptionalPermissions } from '@/contexts/PermissionsContext';
 import { ALERT_DESTRUCTIVE } from '@/lib/classes';
 import {
   AlertDialog,
@@ -40,7 +42,17 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
     };
 
     // «GERENCIA · RH» para management con sub-rol; el resto de roles, solo su etiqueta.
-    const roleLabel = getRoleLabelWithSubRole(userRole, userSubRole);
+    // HSE y Calidad no son administrativos: se muestran con su propio rol y no ven «Gestión de usuarios».
+    const perms = useOptionalPermissions();
+    const fineKey = perms?.effectiveRoleKey;
+    const isLimitedStaff = fineKey === 'hse' || fineKey === 'quality';
+    // Con rol fino: «CATEGORÍA · ROL» (administrativos y gerencia/RH); el resto, solo su rol.
+    const fineName = fineKey && ROLE_LABELS[fineKey] ? String(tx(ROLE_LABELS[fineKey])).toUpperCase() : null;
+    const categoryText = roleCategoryFor(fineKey);
+    const category = categoryText ? tx(categoryText) : null;
+    const roleLabel = fineName
+      ? category ? `${String(category).toUpperCase()} · ${fineName}` : fineName
+      : getRoleLabelWithSubRole(userRole, userSubRole);
 
     useEffect(() => {
         const fetchUserRole = async () => {
@@ -104,7 +116,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                             email={user?.email || 'admin@vindgroup.com'}
                             role={roleLabel}
                             isDev={String(userRole || '').trim().toLowerCase() === 'dev'}
-                            canConfigure={['management', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
+                            canConfigure={(fineKey ? fineKey === 'hr_admin' : true) && ['management', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
                             onLogout={handleLogoutClick}
                         />
 

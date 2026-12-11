@@ -7,11 +7,14 @@ import { tx } from '@/i18n/tx';
 import { getVisibleHubs } from '@/config/navigation';
 import { useRolePermissions } from '@/hooks/useRolePermissions';
 import { usePermissions } from '@/contexts/PermissionsContext';
-import ReportProblemButton from '@/components/ReportProblemButton';
+import { LifeBuoy } from 'lucide-react';
 import { FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 
-const itemClass = ({ isActive }) =>
+// El equipo de TI atiende los tickets: no ve el Portal de soporte (es para quien reporta)
+const TI_ROLES = ['ti_lead', 'ti_dev'];
+
+const itemClass =({ isActive }) =>
   cn(
     'flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-all duration-150',
     isActive
@@ -62,12 +65,12 @@ const ItemList = ({ items, id }) => (
 
 /**
  * Menú lateral por hubs (departamentos): solo aparecen los hubs con al menos una sección permitida; con un solo
- * hub el menú es plano; el hub de la ruta activa abre solo. Arriba, «Ver como rol» (solo TI); al pie, Reportar problema.
+  * hub el menú es plano; el hub de la ruta activa abre solo. Al pie, el Portal de soporte.
  */
 const SideNav = ({ collapsed = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { pathname } = useLocation();
-  const { permissions, legacyRole, effectiveRoleKey } = usePermissions();
+  const { permissions, legacyRole, effectiveRoleKey, can } = usePermissions();
   // Registros del Centro Administrativo permitidos por la base (my_registry_access); mientras se consulta, ninguno.
   const { registries, registriesLoading } = useRolePermissions();
   const [toggled, setToggled] = useState({});
@@ -118,9 +121,14 @@ const SideNav = ({ collapsed = false }) => {
         );
       })}
 
-      <div className="mt-auto pt-2">
-        <ReportProblemButton variant="menu" />
-      </div>
+      {can('tickets:report') && !TI_ROLES.includes(effectiveRoleKey) ? (
+        <div className="mt-auto pt-2">
+          <NavLink to="/soporte" className={itemClass}>
+            <LifeBuoy size={16} aria-hidden="true" className="shrink-0" />
+            {tx('Portal de soporte')}
+          </NavLink>
+        </div>
+      ) : null}
     </aside>
   );
 };

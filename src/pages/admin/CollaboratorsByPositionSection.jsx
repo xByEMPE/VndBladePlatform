@@ -3,41 +3,41 @@ import { useTranslation } from "react-i18next";
 import { UserCheck } from "lucide-react";
 import { tx } from "@/i18n/tx";
 import { ROLE_LABELS } from "@/lib/permissions/catalog";
-import { getSubRoleName } from "@/lib/roleLabel";
-import { INPUT } from "@/lib/classes";
+import { BTN_SECONDARY, INPUT } from "@/lib/classes";
+import { cn } from "@/lib/utils";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
 import Overline from "@/components/ui/Overline";
 import RoleChip from "@/components/ui/RoleChip";
+import { chipKindFor } from "@/lib/roleLabel";
 import SearchField from "@/components/ui/SearchField";
 import { Label } from "@/components/ui/label";
-import { isMasterDevEmail } from "@/lib/masterDev";
 import { TH } from "./adminStyles";
 
 // Color del chip: el de la familia de rol de la base a la que se parece (técnico / gerencia).
-const CHIP_BY_KEY = { repairer: "technician", auxiliar: "technician" };
-const chipRole = (roleKey) => CHIP_BY_KEY[roleKey] ?? "management";
+const chipRole = (roleKey) => chipKindFor(roleKey, "management");
 
-/** Cómo se llama hoy la cuenta de una persona (el rol que guarda la base): «DEV master», «DEV», sub-rol de gerencia, técnico… */
-export const accountRoleLabel = (account) => {
-  if (!account) return "";
-  if (account.role === "dev") return isMasterDevEmail(account.email) ? tx("DEV master") : tx("DEV");
-  if (account.role === "management") return account.sub_role ? getSubRoleName(account.sub_role) : tx("Gerencia");
-  if (account.role === "technician") return tx("Técnico");
-  return tx("Cliente");
-};
 
 /**
- * Colaboradores activos con el rol que les toca por su puesto (tabla `job_position_roles`), y si ya tienen cuenta
- * (se cruza por el correo de trabajo con las cuentas de personal que recibe `accounts`). Solo lectura: el rol por
- * puesto es el objetivo; la cuenta conserva el rol que hoy guarda la base hasta que se alinee.
+ * Colaboradores activos SIN cuenta con el rol que les toca por su puesto (tabla `job_position_roles`); quien ya tiene cuenta
+ * (se cruza por el correo de trabajo con las cuentas de personal que recibe `accounts`) se gestiona en «Usuarios registrados».
+ * Con `onCreateAccess` (RH, DEV master y DEV) cada colaborador sin cuenta y con correo de trabajo trae «Crear acceso»: la
+ * cuenta nace con el rol de su puesto y luego el rol se cambia en «Usuarios registrados».
  */
-const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
+const CollaboratorsByPositionSection = ({ accounts = [], load, onCreateAccess }) => {
   useTranslation(); // re-renderiza al cambiar de idioma
+  const [busyId, setBusyId] = useState(null);
+  const createFor = async (row) => {
+    setBusyId(row.id);
+    try {
+      await onCreateAccess(row);
+    } finally {
+      setBusyId(null);
+    }
+  };
   const [state, setState] = useState({ status: "loading", rows: [] });
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [accountFilter, setAccountFilter] = useState("all");
 
   useEffect(() => {
     let cancelled = false;
@@ -61,15 +61,15 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
     [state.rows, accountByEmail],
   );
 
-  const roleKeys = useMemo(() => [...new Set(state.rows.map((r) => r.roleKey))], [state.rows]);
+  // Solo los que aún NO tienen cuenta: quien ya la tiene se gestiona en «Usuarios registrados»
+  const pending = useMemo(() => rows.filter((r) => !r.account), [rows]);
+  const roleKeys = useMemo(() => [...new Set(pending.map((r) => r.roleKey))], [pending]);
   const needle = search.trim().toLowerCase();
-  const visible = rows.filter(
+  const visible = pending.filter(
     (r) =>
       (roleFilter === "all" || r.roleKey === roleFilter) &&
-      (accountFilter === "all" || (accountFilter === "with" ? r.account : !r.account)) &&
       (!needle || [r.name, r.email, r.position].some((v) => String(v ?? "").toLowerCase().includes(needle))),
   );
-  const withAccount = rows.filter((r) => r.account).length;
 
   return (
     <BentoCard as="section" flat aria-labelledby="collab-title">
@@ -80,7 +80,7 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
         </Overline>
         {state.status === "ready" ? (
           <p className="text-xs text-ink-muted">
-            {tx("{{total}} colaboradores · {{con}} con cuenta", { total: rows.length, con: withAccount })}
+            {tx("{{n}} colaboradores sin cuenta", { n: pending.length })}
           </p>
         ) : null}
       </div>
@@ -88,9 +88,11 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
       <div className="p-4 sm:p-5">
         {state.status === "ready" && state.rows.length === 0 ? (
           <EmptyState>{tx("Aún no hay colaboradores con rol por puesto.")}</EmptyState>
+        ) : state.status === "ready" && pending.length === 0 ? (
+          <EmptyState>{tx("Todos los colaboradores con rol por puesto ya tienen cuenta.")}</EmptyState>
         ) : (
         <>
-        <div className="mb-5 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_220px_180px]">
+        <div className="mb-5 grid grid-cols-1 items-end gap-3 sm:grid-cols-[1fr_220px]">
           <SearchField value={search} onChange={setSearch} label={tx("Buscar colaborador")} placeholder={tx("Buscar por nombre, correo o puesto")} />
           <div>
             <Label htmlFor="collab-role" className="mb-1 block text-xs text-ink-muted">{tx("Rol por puesto")}</Label>
@@ -99,14 +101,6 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
               {roleKeys.map((k) => (
                 <option key={k} value={k}>{tx(ROLE_LABELS[k] ?? k)}</option>
               ))}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="collab-account" className="mb-1 block text-xs text-ink-muted">{tx("Cuenta")}</Label>
-            <select id="collab-account" value={accountFilter} onChange={(e) => setAccountFilter(e.target.value)} className={INPUT}>
-              <option value="all">{tx("Todas")}</option>
-              <option value="with">{tx("Con cuenta")}</option>
-              <option value="without">{tx("Sin cuenta")}</option>
             </select>
           </div>
         </div>
@@ -125,7 +119,7 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
                   <th scope="col" className={`${TH} min-w-[18rem]`}>{tx("Colaborador")}</th>
                   <th scope="col" className={TH}>{tx("Puesto")}</th>
                   <th scope="col" className={TH}>{tx("Rol por puesto")}</th>
-                  <th scope="col" className={TH}>{tx("Cuenta")}</th>
+                  <th scope="col" className={TH}>{tx("Acceso")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -143,11 +137,21 @@ const CollaboratorsByPositionSection = ({ accounts = [], load }) => {
                       <RoleChip role={chipRole(r.roleKey)} label={tx(ROLE_LABELS[r.roleKey] ?? r.roleKey)} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-sm">
-                      {r.account ? (
-                        <span className="text-ink">{tx("Con cuenta")} · <span className="text-ink-muted">{accountRoleLabel(r.account)}</span></span>
-                      ) : (
+                      <span className="inline-flex items-center gap-3">
                         <span className="text-ink-muted">{tx("Sin cuenta")}</span>
-                      )}
+                        {onCreateAccess && r.email ? (
+                          <button
+                            type="button"
+                            disabled={busyId === r.id}
+                            onClick={() => createFor(r)}
+                            aria-label={`${tx("Crear acceso")}: ${r.name}`}
+                            className={cn(BTN_SECONDARY, "!h-8 px-3 text-xs")}
+                          >
+                            {busyId === r.id ? tx("Creando…") : tx("Crear acceso")}
+                          </button>
+                        ) : null}
+                        {onCreateAccess && !r.email ? <span className="text-xs text-status-alert">{tx("Falta el correo de trabajo")}</span> : null}
+                      </span>
                     </td>
                   </tr>
                 ))}

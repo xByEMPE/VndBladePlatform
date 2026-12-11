@@ -81,6 +81,13 @@ module.exports = {
 				role: {
 					dev: token('role-dev'),             // #A78BFA violeta
 				},
+				area: {
+					rh: token('area-rh'),
+					comercial: token('area-comercial'),
+					finanzas: token('area-finanzas'),
+					qhse: token('area-qhse'),
+					ops: token('area-ops'),
+				},
 				sev: {
 					1: token('sev-1'),
 					2: token('sev-2'),

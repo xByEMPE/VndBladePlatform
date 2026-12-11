@@ -6,12 +6,15 @@ import '@/i18n/i18n';
 import TicketsPage from './TicketsPage';
 
 const mocks = vi.hoisted(() => ({ repo: { listTickets: vi.fn() } }));
-vi.mock('@/data/repositories/ticketsRepository', () => ({ getTicketsRepository: () => mocks.repo }));
+vi.mock('@/data/repositories/ticketsRepository', () => ({
+  getTicketsRepository: () => mocks.repo,
+  folioLabel: (n) => (n ? `TCK-${String(n).padStart(4, '0')}` : '—'),
+}));
 
 const NOW = new Date();
 const ago = (ms) => new Date(NOW.getTime() - ms).toISOString();
 const ticket = (over = {}) => ({
-  id: 't1', title: 'No abre el menú', description: 'detalle', module: 'operaciones', route: '/operaciones/proyectos', reporterRole: 'repairer',
+  id: 't1', folio: 5, title: 'No abre el menú', description: 'detalle', module: 'operaciones', route: '/operaciones/proyectos', reporterRole: 'repairer',
   severity: 'urgente', status: 'abierto', reporterEmail: 'ana@vindgroup.com', assignedTo: null,
   createdAt: ago(3 * 24 * 3600 * 1000), updatedAt: ago(1000), resolvedAt: null, ...over,
 });
@@ -27,7 +30,7 @@ describe('TicketsPage (bandeja de TI)', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Tickets' })).toBeInTheDocument();
     expect(await screen.findByText('No abre el menú')).toBeInTheDocument();
     const heads = screen.getAllByRole('columnheader').map((h) => h.textContent);
-    expect(heads).toEqual(['Severidad', 'Ticket', 'Módulo', 'Reportó', 'Estado', 'Creado']);
+    expect(heads).toEqual(['Folio', 'Severidad', 'Asunto', 'Parte del sistema', 'Reportó', 'Estado', 'Creado', 'Abrir']);
     screen.getAllByRole('columnheader').forEach((h) => expect(h).toHaveAttribute('scope', 'col'));
   });
 

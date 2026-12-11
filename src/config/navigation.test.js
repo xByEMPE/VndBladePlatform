@@ -25,9 +25,9 @@ describe('getVisibleHubs', () => {
     expect(ids).not.toContain('ti');
   });
 
-  it('ti_lead ve los 8 hubs en el orden del spec', () => {
+  it('ti_lead ve los 7 hubs en el orden del spec (Tickets y Auditoría viven en el menú del usuario, ya no hay hub TI)', () => {
     const registryIds = ['fabricantes', 'componentes', 'cliente', 'materiales', 'rh', 'servicios'];
-    expect(hubIds('ti_lead', registryIds)).toEqual(['ops', 'com', 'doc', 'cal', 'hse', 'rh', 'cat', 'ti']);
+    expect(hubIds('ti_lead', registryIds)).toEqual(['ops', 'com', 'doc', 'cal', 'hse', 'rh', 'cat']);
   });
 
   it('un hub sin ítems permitidos no aparece (Catálogos sin registros)', () => {
@@ -65,9 +65,10 @@ describe('getVisibleHubs', () => {
     expect(hubIds('hr_admin', ['rh', 'cliente', 'vehiculos'])).not.toContain('cat');
   });
 
-  it('Aprobación de cambios es solo del líder de TI', () => {
-    expect(itemTos('ti_lead')).toContain('/ti/aprobaciones');
-    expect(itemTos('ti_dev')).not.toContain('/ti/aprobaciones');
+  it('ya no hay hub TI: nadie ve /ti/tickets, /ti/aprobaciones ni /dev/auditoria en el menú lateral', () => {
+    for (const role of ['ti_lead', 'ti_dev']) {
+      for (const to of ['/ti/tickets', '/ti/aprobaciones', '/dev/auditoria']) expect(itemTos(role)).not.toContain(to);
+    }
   });
 
   it('inspecciones y generador siguen siendo solo de gerencia y dev (rol heredado)', () => {

@@ -83,7 +83,7 @@ const repository = {
    * Página de proyectos de un grupo (activos | planeados | concluidos), con búsqueda, línea y «solo los míos».
    * @returns {Promise<{ rows: ReturnType<typeof toRow>[], total: number }>}
    */
-  async listProjects({ group, line, search, page = 1, pageSize = 25, ownerEmail, awaitingCommercial = false } = {}) {
+  async listProjects({ group, line, search, clientId, year, page = 1, pageSize = 25, ownerEmail, awaitingCommercial = false } = {}) {
     let ownIds = null;
     if (ownerEmail) {
       ownIds = await projectIdsOfEmail(ownerEmail);
@@ -114,6 +114,10 @@ const repository = {
     if (ownIds) query = query.in('id', ownIds);
     if (line === 'Palas') query = query.in('service_id', palasIds);
     if (line === 'Mantenimiento' && palasIds.length > 0) query = query.or(`service_id.is.null,service_id.not.in.(${palasIds.join(',')})`);
+    // Cliente (solo un UUID válido) y año de inicio (los proyectos sin fecha de inicio no entran al filtrar por año)
+    if (UUID.test(String(clientId ?? ''))) query = query.eq('client_id', clientId);
+    const y = Number(year);
+    if (Number.isInteger(y) && y >= 1900 && y <= 2100) query = query.gte('start_date', `${y}-01-01`).lte('start_date', `${y}-12-31`);
     if (term) {
       const byPark = farmIds.length > 0 ? `,wind_farm_id.in.(${farmIds.join(',')})` : '';
       query = query.or(`code.ilike.*${term}*,name.ilike.*${term}*${byPark}`);
@@ -125,6 +129,23 @@ const repository = {
         .range(from, from + pageSize - 1),
     );
     return { rows: (data ?? []).map(toRow), total: count ?? 0 };
+  },
+
+  /** Clientes que tienen proyectos (para el filtro «Cliente»), por nombre. */
+  async listProjectClients() {
+    const { data } = unwrap(
+      await supabase
+        .from('projects_backoffice')
+        .select('client_id, client:companies!projects_backoffice_client_id_fkey(name)')
+        .not('client_id', 'is', null)
+        .limit(2000),
+    );
+    const byId = new Map();
+    (data ?? []).forEach((r) => {
+      const client = Array.isArray(r.client) ? r.client[0] : r.client;
+      if (r.client_id && client?.name && !byId.has(r.client_id)) byId.set(r.client_id, client.name);
+    });
+    return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   },
 
   /** Detalle de un proyecto; un id que no es UUID o no existe → null (sin consultar si el formato es inválido). */

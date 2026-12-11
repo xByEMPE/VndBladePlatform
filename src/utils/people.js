@@ -5,7 +5,7 @@
 // tengan que saber de dónde sale cada fila. La RLS de cada tabla decide qué filas llegan.
 import { supabase } from '@/lib/supabase'
 
-const STAFF_COLUMNS = 'user_id, email, full_name, role, sub_role, job_title, is_active, created_at, updated_at'
+const STAFF_COLUMNS = 'user_id, email, full_name, role, sub_role, role_key, job_title, is_active, created_at, updated_at'
 const CLIENT_COLUMNS = 'id, email, full_name, role, sub_role, job_title, is_active, created_at, updated_at'
 
 export const PERSON_KIND = { STAFF: 'staff', CLIENT: 'client' }

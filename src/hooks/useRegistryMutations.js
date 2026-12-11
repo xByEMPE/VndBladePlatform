@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { generateTempPassword } from '@/lib/tempPassword';
+import { createStaffAccess } from '@/lib/createStaffAccess';
 import { supabase } from '@/lib/supabase';
 import { toast } from '@/components/ui/use-toast';
 import { tx } from '@/i18n/tx';
@@ -18,6 +18,8 @@ const toPayload = (fields, values) =>
     }),
   );
 
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 /**
  * Alta y edición de un registro administrativo (la base decide con RLS quién puede escribir).
  * Cada función devuelve true si se guardó; si no, muestra un aviso genérico (el detalle técnico solo va a la consola).
@@ -26,17 +28,6 @@ const toPayload = (fields, values) =>
  * @param {() => void} reload vuelve a leer las filas tras guardar
  * @param {Record<string, unknown>} [extra] columnas fijas que se añaden en el ALTA (p. ej. `{ manufacturer_id }` de un modelo)
  */
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-/** Mensaje legible del cuerpo de una Edge Function (o de su equivalente local en Docker). */
-const functionErrorMessage = async (error) => {
-  try {
-    return (await error?.context?.json?.())?.error || '';
-  } catch {
-    return '';
-  }
-};
-
 export const useRegistryMutations = (registry, reload, extra, { onAccess } = {}) => {
   const { form, source } = registry;
   const onAccessRef = useRef(onAccess);
@@ -45,20 +36,16 @@ export const useRegistryMutations = (registry, reload, extra, { onAccess } = {})
   // Crea la cuenta de acceso del colaborador recién guardado (contraseña temporal aleatoria, rol fino elegido).
   // El colaborador ya quedó guardado: si el acceso falla se avisa aparte y se puede reintentar desde Gestión de usuarios.
   const createAccess = useCallback(async (payload, access) => {
-    const email = String(payload.work_email).trim().toLowerCase();
-    const password = generateTempPassword();
-    const { error } = await supabase.functions.invoke('admin-create-staff-user', {
-      body: { full_name: payload.full_name, email, role_key: access.roleKey, password },
-    });
-    if (error) {
+    const res = await createStaffAccess({ name: payload.full_name, email: payload.work_email, roleKey: access.roleKey });
+    if (!res.ok) {
       toast({
         title: tx('Colaborador guardado, pero sin acceso'),
-        description: (await functionErrorMessage(error)) || tx('No se pudo crear el acceso. Intenta de nuevo desde Gestión de usuarios.'),
+        description: res.message || tx('No se pudo crear el acceso. Intenta de nuevo desde Gestión de usuarios.'),
         variant: 'destructive',
       });
       return;
     }
-    onAccessRef.current?.({ name: payload.full_name, email, password, roleKey: access.roleKey });
+    onAccessRef.current?.(res.access);
   }, []);
 
   const run = useCallback(

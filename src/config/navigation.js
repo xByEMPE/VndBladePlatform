@@ -1,7 +1,7 @@
 import {
   Activity, Award, BarChart3, BookOpen, Calendar, Camera, ClipboardCheck, Database, FileCheck2, FileText, Folder,
-  FolderKanban, GanttChart, GitMerge, GraduationCap, HardHat, ListChecks, Shield, ShieldCheck, Sliders, Stamp,
-  Ticket, Truck, Users, Wrench,
+  FolderKanban, GanttChart, GraduationCap, HardHat, ListChecks, Shield, ShieldCheck, Sliders, Stamp,
+  Truck, Users, Wrench,
 } from 'lucide-react';
 import { getVisibleRegistries } from '@/config/adminRegistries';
 import { SECTION_PERMISSIONS, can } from '@/lib/permissions/catalog';
@@ -82,14 +82,6 @@ export const HUBS = Object.freeze([
     ],
   },
   { id: 'cat', label: 'Catálogos', icon: Database, items: [] }, // se arma con los registros permitidos
-  {
-    id: 'ti', label: 'TI', icon: Wrench,
-    items: [
-      { id: 'tickets', to: '/ti/tickets', label: 'Tickets', icon: Ticket, section: 'tickets' },
-      { id: 'aprobaciones', to: '/ti/aprobaciones', label: 'Aprobación de cambios', icon: GitMerge, section: 'aprobaciones' },
-      { id: 'auditoria', to: '/dev/auditoria', label: 'Auditoría', icon: ListChecks, section: 'auditoria' },
-    ],
-  },
 ]);
 
 // Registro del Centro Administrativo → permiso de catálogo del rol.

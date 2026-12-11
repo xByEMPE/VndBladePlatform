@@ -12,7 +12,9 @@ import BentoCard from "@/components/ui/BentoCard";
 import Overline from "@/components/ui/Overline";
 import Reveal from "@/components/ui/Reveal";
 import RoleChip from "@/components/ui/RoleChip";
-import { getRoleName, getSubRoleName } from "@/lib/roleLabel";
+import { getRoleName, getSubRoleName, chipKindFor } from "@/lib/roleLabel";
+import { ROLE_LABELS, roleCategoryFor } from "@/lib/permissions/catalog";
+import { useOptionalPermissions } from "@/contexts/PermissionsContext";
 import { fetchPerson } from "@/utils/people";
 import ChangePasswordCard from "@/pages/profile/ChangePasswordCard";
 import ProfileDataView from "@/pages/profile/ProfileDataView";
@@ -20,6 +22,8 @@ import ProfileDataView from "@/pages/profile/ProfileDataView";
 const ProfilePage = () => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [loading, setLoading] = useState(true);
+  // El rol fino viene del contexto de permisos: si cambia (p. ej. TI mueve a la persona), el perfil se actualiza solo
+  const fineKey = useOptionalPermissions()?.effectiveRoleKey ?? null;
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState(""); // correo actual de la cuenta (auth)
@@ -125,8 +129,17 @@ const ProfilePage = () => {
                   {tx("Nivel de acceso")}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <RoleChip role={role} label={getRoleName(role)} />
-                  {subRole && <RoleChip role={subRole} label={getSubRoleName(subRole)} />}
+                  {fineKey && ROLE_LABELS[fineKey] ? (
+                    <>
+                      {roleCategoryFor(fineKey) ? <RoleChip role="management" label={tx(roleCategoryFor(fineKey))} /> : null}
+                      <RoleChip role={chipKindFor(fineKey, role)} label={tx(ROLE_LABELS[fineKey])} />
+                    </>
+                  ) : (
+                    <>
+                      <RoleChip role={role} label={getRoleName(role)} />
+                      {subRole && <RoleChip role={subRole} label={getSubRoleName(subRole)} />}
+                    </>
+                  )}
                 </div>
               </div>
             </BentoCard>

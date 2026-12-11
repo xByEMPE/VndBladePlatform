@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import '@/i18n/i18n';
-import AccessOptions, { grantableRoles } from './AccessOptions';
+import AccessOptions from './AccessOptions';
+import { grantableRoles } from '@/lib/permissions/grantable';
 
 const mocks = vi.hoisted(() => ({ realRoleKey: 'ti_lead', map: { p1: 'hse', p2: 'repairer' } }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -26,7 +27,7 @@ const stored = () => JSON.parse(screen.getByTestId('value').textContent);
 beforeEach(() => { mocks.realRoleKey = 'ti_lead'; });
 
 describe('grantableRoles', () => {
-  it('nunca ofrece cliente ni DEV master; «DEV» solo al DEV master', () => {
+  it('nunca ofrece cliente ni DEV master; «Desarrollador» solo al DEV master', () => {
     expect(grantableRoles(true)).toContain('ti_dev');
     expect(grantableRoles(false)).not.toContain('ti_dev');
     for (const isMaster of [true, false]) {
@@ -47,14 +48,14 @@ describe('AccessOptions', () => {
     }
   });
 
-  it('Recursos Humanos sí lo ve y puede dar cualquier rol por puesto, pero no «DEV»', () => {
+  it('Recursos Humanos sí lo ve y puede dar cualquier rol por puesto, pero no «Desarrollador»', () => {
     mocks.realRoleKey = 'hr_admin';
     render(<Host initial={{ enabled: true, roleKey: '', touched: false }} />);
     const names = within(screen.getByLabelText(/Rol en la plataforma/)).getAllByRole('option').map((o) => o.textContent);
     expect(names).toContain('Calidad');
     expect(names).toContain('Técnico');
-    expect(names).not.toContain('DEV');
-    expect(names).not.toContain('DEV master');
+    expect(names).not.toContain('Desarrollador');
+    expect(names).not.toContain('Master Dev');
   });
 
   it('para un DEV aparece desmarcado y sin selector de rol', () => {
@@ -89,17 +90,17 @@ describe('AccessOptions', () => {
     expect(await screen.findByLabelText(/Rol en la plataforma/)).toHaveValue('');
   });
 
-  it('un DEV (no master) no ve «DEV» entre los roles; el master sí; nadie ve «DEV master» ni «Cliente»', async () => {
+  it('un DEV (no master) no ve «Desarrollador» entre los roles; el master sí; nadie ve «Master Dev» ni «Cliente»', async () => {
     mocks.realRoleKey = 'ti_dev';
     const { unmount } = render(<Host initial={{ enabled: true, roleKey: '', touched: false }} />);
     let names = within(screen.getByLabelText(/Rol en la plataforma/)).getAllByRole('option').map((o) => o.textContent);
-    expect(names).not.toContain('DEV');
+    expect(names).not.toContain('Desarrollador');
     unmount();
     mocks.realRoleKey = 'ti_lead';
     render(<Host initial={{ enabled: true, roleKey: '', touched: false }} />);
     names = within(screen.getByLabelText(/Rol en la plataforma/)).getAllByRole('option').map((o) => o.textContent);
-    expect(names).toContain('DEV');
-    expect(names).not.toContain('DEV master');
+    expect(names).toContain('Desarrollador');
+    expect(names).not.toContain('Master Dev');
     expect(names).not.toContain('Cliente');
   });
 

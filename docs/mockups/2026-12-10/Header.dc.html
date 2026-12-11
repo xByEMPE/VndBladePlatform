@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Encabezado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.hdr-btn:hover{border-color:#243550;background:#121C2C}
+.hdr-sel:focus-visible,.hdr-btn:focus-visible,.hdr-in:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif">
+<header style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #0D1420; border-bottom: 1px solid #19263A; min-height: 64px; box-sizing: border-box; padding: 8px 16px 8px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+  <div style="display: flex; align-items: center; gap: 12px">
+    <button class="hdr-btn" type="button" aria-label="Ocultar menú" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #8FA2BF; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    </button>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#DEAB47" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v11M12 11L4.5 4.5M12 11l9.5 1.5M12 11l-2 -9"></path><circle cx="12" cy="11" r="1.6" fill="#DEAB47"></circle></svg>
+    <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">VINDGROUP</span>
+  </div>
+  <div style="flex: 1 1 260px; max-width: 380px; position: relative">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 12px; top: 10px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <label for="hdr-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar</label>
+    <input id="hdr-search" class="hdr-in" type="search" placeholder="Buscar proyecto, WTG o colaborador…" style="width: 100%; box-sizing: border-box; height: 36px; padding: 0 12px 0 36px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px">
+  </div>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: 8px; border: 1px dashed rgba(167,139,250,.55); background: rgba(167,139,250,.08)">
+      <label for="hdr-role" style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #A78BFA">Ver como</label>
+      <select id="hdr-role" class="hdr-sel" value="{{role}}" onChange="{{changeRole}}" style="height: 30px; border-radius: 6px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px; padding: 0 8px">
+        <sc-for list="{{roles}}" as="r" hint-placeholder-count="14">
+          <option value="{{r.id}}">{{r.label}}</option>
+        </sc-for>
+      </select>
+    </div>
+    <button class="hdr-btn" type="button" aria-label="Notificaciones: 3 sin leer" style="position: relative; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #F8FAFC; cursor: pointer">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg>
+      <span style="position: absolute; top: 3px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: #DEAB47; color: #070B11; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">3</span>
+    </button>
+    <button class="hdr-btn" type="button" aria-label="Cambiar idioma" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #8FA2BF; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; cursor: pointer">ES</button>
+    <div style="position: relative; padding-left: 12px; border-left: 1px solid #19263A">
+      <button class="hdr-btn" type="button" aria-haspopup="menu" aria-expanded="{{menuExpanded}}" onClick="{{toggleMenu}}" style="display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer; text-align: left">
+        <span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid #243550; background: #070B11; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #8FA2BF">UD</span>
+        <span style="display: flex; flex-direction: column; line-height: 1.2">
+          <span style="font-size: 12px; font-weight: 600">Usuario demo</span>
+          <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">{{roleLabel}}</span>
+        </span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" style="position: absolute; right: 0; top: 48px; z-index: 50; width: 240px; padding: 6px; border-radius: 12px; border: 1px solid #19263A; background: #0D1420; box-shadow: 0 12px 32px rgba(0,0,0,.45)">
+          <a role="menuitem" href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: #F8FAFC; font-size: 13px; text-decoration: none">Mi perfil</a>
+          <sc-if value="{{canReport}}" hint-placeholder-val="{{ true }}">
+            <a role="menuitem" href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: #F8FAFC; font-size: 13px; text-decoration: none">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C99355" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+              Reportar problema
+            </a>
+          </sc-if>
+          <div role="separator" style="margin: 4px 8px; border-top: 1px solid #19263A"></div>
+          <a role="menuitem" href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: #E06C75; font-size: 13px; text-decoration: none">Cerrar sesión</a>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</header>
+<sc-if value="{{previewing}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 20px; background: rgba(167,139,250,.14); border-bottom: 1px solid rgba(167,139,250,.4); color: #F8FAFC; font-size: 13px">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+    <span>Viendo como: <strong>{{roleLabel}}</strong> · solo cambia la interfaz; tus permisos reales siguen siendo los de TI líder.</span>
+    <button type="button" onClick="{{exitPreview}}" style="margin-left: auto; height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid rgba(167,139,250,.6); background: transparent; color: #F8FAFC; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Salir</button>
+  </div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":null,"default":"ti_lider"},"onRole":{"editor":null},"$preview":{"width":1440,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const roles = [
+      { id: 'ti_lider', label: 'TI líder' },
+      { id: 'ti_dev', label: 'TI desarrollador' },
+      { id: 'planner_palas', label: 'Planner palas' },
+      { id: 'planner_mtto', label: 'Planner mantenimiento' },
+      { id: 'supervisor', label: 'Supervisor' },
+      { id: 'coord_palas', label: 'Coordinador palas' },
+      { id: 'comercial', label: 'Gestor comercial' },
+      { id: 'gestor_doc', label: 'Gestor documental' },
+      { id: 'calidad', label: 'Calidad' },
+      { id: 'hse', label: 'HSE' },
+      { id: 'rh', label: 'RH' },
+      { id: 'reparador', label: 'Reparador' },
+      { id: 'auxiliar', label: 'Auxiliar' },
+      { id: 'cliente', label: 'Cliente' },
+    ];
+    const role = this.props.role ?? 'ti_lider';
+    const found = roles.find((r) => r.id === role) || roles[0];
+    return {
+      roles,
+      role,
+      roleLabel: found.label,
+      canReport: role !== 'cliente',
+      previewing: role !== 'ti_lider',
+      exitPreview: () => { if (this.props.onRole) this.props.onRole('ti_lider'); },
+      menuOpen: !!this.state.menu, menuExpanded: this.state.menu ? 'true' : 'false',
+      toggleMenu: () => this.setState({ menu: !this.state.menu }),
+      changeRole: (e) => { if (this.props.onRole) this.props.onRole(e.target.value); },
+    };
+  }
+}
+</script>
+</body>
+</html>

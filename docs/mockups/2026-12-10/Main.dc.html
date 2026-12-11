@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Proyectos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.t{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t thead th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF;padding:10px 14px;border-bottom:1px solid #19263A;background:#0D1420}
+.t td{padding:12px 14px;border-bottom:1px solid #19263A;vertical-align:middle}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0!important}
+.t tbody tr:hover td,.t tbody tr:hover th{background:#121C2C}
+.btn-2:hover{background:#121C2C;border-color:#243550}
+.seg:hover{color:#F8FAFC}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+@keyframes pulse{50%{opacity:.45}}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #070B11; min-height: 100vh">
+  <dc-import name="Header" role="{{role}}" on-role="{{setRole}}" hint-size="100%,64px"></dc-import>
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch">
+    <div style="flex: 0 0 256px; background: #0D1420; border-right: 1px solid #19263A">
+      <dc-import name="SideNav" role="{{role}}" active="proyectos" hint-size="256px,1000px"></dc-import>
+    </div>
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid #19263A">
+        <div style="flex: 1 1 320px; min-width: 0">
+          <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            Operaciones
+          </p>
+          <h1 style="margin: 6px 0 0; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Proyectos<sc-if value="{{readOnly}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; border: 1px solid #243550; color: #8FA2BF">Solo lectura</span></sc-if></h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #8FA2BF">823 proyectos de 2021 a 2026</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button class="btn-2" type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; font-size: 13px; cursor: pointer">Exportar a Excel</button>
+          <sc-if value="{{canCreate}}" hint-placeholder-val="{{ true }}">
+            <a href="ProjectWizard.dc.html" style="height: 38px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 8px; background: #DEAB47; color: #070B11; font-size: 13px; font-weight: 600; text-decoration: none">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+              Nuevo proyecto
+            </a>
+          </sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{offline}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(201,147,85,.35); background: rgba(201,147,85,.08); font-size: 13px; color: #C99355">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.7M12 20h.01"></path></svg>
+          Sin conexión · mostrando los datos guardados a las 16:40. Lo que captures se guarda en este equipo y se envía al reconectar.
+        </div>
+      </sc-if>
+
+      <sc-if value="{{hasBanner}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.06); font-size: 13px; color: #8FA2BF">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+          <span>{{banner}}</span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showLoading}}" hint-placeholder-val="{{ false }}">
+        <div aria-busy="true" aria-label="Cargando proyectos" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+            <div style="height: 92px; border-radius: 12px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+            <div style="height: 92px; border-radius: 12px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+            <div style="height: 92px; border-radius: 12px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+            <div style="height: 92px; border-radius: 12px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+          </div>
+          <div style="height: 48px; border-radius: 10px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+          <div style="height: 320px; border-radius: 12px; background: #0D1420; animation: pulse 1.4s infinite"></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showEmpty}}" hint-placeholder-val="{{ false }}">
+        <div style="border: 1px dashed #243550; border-radius: 12px; padding: 64px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">Aún no hay proyectos</h2>
+          <p style="margin: 0; font-size: 14px; color: #8FA2BF; max-width: 420px">Cuando crees uno aparecerá aquí, en Planeación, hasta que Comercial lo apruebe.</p>
+          <a href="ProjectWizard.dc.html" style="margin-top: 8px; height: 38px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 8px; background: #DEAB47; color: #070B11; font-size: 13px; font-weight: 600; text-decoration: none">Crear el primer proyecto</a>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showError}}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="border: 1px solid #4C1D24; background: #1E1215; border-radius: 12px; padding: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#E06C75" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6M12 16.5h.01"></path></svg>
+          <div style="flex: 1 1 300px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #E06C75">No pudimos cargar los proyectos</h2>
+            <p style="margin: 4px 0 0; font-size: 13px; color: #8FA2BF">Revisa tu conexión e inténtalo de nuevo. Si sigue fallando, repórtalo a TI con un clic.</p>
+          </div>
+          <button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #DEAB47; color: #070B11; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Reintentar</button>
+          <button class="btn-2" type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #243550; background: transparent; color: #F8FAFC; font: inherit; font-size: 13px; cursor: pointer">Reportar problema</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showDenied}}" hint-placeholder-val="{{ false }}">
+        <div style="border: 1px solid #19263A; background: #0D1420; border-radius: 12px; padding: 64px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #8FA2BF">403</p>
+          <h2 style="margin: 0; font-size: 18px; font-weight: 600">No tienes acceso a Proyectos</h2>
+          <p style="margin: 0; font-size: 14px; color: #8FA2BF; max-width: 440px">Tu rol actual, <strong style="color: #F8FAFC">{{roleLabel}}</strong>, no incluye el permiso projects:read. Si lo necesitas, repórtalo a TI.</p>
+          <button class="btn-2" type="button" style="margin-top: 8px; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #243550; background: transparent; color: #F8FAFC; font: inherit; font-size: 13px; cursor: pointer">Reportar problema</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showData}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px solid #19263A; border-radius: 12px; background: #0D1420">
+            <div style="position: relative; flex: 1 1 240px">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 12px; top: 11px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+              <label for="q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar en proyectos</label>
+              <input id="q" type="search" value="{{q}}" onInput="{{onSearch}}" placeholder="Código, proyecto o parque" style="width: 100%; box-sizing: border-box; height: 38px; padding: 0 12px 0 36px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px">
+            </div>
+            <div role="group" aria-label="Línea de servicio" style="display: flex; padding: 3px; border-radius: 8px; border: 1px solid #243550; background: #070B11">
+              <sc-for list="{{lineOpts}}" as="o" hint-placeholder-count="3">
+                <button class="seg" type="button" aria-pressed="{{o.pressed}}" disabled="{{o.disabled}}" onClick="{{o.pick}}" style="height: 30px; padding: 0 12px; border-radius: 6px; border: 0; font: inherit; font-size: 13px; cursor: pointer; {{o.style}}">{{o.label}}</button>
+              </sc-for>
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF">Cliente
+              <select style="height: 38px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px; padding: 0 8px"><option>Todos</option><option>Eólica del Golfo</option><option>Energía Altiplano</option><option>Vientos del Istmo</option><option>Renovables del Norte</option></select>
+            </label>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF">Año
+              <select style="height: 38px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px; padding: 0 8px"><option>2026</option><option>2025</option><option>2024</option><option>Todos</option></select>
+            </label>
+            <sc-if value="{{lineLocked}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 12px; color: #8FA2BF">Línea fija por tu rol</span>
+            </sc-if>
+          </div>
+
+          <sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+            <section style="display: flex; flex-direction: column; gap: 10px">
+              <button type="button" aria-expanded="{{s.expanded}}" onClick="{{s.toggle}}" style="align-self: flex-start; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8FA2BF" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="{{s.chevron}}"><path d="M6 9l6 6 6-6"></path></svg>
+                <span style="font-size: 17px; font-weight: 600">{{s.title}}</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #121C2C; color: #8FA2BF">{{s.count}}</span>
+              </button>
+              <sc-if value="{{s.open}}" hint-placeholder-val="{{ true }}">
+                <div style="border: 1px solid #19263A; border-radius: 12px; background: #0D1420; overflow-x: auto">
+                  <table class="t">
+                    <thead>
+                      <tr>
+                        <th scope="col" style="width: 12%">Código</th>
+                        <th scope="col" style="width: 25%">Proyecto</th>
+                        <th scope="col" style="width: 14%">Cliente</th>
+                        <th scope="col" style="width: 8%">Línea</th>
+                        <th scope="col" style="width: 13%">Estado</th>
+                        <th scope="col" style="width: 12%">Técnicos</th>
+                        <th scope="col" style="width: 12%">Horas ayer · semana</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="3">
+                        <tr>
+                          <th scope="row" style="text-align: left; padding: 12px 14px; border-bottom: 1px solid #19263A; font-weight: 400">
+                            <a href="ProjectDetail.dc.html" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; text-decoration: none">{{r.code}}</a>
+                            <sc-if value="{{r.legacy}}" hint-placeholder-val="{{ false }}">
+                              <div style="margin-top: 4px"><span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 1px 5px; border-radius: 3px; border: 1px solid #243550; color: #8FA2BF">LEGADO</span></div>
+                            </sc-if>
+                          </th>
+                          <td>
+                            <div style="font-weight: 500">{{r.name}}</div>
+                            <div style="margin-top: 2px; font-size: 12px; color: #8FA2BF">{{r.park}} · {{r.wtg}} WTG</div>
+                          </td>
+                          <td style="color: #8FA2BF">{{r.client}}</td>
+                          <td><span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; border: 1px solid #19263A; background: #121C2C">{{r.lineTag}}</span></td>
+                          <td>
+                            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: {{r.fg}}; background: {{r.bg}}">{{r.label}}</span>
+                            <div style="margin-top: 4px; font-size: 12px; color: #8FA2BF">{{r.prog}}</div>
+                          </td>
+                          <td>
+                            <div style="display: flex; align-items: center" aria-label="{{r.techAria}}">
+                              <sc-for list="{{r.techs}}" as="t" hint-placeholder-count="3">
+                                <span title="{{t.name}}" style="width: 26px; height: 26px; margin-right: -6px; border-radius: 50%; border: 2px solid #0D1420; background: #19263A; color: #F8FAFC; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700">{{t.ini}}</span>
+                              </sc-for>
+                              <sc-if value="{{r.noTechs}}" hint-placeholder-val="{{ false }}"><span style="color: #8FA2BF">—</span></sc-if>
+                            </div>
+                          </td>
+                          <td style="font-family: 'JetBrains Mono', monospace; font-size: 12px"><span style="color: #F8FAFC">{{r.hDay}}</span><span style="color: #8FA2BF"> · {{r.hWeek}}</span></td>
+                        </tr>
+                      </sc-for>
+                    </tbody>
+                  </table>
+                  <sc-if value="{{s.empty}}" hint-placeholder-val="{{ false }}">
+                    <p style="margin: 0; padding: 20px; font-size: 13px; color: #8FA2BF">Nada coincide con los filtros.</p>
+                  </sc-if>
+                </div>
+                <sc-if value="{{s.more}}" hint-placeholder-val="{{ false }}">
+                  <nav aria-label="Paginación de concluidos" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: #8FA2BF">
+                    <span style="margin-right: 8px">1–3 de 806</span>
+                    <button type="button" aria-label="Página anterior" disabled style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #19263A; background: transparent; color: #243550; font: inherit">‹</button>
+                    <button type="button" aria-current="page" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #DEAB47; background: rgba(222,171,71,.10); color: #DEAB47; font: inherit; font-weight: 700">1</button>
+                    <button class="btn-2" type="button" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer">2</button>
+                    <button class="btn-2" type="button" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer">3</button>
+                    <span>…</span>
+                    <button class="btn-2" type="button" style="min-width: 40px; height: 32px; border-radius: 6px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer">269</button>
+                    <button class="btn-2" type="button" aria-label="Página siguiente" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; cursor: pointer">›</button>
+                  </nav>
+                </sc-if>
+              </sc-if>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","default":"normal","options":["normal","cargando","vacio","error","sin_permiso","sin_conexion"]},"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const role = this.state.role ?? 'ti_lider';
+    const RL = { ti_lider: 'TI líder', ti_dev: 'TI desarrollador', planner_palas: 'Planner palas', planner_mtto: 'Planner mantenimiento', supervisor: 'Supervisor', coord_palas: 'Coordinador palas', comercial: 'Gestor comercial', gestor_doc: 'Gestor documental', calidad: 'Calidad', hse: 'HSE', rh: 'RH', reparador: 'Reparador', auxiliar: 'Auxiliar', cliente: 'Cliente' };
+    const estado = this.props.estado ?? 'normal';
+    const q = this.state.q ?? '';
+    const closed = this.state.closed || {};
+    const S = {
+      ejecucion: ['#38BDF8', 'rgba(56,189,248,.10)'], movilizacion: ['#FB923C', 'rgba(251,146,60,.10)'],
+      pausado: ['#8FA2BF', '#121C2C'], planeacion: ['#DEAB47', 'rgba(222,171,71,.10)'],
+      aprobado: ['#C99355', 'rgba(201,147,85,.12)'], documental: ['#C99355', 'rgba(201,147,85,.12)'],
+      concluido: ['#34D399', 'rgba(52,211,153,.10)'], legado: ['#8FA2BF', '#121C2C'],
+    };
+    const data = [
+      { sec: 'act', code: 'PE-0821-26', name: 'Inspección de palas con drone', park: 'P.E. Sierra Norte', wtg: 32, client: 'Eólica del Golfo', line: 'Palas', st: 'ejecucion', label: 'En ejecución', prog: '', techs: ['DC','SR','IP','RM'], hDay: '33.5', hWeek: '142.5', mine: true },
+      { sec: 'act', code: 'PE-0818-26', name: 'Reparación de borde de ataque', park: 'P.E. Altiplano', wtg: 18, client: 'Energía Altiplano', line: 'Palas', st: 'ejecucion', label: 'En ejecución', prog: '', techs: ['DC','LO','EG'], hDay: '29.0', hWeek: '118.0', mine: true },
+      { sec: 'act', code: 'PE-0824-26', name: 'Mantenimiento preventivo semestral', park: 'P.E. Istmo II', wtg: 40, client: 'Vientos del Istmo', line: 'Mantenimiento', st: 'movilizacion', label: 'Movilización', prog: 'Día 9 de 15', techs: ['JR','HC'], hDay: '6.0', hWeek: '22.0' },
+      { sec: 'act', code: 'PE-0815-26', name: 'Cambio de rodamiento de pitch', park: 'P.E. Laguna Seca', wtg: 6, client: 'Eólica del Golfo', line: 'Mantenimiento', st: 'ejecucion', label: 'En ejecución', prog: '', techs: ['MT','OG','PL'], hDay: '27.5', hWeek: '96.0' },
+      { sec: 'act', code: 'PE-0826-26', name: 'Inspección de sistema LPS', park: 'P.E. Cerro Alto', wtg: 24, client: 'Renovables del Norte', line: 'Palas', st: 'pausado', label: 'Pausado', prog: 'Motivo: clima', techs: ['RM','AN'], hDay: '0.0', hWeek: '12.0' },
+      { sec: 'plan', code: 'PE-0829-26', name: 'Reparación de palas temporada 2027', park: 'P.E. Sierra Norte', wtg: 12, client: 'Eólica del Golfo', line: 'Palas', st: 'planeacion', label: 'Planeación', prog: 'Espera aprobación', techs: [], hDay: '—', hWeek: '—' },
+      { sec: 'plan', code: 'PE-0830-26', name: 'Correctivo de multiplicadora', park: 'P.E. Istmo II', wtg: 2, client: 'Vientos del Istmo', line: 'Mantenimiento', st: 'aprobado', label: 'Aprobado comercial', prog: 'Movilizar antes del 22 dic', techs: ['JR'], hDay: '—', hWeek: '—' },
+      { sec: 'plan', code: 'PE-0827-26', name: 'Inspección anual con drone', park: 'P.E. Altiplano', wtg: 18, client: 'Energía Altiplano', line: 'Palas', st: 'documental', label: 'Carga documental', prog: 'Checklist 6 de 9', techs: ['LO','DC'], hDay: '—', hWeek: '—' },
+      { sec: 'done', code: 'PE-0802-26', name: 'Reparación de erosión', park: 'P.E. Laguna Seca', wtg: 9, client: 'Eólica del Golfo', line: 'Palas', st: 'concluido', label: 'Concluido', prog: '28 nov · encuesta enviada', techs: ['RM','SR'], hDay: '—', hWeek: '—', mine: true },
+      { sec: 'done', code: 'PE-0796-26', name: 'Correctivo del sistema yaw', park: 'P.E. Cerro Alto', wtg: 4, client: 'Renovables del Norte', line: 'Mantenimiento', st: 'concluido', label: 'Concluido', prog: '14 nov · encuesta respondida', techs: ['MT'], hDay: '—', hWeek: '—' },
+      { sec: 'done', code: 'SLV-2024-117', legacy: true, name: 'Inspección visual de palas', park: 'P.E. Istmo I', wtg: 30, client: 'Vientos del Istmo', line: 'Palas', st: 'legado', label: 'Cerrado', prog: 'Estado original de Salvacon', techs: [], hDay: '—', hWeek: '—' },
+    ];
+    const lock = { planner_palas: 'Palas', planner_mtto: 'Mantenimiento', supervisor: 'Palas' }[role];
+    const line = lock || this.state.line || 'Todas';
+    const own = role === 'reparador' || role === 'auxiliar';
+    const banners = {
+      planner_palas: 'Vista de Planner palas: solo ves y editas proyectos de la línea Palas.',
+      planner_mtto: 'Vista de Planner mantenimiento: solo ves y editas proyectos de la línea Mantenimiento.',
+      supervisor: 'Vista de Supervisor: solo ves los proyectos de tu línea.',
+      comercial: 'Vista de Gestor comercial: ves los proyectos planeados para aprobarlos o rechazarlos.',
+      reparador: 'Ves solo los proyectos donde estás asignado.',
+      auxiliar: 'Ves solo los proyectos donde estás asignado.',
+      ti_dev: 'Como TI desarrollador, tus cambios quedan pendientes hasta que el líder de TI los apruebe.',
+    };
+    const denied = role === 'cliente' || estado === 'sin_permiso';
+    const ql = q.trim().toLowerCase();
+    const rows = data.filter((r) => (line === 'Todas' || r.line === line) && (!own || r.mine)
+      && (!ql || (r.code + ' ' + r.name + ' ' + r.park).toLowerCase().includes(ql)))
+      .map((r) => ({ ...r, legacy: !!r.legacy, lineTag: r.line === 'Palas' ? 'Palas' : 'Mtto', fg: S[r.st][0], bg: S[r.st][1], techs: r.techs.map((ini) => ({ ini, name: ini })), noTechs: r.techs.length === 0, techAria: r.techs.length + ' técnicos asignados' }));
+    const secDefs = [
+      { id: 'act', title: 'Activos' }, { id: 'plan', title: 'Planeados' }, { id: 'done', title: 'Concluidos' },
+    ].filter((s) => role !== 'comercial' || s.id === 'plan');
+    const sections = secDefs.map((s) => {
+      const list = rows.filter((r) => r.sec === s.id);
+      const open = !closed[s.id];
+      return {
+        title: s.title, rows: list, count: s.id === 'done' ? list.length + ' de 806' : String(list.length),
+        open, expanded: open ? 'true' : 'false', chevron: open ? '' : 'transform: rotate(-90deg)',
+        empty: list.length === 0, more: s.id === 'done',
+        toggle: () => this.setState({ closed: { ...closed, [s.id]: open } }),
+      };
+    });
+    const lineOpts = ['Todas', 'Palas', 'Mantenimiento'].map((l) => ({
+      label: l, pressed: l === line ? 'true' : 'false', disabled: !!lock && l !== line,
+      style: l === line ? 'background: #19263A; color: #F8FAFC; font-weight: 600' : 'background: transparent; color: #8FA2BF',
+      pick: () => this.setState({ line: l }),
+    }));
+    const ok = !denied && (estado === 'normal' || estado === 'sin_conexion');
+    return {
+      roleLabel: RL[role], role, setRole: (r) => this.setState({ role: r }), q,
+      onSearch: (e) => this.setState({ q: e.target.value }),
+      canCreate: ['ti_lider', 'ti_dev', 'planner_palas', 'planner_mtto', 'supervisor'].includes(role) && !denied,
+      readOnly: !denied && !['ti_lider', 'ti_dev', 'planner_palas', 'planner_mtto', 'supervisor'].includes(role),
+      hasBanner: !!banners[role] && !denied, banner: banners[role] || '',
+      offline: estado === 'sin_conexion' && !denied,
+      showLoading: !denied && estado === 'cargando', showEmpty: !denied && estado === 'vacio',
+      showError: !denied && estado === 'error', showDenied: denied, showData: ok,
+      lineOpts, lineLocked: !!lock, sections,
+    };
+  }
+}
+</script>
+</body>
+</html>

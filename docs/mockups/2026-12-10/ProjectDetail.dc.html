@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de proyecto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.t{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px}
+.t thead th{text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF;padding:10px 14px;border-bottom:1px solid #19263A}
+.t td,.t tbody th{padding:11px 14px;border-bottom:1px solid #19263A;text-align:left;font-weight:400}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.card{border:1px solid #19263A;border-radius:12px;background:#0D1420;padding:20px}
+.cap{margin:0 0 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8FA2BF}
+.btn-2:hover{background:#121C2C;border-color:#243550}
+.tab:hover{color:#F8FAFC}
+button:focus-visible,a:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #070B11; min-height: 100vh">
+  <dc-import name="Header" role="{{role}}" on-role="{{setRole}}" hint-size="100%,64px"></dc-import>
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch">
+    <div style="flex: 0 0 256px; background: #0D1420; border-right: 1px solid #19263A">
+      <dc-import name="SideNav" role="{{role}}" active="proyectos" hint-size="256px,1000px"></dc-import>
+    </div>
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+      <a href="Main.dc.html" style="align-self: flex-start; font-size: 13px; text-decoration: none">← Proyectos</a>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+        <div style="flex: 1 1 420px; min-width: 0">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: #38BDF8">PE-0821-26</span>
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; border: 1px solid #19263A; background: #121C2C">Palas</span>
+            <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #38BDF8; background: rgba(56,189,248,.10)">En ejecución</span>
+          </div>
+          <h1 style="margin: 8px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em">Inspección de palas con drone</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #8FA2BF">Eólica del Golfo · P.E. Sierra Norte · 32 aerogeneradores</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button class="btn-2" type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; font-size: 13px; cursor: pointer">Pausar</button>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid #4C1D24; background: #1E1215; color: #E06C75; font: inherit; font-size: 13px; cursor: pointer">Cancelar proyecto</button>
+          <button type="button" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: #DEAB47; color: #070B11; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Editar</button>
+        </div>
+      </div>
+
+      <section aria-label="Ciclo de vida" class="card" style="padding: 18px 20px">
+        <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px">
+          <sc-for list="{{life}}" as="s" hint-placeholder-count="6">
+            <li aria-current="{{s.current}}" style="display: flex; flex-direction: column; gap: 8px">
+              <div style="height: 6px; border-radius: 3px; background: {{s.bar}}"></div>
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: {{s.color}}">{{s.mark}} {{s.label}}</div>
+              <div style="font-size: 12px; color: #8FA2BF">{{s.date}}</div>
+            </li>
+          </sc-for>
+        </ol>
+        <p style="margin: 14px 0 0; font-size: 12px; color: #8FA2BF">Salidas posibles: Pausado (con motivo) · Rechazado · Cancelado. Cada cambio queda en la auditoría.</p>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div role="tablist" aria-label="Secciones del proyecto" style="display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #19263A">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+          <button class="tab" role="tab" type="button" aria-selected="{{t.selected}}" onClick="{{t.pick}}" style="display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin-bottom: -1px; border: 0; border-bottom: 2px solid {{t.line}}; background: transparent; font: inherit; font-size: 14px; cursor: pointer; {{t.style}}">
+            {{t.label}}
+            <sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(222,171,71,.12); color: #DEAB47">{{t.badge}}</span></sc-if>
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{tInfo}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+          <div class="card">
+            <h2 class="cap">Avance</h2>
+            <div style="font-family: 'JetBrains Mono', monospace; font-size: 32px; font-weight: 700">21<span style="font-size: 18px; color: #8FA2BF"> / 32 WTG</span></div>
+            <div style="margin-top: 10px; height: 6px; border-radius: 3px; background: #19263A"><div style="width: 66%; height: 6px; border-radius: 3px; background: #38BDF8"></div></div>
+            <div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; color: #8FA2BF"><span>Unidad: máquina · concluidas ÷ asignadas</span><span style="font-family: 'JetBrains Mono', monospace">66%</span></div>
+          </div>
+          <div class="card">
+            <h2 class="cap">Daños encontrados</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px">
+              <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #34D399; background: rgba(52,211,153,.10)">Cat 1 · 18</span>
+              <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #8AD241; background: rgba(138,210,65,.10)">Cat 2 · 11</span>
+              <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #DEAB47; background: rgba(222,171,71,.10)">Cat 3 · 6</span>
+              <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #FB923C; background: rgba(251,146,60,.10)">Cat 4 · 2</span>
+              <span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #EF4444; background: rgba(239,68,68,.10)">Cat 5 · 0</span>
+            </div>
+            <p style="margin: 14px 0 0; font-size: 13px; color: #8FA2BF; line-height: 1.5">Alcance: inspección con drone de las 3 palas de 32 aerogeneradores e informe por WTG.</p>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tDiarios}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div class="card" style="padding: 0; overflow-x: auto">
+            <table class="t">
+              <thead><tr><th scope="col" style="width: 14%">Fecha</th><th scope="col" style="width: 24%">WTG trabajados</th><th scope="col" style="width: 12%">Técnicos</th><th scope="col" style="width: 12%">Horas</th><th scope="col" style="width: 12%">Origen</th><th scope="col" style="width: 16%">Estado</th><th scope="col" style="width: 10%"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ver</span></th></tr></thead>
+              <tbody>
+                <sc-for list="{{daily}}" as="d" hint-placeholder-count="5">
+                  <tr style="background: {{d.rowBg}}">
+                    <th scope="row" style="font-family: 'JetBrains Mono', monospace; font-size: 12px">{{d.date}}</th>
+                    <td>{{d.wtg}}</td><td style="font-family: 'JetBrains Mono', monospace">{{d.tech}}</td><td style="font-family: 'JetBrains Mono', monospace">{{d.hours}}</td>
+                    <td><span style="font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; border: 1px solid #19263A; background: #121C2C">{{d.src}}</span></td>
+                    <td><span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: {{d.fg}}; background: {{d.bg}}">{{d.st}}</span></td>
+                    <td><button type="button" onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="border: 0; background: transparent; color: #38BDF8; font: inherit; font-size: 13px; cursor: pointer">Ver</button></td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <section class="card" aria-label="Reporte diario seleccionado" style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+              <h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1">Reporte diario · {{day.date}} · {{day.wtg}}</h2>
+              <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #DEAB47; color: #070B11; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Descargar PDF</button>
+            </div>
+            <div style="overflow-x: auto">
+              <table class="t" style="min-width: 560px">
+                <thead><tr><th scope="col" style="width: 30%">Concepto</th><th scope="col" style="width: 14%">D. Cruz</th><th scope="col" style="width: 14%">S. Ramos</th><th scope="col" style="width: 14%">I. Pérez</th><th scope="col" style="width: 14%">R. Méndez</th><th scope="col" style="width: 14%">Total</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{dayHours}}" as="w" hint-placeholder-count="5">
+                    <tr><th scope="row" style="{{w.style}}">{{w.c}}</th><td style="font-family: 'JetBrains Mono', monospace; {{w.style}}">{{w.a}}</td><td style="font-family: 'JetBrains Mono', monospace; {{w.style}}">{{w.b}}</td><td style="font-family: 'JetBrains Mono', monospace; {{w.style}}">{{w.d}}</td><td style="font-family: 'JetBrains Mono', monospace; {{w.style}}">{{w.e}}</td><td style="font-family: 'JetBrains Mono', monospace; font-weight: 700; {{w.style}}">{{w.t}}</td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <h3 class="cap">Fotos del día · 8</h3>
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px">
+                <sc-for list="{{photos}}" as="f" hint-placeholder-count="8">
+                  <button type="button" aria-label="{{f.label}}, abrir en grande" style="aspect-ratio: 4 / 3; border-radius: 8px; border: 1px solid #19263A; background: linear-gradient(160deg, #121C2C, #0D1420); color: #8FA2BF; font: inherit; font-size: 11px; display: flex; align-items: flex-end; padding: 8px; cursor: pointer">{{f.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+            <div>
+              <label for="dc" style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600">Comentarios <span style="font-weight: 400; color: #8FA2BF">· se imprimen en el PDF</span></label>
+              <textarea id="dc" rows="2" style="box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px; resize: vertical">Viento de 9 m/s por la tarde; se terminó WTG-22 a las 17:40.</textarea>
+            </div>
+          </section>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tSemanal}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600; flex: 1 1 240px">Semana 49 · 30 nov – 6 dic</h2>
+            <ol aria-label="Estado del semanal" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 6px; font-size: 12px">
+              <sc-for list="{{weekStates}}" as="w" hint-placeholder-count="3">
+                <li aria-current="{{w.current}}" style="padding: 4px 10px; border-radius: 999px; font-weight: 600; {{w.style}}">{{w.label}}</li>
+              </sc-for>
+            </ol>
+            <button type="button" onClick="{{weekAction}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #DEAB47; color: #070B11; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{weekActionLabel}}</button>
+            <button class="btn-2" type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; font-size: 13px; cursor: pointer">PDF</button>
+          </div>
+          <div class="card" style="padding: 0; overflow-x: auto">
+            <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Horas por concepto y día</h3></div>
+            <table class="t" style="min-width: 720px">
+              <thead><tr><th scope="col" style="width: 24%">Concepto</th><th scope="col" style="width: 9%">Lun</th><th scope="col" style="width: 9%">Mar</th><th scope="col" style="width: 9%">Mié</th><th scope="col" style="width: 9%">Jue</th><th scope="col" style="width: 9%">Vie</th><th scope="col" style="width: 9%">Sáb</th><th scope="col" style="width: 9%">Dom</th><th scope="col" style="width: 13%">Total</th></tr></thead>
+              <tbody>
+                <sc-for list="{{weekly}}" as="w" hint-placeholder-count="5">
+                  <tr><th scope="row" style="{{w.style}}">{{w.c}}</th><sc-for list="{{w.days}}" as="v" hint-placeholder-count="7"><td style="font-family: 'JetBrains Mono', monospace; {{w.style}}">{{v.h}}</td></sc-for><td style="font-family: 'JetBrains Mono', monospace; font-weight: 700; {{w.style}}">{{w.t}}</td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+            <div class="card" style="flex: 1 1 300px; padding: 0; overflow-x: auto">
+              <div style="padding: 14px 18px; border-bottom: 1px solid #19263A"><h3 style="margin: 0; font-size: 14px; font-weight: 600">Total por técnico</h3></div>
+              <table class="t" style="min-width: 280px">
+                <thead><tr><th scope="col" style="width: 60%">Técnico</th><th scope="col" style="width: 40%">Horas</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Daniel Cruz</th><td style="font-family: 'JetBrains Mono', monospace">41.5</td></tr>
+                  <tr><th scope="row">Sofía Ramos</th><td style="font-family: 'JetBrains Mono', monospace">41.5</td></tr>
+                  <tr><th scope="row">Iván Pérez</th><td style="font-family: 'JetBrains Mono', monospace">36.0</td></tr>
+                  <tr><th scope="row">Ricardo Méndez</th><td style="font-family: 'JetBrains Mono', monospace">23.5</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px">
+              <h3 class="cap" style="margin: 0">Comentarios</h3>
+              <p style="margin: 0; font-size: 13px; color: #8FA2BF; line-height: 1.5"><strong style="color: #F8FAFC">R. Méndez:</strong> martes y miércoles con viento sobre 12 m/s; se reprogramaron WTG-14 y WTG-15.</p>
+              <label for="cm" style="font-size: 13px; font-weight: 600">Tu comentario</label>
+              <textarea id="cm" rows="2" style="box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #243550; background: #070B11; color: #F8FAFC; font: inherit; font-size: 13px; resize: vertical"></textarea>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tDocs}}" hint-placeholder-val="{{ false }}">
+        <div class="card" style="padding: 0; overflow-x: auto">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid #19263A">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600; flex: 1">Checklist documental · 9 de 9</h2>
+            <a href="#" style="font-size: 13px; text-decoration: none">Abrir carpeta en Drive ↗</a>
+          </div>
+          <table class="t">
+            <thead><tr><th scope="col" style="width: 40%">Documento</th><th scope="col" style="width: 18%">Versión</th><th scope="col" style="width: 22%">Vence</th><th scope="col" style="width: 20%">Estado</th></tr></thead>
+            <tbody>
+              <sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
+                <tr><th scope="row">{{d.n}}</th><td style="font-family: 'JetBrains Mono', monospace; color: #8FA2BF">{{d.v}}</td><td style="color: #8FA2BF">{{d.e}}</td><td><span style="padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: {{d.fg}}; background: {{d.bg}}">{{d.st}}</span></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tPlan}}" hint-placeholder-val="{{ false }}">
+        <div class="card">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600; flex: 1">Planeación · octubre a diciembre</h2>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF"><span style="width: 18px; height: 8px; border-radius: 2px; border: 1px dashed #8FA2BF"></span>Planeado</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF"><span style="width: 18px; height: 8px; border-radius: 2px; background: #38BDF8"></span>Real</span>
+            <a href="#" style="font-size: 13px; text-decoration: none">Abrir Gantt completo</a>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px">
+            <sc-for list="{{gantt}}" as="g" hint-placeholder-count="4">
+              <div style="display: flex; align-items: center; gap: 14px">
+                <span style="flex: 0 0 200px; font-size: 13px">{{g.name}}</span>
+                <div style="flex: 1; position: relative; height: 26px; border-radius: 4px; background: #070B11">
+                  <div style="position: absolute; top: 2px; height: 10px; border-radius: 2px; border: 1px dashed #8FA2BF; box-sizing: border-box; left: {{g.pl}}; width: {{g.pw}}"></div>
+                  <div style="position: absolute; top: 14px; height: 10px; border-radius: 2px; background: #38BDF8; left: {{g.rl}}; width: {{g.rw}}"></div>
+                  <div style="position: absolute; top: -4px; bottom: -4px; left: 72%; width: 2px; background: #DEAB47"></div>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top: 10px; padding-left: 214px; display: flex; justify-content: space-between; font-size: 11px; color: #8FA2BF; font-family: 'JetBrains Mono', monospace"><span>OCT</span><span>NOV</span><span style="color: #DEAB47">HOY · 9 DIC</span><span>DIC</span></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{tInsp}}" hint-placeholder-val="{{ false }}">
+        <div class="card">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600; flex: 1">Aerogeneradores del parque</h2>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF"><span style="width: 10px; height: 10px; border-radius: 2px; background: #34D399"></span>Inspeccionado · 21</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF"><span style="width: 10px; height: 10px; border-radius: 2px; background: #38BDF8"></span>En curso · 2</span>
+            <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #8FA2BF"><span style="width: 10px; height: 10px; border-radius: 2px; border: 1px solid #243550"></span>Pendiente · 9</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px">
+            <sc-for list="{{wtgs}}" as="w" hint-placeholder-count="32">
+              <a href="#" aria-label="{{w.aria}}" style="display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{w.border}}; background: {{w.bg}}; text-decoration: none; color: #F8FAFC">
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700">{{w.id}}</span>
+                <span style="font-size: 11px; color: {{w.fg}}">{{w.st}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+      </div>
+      <aside aria-label="Datos del proyecto" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+        <div class="card">
+          <h2 class="cap">Datos del proyecto</h2>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px">
+            <sc-for list="{{info}}" as="x" hint-placeholder-count="9">
+              <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8FA2BF">{{x.k}}</dt><dd style="margin: 0; text-align: right">{{x.v}}</dd></div>
+            </sc-for>
+          </dl>
+        </div>
+        <div class="card">
+          <h2 class="cap">Equipo</h2>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{team}}" as="p" hint-placeholder-count="6">
+              <li style="display: flex; align-items: center; gap: 10px; font-size: 13px">
+                <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #19263A; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700">{{p.ini}}</span>
+                <span style="flex: 1">{{p.name}}</span>
+                <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">{{p.role}}</span>
+              </li>
+            </sc-for>
+          </ul>
+        </div>
+      </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = this.state.tab ?? 'info';
+    const palas = true;
+    const T = [
+      { id: 'info', label: 'Información' }, { id: 'diarios', label: 'Reportes diarios', badge: '2' },
+      { id: 'semanal', label: 'Reporte semanal', badge: '1' }, { id: 'docs', label: 'Documentación' },
+      { id: 'plan', label: 'Planeación' }, { id: 'insp', label: 'Inspecciones', onlyPalas: true },
+    ].filter((t) => !t.onlyPalas || palas);
+    const tabs = T.map((t) => ({
+      ...t, hasBadge: !!t.badge, badge: t.badge || '', selected: t.id === tab ? 'true' : 'false',
+      line: t.id === tab ? '#DEAB47' : 'transparent',
+      style: t.id === tab ? 'color: #F8FAFC; font-weight: 600' : 'color: #8FA2BF',
+      pick: () => this.setState({ tab: t.id }),
+    }));
+    const L = [
+      ['Planeación', '2 oct', 'done'], ['Aprobado comercial', '6 oct · A. Vega', 'done'],
+      ['Carga documental', '9 oct · 9 de 9', 'done'], ['Movilización', '18 oct · día 9 de 15', 'done'],
+      ['En ejecución', 'desde 27 oct', 'cur'], ['Concluido', 'estimado 19 dic', 'todo'],
+    ];
+    const life = L.map(([label, date, s]) => ({
+      label, date, current: s === 'cur' ? 'step' : 'false', mark: s === 'done' ? '✓' : s === 'cur' ? '●' : '○',
+      bar: s === 'done' ? '#34D399' : s === 'cur' ? '#38BDF8' : '#19263A',
+      color: s === 'done' ? '#34D399' : s === 'cur' ? '#38BDF8' : '#8FA2BF',
+    }));
+    const ST = { 'Aprobado': ['#34D399', 'rgba(52,211,153,.10)'], 'En revisión': ['#FB923C', 'rgba(251,146,60,.10)'], 'Enviado': ['#DEAB47', 'rgba(222,171,71,.10)'], 'Vigente': ['#34D399', 'rgba(52,211,153,.10)'], 'Vence pronto': ['#FB923C', 'rgba(251,146,60,.10)'] };
+    const st = (x) => ({ fg: ST[x][0], bg: ST[x][1] });
+    const sel = this.state.day ?? 0;
+    const D = [
+      { date: '09 dic', wtg: 'WTG-21, WTG-22', tech: '4', hours: '33.5', src: 'App', st: 'Enviado' },
+      { date: '08 dic', wtg: 'WTG-19, WTG-20', tech: '4', hours: '40.0', src: 'App', st: 'En revisión' },
+      { date: '06 dic', wtg: 'WTG-17, WTG-18', tech: '4', hours: '36.0', src: 'App', st: 'Aprobado' },
+      { date: '05 dic', wtg: 'WTG-16', tech: '3', hours: '22.5', src: 'Clever', st: 'Aprobado' },
+      { date: '04 dic', wtg: 'Sin trabajo · clima', tech: '4', hours: '12.0', src: 'Clever', st: 'Aprobado' },
+    ];
+    const daily = D.map((d, i) => ({ ...d, ...st(d.st), pressed: i === sel ? 'true' : 'false', rowBg: i === sel ? 'rgba(56,189,248,.06)' : 'transparent', pick: () => this.setState({ day: i }) }));
+    const tot = 'border-top: 1px solid #243550; font-weight: 700';
+    const dayHours = [
+      { c: 'Trabajo en pala', a: '6.5', b: '6.5', d: '5.0', e: '1.5', t: '19.5', style: '' },
+      { c: 'Traslado', a: '1.5', b: '1.5', d: '1.5', e: '1.5', t: '6.0', style: '' },
+      { c: 'Espera por clima', a: '1.5', b: '1.5', d: '1.5', e: '1.5', t: '6.0', style: '' },
+      { c: 'Seguridad (RIJ, PT, JSA)', a: '0.5', b: '0.5', d: '0.5', e: '0.5', t: '2.0', style: '' },
+      { c: 'Total', a: '10.0', b: '10.0', d: '8.5', e: '5.0', t: '33.5', style: tot },
+    ];
+    const photos = ['Inicio · WTG-21', 'Pala A · WTG-21', 'Pala B · WTG-21', 'Pala C · WTG-21', 'Fin · WTG-21', 'Inicio · WTG-22', 'Pala A · WTG-22', 'Fin · WTG-22'].map((label) => ({ label }));
+    const W = [
+      ['Trabajo en pala', [18, 4, 2, 16, 18, 14.5, 0], '72.5'],
+      ['Traslado', [4, 4, 4, 4, 4, 6, 0], '26.0'],
+      ['Espera por clima', [0, 12, 14, 2, 0, 4, 0], '32.0'],
+      ['Seguridad (RIJ, PT, JSA)', [2, 2, 2, 2, 2, 2, 0], '12.0'],
+    ];
+    const weekly = W.map(([c, days, t]) => ({ c, t, style: '', days: days.map((h) => ({ h: h.toFixed(1) })) }));
+    const sums = [0, 1, 2, 3, 4, 5, 6].map((i) => W.reduce((acc, r) => acc + r[1][i], 0));
+    weekly.push({ c: 'Total', t: '142.5', style: tot, days: sums.map((h) => ({ h: h.toFixed(1) })) });
+    const ws = this.state.ws ?? 0;
+    const WS = ['Pendiente', 'Revisado', 'Compartido'];
+    const weekStates = WS.map((label, i) => ({
+      label, current: i === ws ? 'step' : 'false',
+      style: i === ws ? (i === 0 ? 'color: #FB923C; background: rgba(251,146,60,.12)' : 'color: #34D399; background: rgba(52,211,153,.12)') : i < ws ? 'color: #34D399; background: transparent' : 'color: #8FA2BF; background: transparent',
+    }));
+    const docs = [
+      { n: 'Plan HSE del proyecto', v: 'v3', e: '—', st: 'Vigente' },
+      { n: 'Permiso de acceso al parque', v: 'v1', e: '21 dic 2026 · en 11 días', st: 'Vence pronto' },
+      { n: 'Póliza de responsabilidad civil', v: 'v2', e: '30 jun 2027', st: 'Vigente' },
+      { n: 'DC-3 trabajo en alturas (4 técnicos)', v: 'v1', e: '14 feb 2027', st: 'Vigente' },
+      { n: 'Altas IMSS del equipo', v: 'v1', e: '—', st: 'Vigente' },
+      { n: 'Exámenes médicos', v: 'v1', e: '3 ene 2027 · en 24 días', st: 'Vence pronto' },
+    ].map((d) => ({ ...d, ...st(d.st) }));
+    const gantt = [
+      { name: 'Movilización', pl: '0%', pw: '14%', rl: '2%', rw: '13%' },
+      { name: 'Inspección WTG-01 a 16', pl: '12%', pw: '30%', rl: '15%', rw: '34%' },
+      { name: 'Inspección WTG-17 a 32', pl: '40%', pw: '30%', rl: '49%', rw: '23%' },
+      { name: 'Informe final y cierre', pl: '70%', pw: '16%', rl: '0%', rw: '0%' },
+    ];
+    const wtgs = Array.from({ length: 32 }, (_, i) => {
+      const id = 'WTG-' + String(i + 1).padStart(2, '0');
+      const s = i < 21 ? 'done' : i < 23 ? 'cur' : 'todo';
+      const label = s === 'done' ? 'Inspeccionado' : s === 'cur' ? 'En curso' : 'Pendiente';
+      return {
+        id, st: label, aria: id + ': ' + label,
+        fg: s === 'done' ? '#34D399' : s === 'cur' ? '#38BDF8' : '#8FA2BF',
+        bg: s === 'done' ? 'rgba(52,211,153,.06)' : s === 'cur' ? 'rgba(56,189,248,.08)' : '#070B11',
+        border: s === 'done' ? 'rgba(52,211,153,.3)' : s === 'cur' ? 'rgba(56,189,248,.4)' : '#19263A',
+      };
+    });
+    return {
+      role: this.state.role ?? 'ti_lider', setRole: (r) => this.setState({ role: r }),
+      tabs, life, daily, day: D[sel], dayHours, photos, weekly, weekStates, docs, gantt, wtgs,
+      weekActionLabel: ws === 0 ? 'Marcar como revisado' : ws === 1 ? 'Compartir con el equipo' : 'Compartido el 7 dic',
+      weekAction: () => this.setState({ ws: Math.min(2, ws + 1) }),
+      tInfo: tab === 'info', tDiarios: tab === 'diarios', tSemanal: tab === 'semanal',
+      tDocs: tab === 'docs', tPlan: tab === 'plan', tInsp: tab === 'insp',
+      info: [
+        { k: 'Cliente', v: 'Eólica del Golfo' }, { k: 'Parque', v: 'P.E. Sierra Norte' },
+        { k: 'Ubicación', v: 'San Fernando, Tamps.' }, { k: 'Modelo', v: 'Vestas V136' },
+        { k: 'Encargado', v: 'Ing. Martha Salinas' }, { k: 'Servicio', v: 'Inspección con drone' },
+        { k: 'Línea', v: 'Palas' }, { k: 'Fechas', v: '27 oct – 19 dic 2026' }, { k: 'WTG asignados', v: '32' },
+      ],
+      team: [
+        { ini: 'RM', name: 'Ricardo Méndez', role: 'Supervisor' }, { ini: 'AV', name: 'Ana Vega', role: 'Planner' },
+        { ini: 'MT', name: 'Marco Torres', role: 'Coordinador' }, { ini: 'DC', name: 'Daniel Cruz', role: 'Técnico' },
+        { ini: 'SR', name: 'Sofía Ramos', role: 'Técnico' }, { ini: 'IP', name: 'Iván Pérez', role: 'Técnico' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,16 +1,19 @@
 import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { usePermissions } from '@/contexts/PermissionsContext';
 import { ROLE_LABELS } from '@/lib/permissions/catalog';
+import { BTN_SECONDARY } from '@/lib/classes';
 import RoleChip from '@/components/ui/RoleChip';
-import ReportProblemButton from '@/components/ReportProblemButton';
+import { chipKindFor } from '@/lib/roleLabel';
 
-/** Página 403: dice con qué rol (real o de «Ver como») se intentó entrar y ofrece Reportar problema. */
+/** Página 403: dice con qué rol se intentó entrar y, si el rol puede reportar, lleva al Portal de soporte con esta pantalla. */
 const ForbiddenPage = () => {
   useTranslation();
-  const { effectiveRoleKey, legacyRole } = usePermissions();
+  const { pathname } = useLocation();
+  const { effectiveRoleKey, legacyRole, can } = usePermissions();
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-20 text-center">
       <span className="text-error-text" aria-hidden="true">
@@ -23,10 +26,14 @@ const ForbiddenPage = () => {
       {effectiveRoleKey ? (
         <p className="flex items-center gap-2 text-sm text-ink-muted">
           {tx('Rol actual:')}
-          <RoleChip role={legacyRole ?? ''} label={tx(ROLE_LABELS[effectiveRoleKey])} />
+          <RoleChip role={chipKindFor(effectiveRoleKey, legacyRole)}label={tx(ROLE_LABELS[effectiveRoleKey])} />
         </p>
       ) : null}
-      <ReportProblemButton />
+      {can?.('tickets:report') ? (
+        <Link to="/soporte/nuevo" state={{ from: pathname }} className={BTN_SECONDARY}>
+          {tx('Reportar un problema')}
+        </Link>
+      ) : null}
     </div>
   );
 };

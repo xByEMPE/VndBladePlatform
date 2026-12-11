@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n/i18n';
 import { permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
@@ -105,14 +105,22 @@ describe('SideNav: hubs por departamento', () => {
     expect(screen.getByRole('link', { name: /Cumplimiento mensual/ })).toBeInTheDocument();
   });
 
-  it('Mi panel va primero y el pie trae Reportar problema', () => {
-    renderNav('ti_lead', { registries: ['rh'] });
+  it('Mi panel va primero y el pie trae el Portal de soporte para quien reporta', () => {
+    renderNav('supervisor');
     expect(screen.getAllByRole('link')[0]).toHaveTextContent('Mi panel');
-    expect(screen.getByRole('button', { name: /Reportar problema/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Portal de soporte' })).toHaveAttribute('href', '/soporte');
   });
 
-  it('el cliente no ve Reportar problema (la base no le deja crear tickets)', () => {
+  it('ni el Master Dev ni los desarrolladores ven el Portal de soporte', () => {
+    renderNav('ti_lead', { registries: ['rh'] });
+    expect(screen.queryByRole('link', { name: 'Portal de soporte' })).toBeNull();
+    cleanup();
+    renderNav('ti_dev');
+    expect(screen.queryByRole('link', { name: 'Portal de soporte' })).toBeNull();
+  });
+
+  it('el cliente no ve el Portal de soporte (la base no le deja crear tickets)', () => {
     renderNav('client');
-    expect(screen.queryByRole('button', { name: /Reportar problema/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Portal de soporte' })).toBeNull();
   });
 });
