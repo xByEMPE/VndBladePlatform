@@ -16,6 +16,12 @@ const mocks = vi.hoisted(() => ({
   calls: [],
   writes: [],
   toast: vi.fn(),
+  // roles técnicos (rh_06): catálogo, puestos técnicos y guardado en la tabla hija
+  techRepo: { listCatalog: vi.fn(), listTechnicianPositionIds: vi.fn(), replaceCollaboratorRoles: vi.fn() },
+}));
+vi.mock('@/data/repositories/technicianRolesRepository', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getTechnicianRolesRepository: () => mocks.techRepo,
 }));
 
 vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => ({ realRoleKey: 'hr_admin' }) })); // sin acceso al sistema: no es DEV
@@ -111,6 +117,14 @@ beforeEach(() => {
   mocks.toast.mockClear();
   mocks.result = { data: [], error: null };
   mocks.write = { data: [{ id: 'new' }], error: null };
+  mocks.techRepo.listCatalog.mockReset().mockResolvedValue([
+    { code: 'verticales_of_basic', name: 'Técnico de verticales Nivel Of Basic', role_group: 'verticales', sort_order: 1 },
+    { code: 'verticales_nivel_ii', name: 'Técnico de verticales Nivel II', role_group: 'verticales', sort_order: 2 },
+    { code: 'verticales_nivel_iii', name: 'Técnico de verticales Nivel III', role_group: 'verticales', sort_order: 3 },
+    { code: 'reparacion_palas', name: 'Técnico en reparación de palas', role_group: 'palas', sort_order: 4 },
+  ]);
+  mocks.techRepo.listTechnicianPositionIds.mockReset().mockResolvedValue(new Set(['p3']));
+  mocks.techRepo.replaceCollaboratorRoles.mockReset().mockResolvedValue(undefined);
 });
 
 describe('AdminRegistryPage: lectura (solo tarjetas)', () => {
@@ -540,20 +554,23 @@ describe('AdminRegistryPage: Clientes con contactos y pestaña «Contactos sin a
 describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => {
   const ANA = {
     id: 'u1', full_name: 'Ana Ruiz', first_name: 'Ana', last_name: 'Ruiz', second_last_name: null,
-    hire_date: '2020-01-15', work_email: 'ana@vnd.com', department: 'Operaciones', area: null,
-    position_type: null, technician_role: null, is_active: true,
+    hire_date: '2020-01-15', work_email: 'ana@vnd.com', department_code: 'operaciones', technician_role: null, is_active: true,
     job_position_id: 'p1', manager_id: 'u2',
-    job_positions: { name: 'PLANNER', company: 'VND GROUP' }, manager: { full_name: 'Luis Mora' },
+    job_positions: { name: 'PLANNER', company: 'VND GROUP' }, department: { name: 'Operaciones' }, manager: { full_name: 'Luis Mora' },
     // aunque llegara (no debe: el select no lo pide), la tarjeta nunca muestra datos personales
     curp: 'RUIA900101MDFXXX00', nss: '12345678901',
   };
-  const LUIS = { ...ANA, id: 'u2', full_name: 'Luis Mora', manager_id: null, manager: null, job_positions: null, job_position_id: null, hire_date: null, work_email: null, department: null };
+  const LUIS = { ...ANA, id: 'u2', full_name: 'Luis Mora', manager_id: null, manager: null, job_positions: null, job_position_id: null, hire_date: null, work_email: null, department_code: null, department: null };
   const PUESTOS = [
     { id: 'p1', name: 'PLANNER', company: 'VND GROUP' },
     { id: 'p2', name: 'PLANNER', company: 'SALVACON' },
   ];
+  const DEPARTAMENTOS = [
+    { code: 'operaciones', name: 'Operaciones' },
+    { code: 'tecnologia', name: 'Tecnología' },
+  ];
   const tab = (name) => screen.getByRole('tab', { name: new RegExp(name) });
-  const nombre = () => screen.getByLabelText('Nombre(s)'); // el nombre completo se arma con nombre y apellidos
+  const nombre = () => screen.getByLabelText(/^Nombre\(s\)/); // obligatorio (lleva *): el nombre completo lo arma la base
 
   it('Colaboradores: pide solo la ficha laboral (nunca datos personales) y muestra puesto, empresa y jefe', async () => {
     mocks.result = { data: [ANA, LUIS], error: null };
@@ -561,11 +578,14 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
     const card = await cardOf('Ana Ruiz');
     expect(tab('Colaboradores')).toHaveAttribute('aria-selected', 'true');
     const select = mocks.calls.find((c) => c.table === 'collaborators').cols;
-    expect(select).toContain('job_positions(name, company)');
+    expect(select).toContain('job_positions(name, company, job_position_roles(role_key))'); // el rol del puesto decide si aplican roles técnicos
     expect(select).toContain('manager:collaborators!manager_id(full_name)');
-    for (const sensible of ['*', 'curp', 'nss', 'rfc', 'birth_date', 'gender', 'marital', 'children', 'blood', 'health', 'residence', 'personal_', 'home_phone', 'emergency', 'risk_premium', 'contract', 'education', 'degree']) {
-      expect(select, sensible).not.toContain(sensible);
+    expect(select).toContain('department:departments(name)');
+    // rh_05: esas columnas ya no existen; pedirlas haría fallar la consulta
+    for (const quitada of ['*', 'curp', 'nss', 'rfc', 'birth_date', 'gender', 'marital', 'children', 'blood', 'health', 'residence', 'personal_', 'home_phone', 'emergency', 'risk_premium', 'contract', 'education', 'degree', 'area', 'position_type', 'staff_category']) {
+      expect(select, quitada).not.toContain(quitada);
     }
+    expect(card).toHaveTextContent('Operaciones'); // nombre del departamento desde el catálogo
     expect(card).toHaveTextContent('PLANNER');
     expect(card).toHaveTextContent('VND GROUP');
     expect(card).toHaveTextContent('Luis Mora');
@@ -589,27 +609,34 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
     expect(screen.getByText('No hay registros para mostrar')).toBeInTheDocument();
   });
 
-  it('alta: puesto (nombre · empresa) y jefe como relaciones, número entero, fecha y booleanos', async () => {
+  it('alta: puesto (nombre · empresa), jefe y departamento (catálogo por código) como relaciones; full_name no se envía', async () => {
     mocks.result = { data: [ANA], error: null };
-    mocks.byTable = { job_positions: { data: PUESTOS, error: null } };
+    mocks.byTable = { job_positions: { data: PUESTOS, error: null }, departments: { data: DEPARTAMENTOS, error: null } };
     renderAt('rh');
     await cardOf('Ana Ruiz');
     fireEvent.click(screen.getByRole('button', { name: /Nuevo colaborador/ }));
     const puesto = await screen.findByLabelText(/^Puesto/);
     await waitFor(() => expect(within(puesto).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin puesto', 'PLANNER · VND GROUP', 'PLANNER · SALVACON']));
+    const depto = screen.getByLabelText(/^Departamento/);
+    await waitFor(() => expect(within(depto).getAllByRole('option').map((o) => o.textContent)).toEqual(['Sin departamento', 'Operaciones', 'Tecnología']));
+    expect(mocks.calls.find((c) => c.table === 'departments').cols).toBe('code, name'); // la llave del catálogo es el código
+    expect(nombre()).toBeRequired();
     fireEvent.change(nombre(), { target: { value: ' Beto ' } });
     fireEvent.change(field('Apellido paterno'), { target: { value: 'Díaz' } });
     fireEvent.change(puesto, { target: { value: 'p2' } });
     fireEvent.change(screen.getByLabelText(/^Jefe directo/), { target: { value: 'u1' } });
+    fireEvent.change(depto, { target: { value: 'tecnologia' } });
     fireEvent.change(field('Fecha de ingreso'), { target: { value: '2024-03-05' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar colaborador' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
     expect(mocks.writes[0].table).toBe('collaborators');
     expect(mocks.writes[0].payload).toMatchObject({
-      full_name: 'Beto Díaz', job_position_id: 'p2', manager_id: 'u1', hire_date: '2024-03-05',
-      is_active: true, work_email: null,
+      first_name: 'Beto', last_name: 'Díaz', job_position_id: 'p2', manager_id: 'u1', department_code: 'tecnologia',
+      hire_date: '2024-03-05', is_active: true, work_email: null,
     });
-    expect(Object.keys(mocks.writes[0].payload)).not.toEqual(expect.arrayContaining(['curp', 'nss', 'rfc']));
+    expect(mocks.writes[0].payload).not.toHaveProperty('full_name'); // columna generada por la base
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Beto Díaz' }));
+    expect(Object.keys(mocks.writes[0].payload)).not.toEqual(expect.arrayContaining(['curp', 'nss', 'rfc', 'department', 'area']));
   });
 
   it('edición: un colaborador no puede ser su propio jefe y guarda puesto y jefe por id', async () => {
@@ -624,8 +651,9 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(mocks.writes).toHaveLength(1));
     expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'collaborators', val: 'u1' });
-    expect(mocks.writes[0].payload).toMatchObject({ manager_id: 'u2', job_position_id: 'p1' });
+    expect(mocks.writes[0].payload).toMatchObject({ manager_id: 'u2', job_position_id: 'p1', department_code: 'operaciones', first_name: 'Ana' });
     expect(mocks.writes[0].payload).not.toHaveProperty('employee_number');
+    expect(mocks.writes[0].payload).not.toHaveProperty('full_name');
   });
 
   it('Puestos: pestaña propia con conteo de colaboradores (singular/plural) y alta', async () => {
@@ -672,8 +700,100 @@ describe('AdminRegistryPage: Recursos Humanos (Colaboradores y Puestos)', () => 
   });
 });
 
+describe('AdminRegistryPage: roles técnicos de colaboradores (rh_06)', () => {
+  const TEC_PUESTO = { name: 'TECNICO DE MANTENIMIENTO', company: 'VND GROUP', job_position_roles: { role_key: 'repairer' } };
+  const base = {
+    first_name: null, last_name: null, second_last_name: null, hire_date: null, work_email: null,
+    department_code: null, department: null, manager_id: null, manager: null, is_active: true,
+  };
+  const TERE = {
+    ...base, id: 'u3', full_name: 'Tere Técnica', first_name: 'Tere', job_position_id: 'p3', job_positions: TEC_PUESTO,
+    technician_roles: [
+      { role_code: 'reparacion_palas', role_group: 'palas', role: { name: 'Técnico en reparación de palas', sort_order: 4 } },
+      { role_code: 'verticales_nivel_iii', role_group: 'verticales', role: { name: 'Técnico de verticales Nivel III', sort_order: 3 } },
+    ],
+  };
+  const TOMAS = { ...base, id: 'u4', full_name: 'Tomás Sin Rol', first_name: 'Tomás', job_position_id: 'p3', job_positions: TEC_PUESTO, technician_roles: [] };
+  const PAULA = {
+    ...base, id: 'u5', full_name: 'Paula Planner', first_name: 'Paula', job_position_id: 'p1',
+    job_positions: { name: 'PLANNER', company: 'VND GROUP', job_position_roles: { role_key: 'planner_palas' } }, technician_roles: [],
+  };
+  const PUESTOS = [{ id: 'p1', name: 'PLANNER', company: 'VND GROUP' }, { id: 'p3', name: 'TECNICO DE MANTENIMIENTO', company: 'VND GROUP' }];
+  const NA = 'N/A: solo aplica al puesto Técnico de mantenimiento.';
+  const options = () => ({ job_positions: { data: PUESTOS, error: null }, departments: { data: [], error: null } });
+
+  it('tarjeta: roles en el orden del catálogo; técnico sin roles = N/A; en otro puesto no aparece', async () => {
+    mocks.result = { data: [TERE, TOMAS, PAULA], error: null };
+    renderAt('rh');
+    expect(await cardOf('Tere Técnica')).toHaveTextContent('Técnico de verticales Nivel III, Técnico en reparación de palas');
+    expect(await cardOf('Tomás Sin Rol')).toHaveTextContent('N/A');
+    expect(await cardOf('Paula Planner')).not.toHaveTextContent('Roles técnicos');
+    const select = mocks.calls.find((c) => c.table === 'collaborators').cols;
+    expect(select).toContain('job_positions(name, company, job_position_roles(role_key))');
+    expect(select).toContain('technician_roles:collaborator_technician_roles(role_code, role_group, role:technician_roles(name, sort_order))');
+    expect(select).not.toMatch(/\btechnician_role,/); // la columna de texto ya no existe
+  });
+
+  it('alta: con otro puesto es N/A; con Técnico de mantenimiento elige un nivel y reparación, y los guarda aparte', async () => {
+    mocks.result = { data: [PAULA], error: null };
+    mocks.byTable = options();
+    renderAt('rh');
+    await cardOf('Paula Planner');
+    fireEvent.click(screen.getByRole('button', { name: /Nuevo colaborador/ }));
+    expect(await screen.findByText(NA)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/^Nombre\(s\)/), { target: { value: 'Rita' } });
+    const puesto = screen.getByLabelText(/^Puesto/);
+    await waitFor(() => expect(within(puesto).getAllByRole('option')).toHaveLength(3));
+    fireEvent.change(puesto, { target: { value: 'p3' } });
+    const nivel = await screen.findByLabelText('Trabajos verticales');
+    expect(within(nivel).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Ninguno', 'Técnico de verticales Nivel Of Basic', 'Técnico de verticales Nivel II', 'Técnico de verticales Nivel III',
+    ]);
+    expect(screen.queryByText(NA)).toBeNull();
+    fireEvent.change(nivel, { target: { value: 'verticales_nivel_ii' } });
+    fireEvent.click(screen.getByLabelText('Técnico en reparación de palas'));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar colaborador' }));
+    await waitFor(() => expect(mocks.techRepo.replaceCollaboratorRoles).toHaveBeenCalledWith('new', ['verticales_nivel_ii', 'reparacion_palas']));
+    expect(mocks.writes[0]).toMatchObject({ op: 'insert', table: 'collaborators', payload: { first_name: 'Rita', job_position_id: 'p3' } });
+    expect(mocks.writes[0].payload).not.toHaveProperty('technician_roles'); // van en su tabla, no en collaborators
+  });
+
+  it('edición: precarga sus roles; al cambiar a otro puesto queda en N/A y se guarda sin roles', async () => {
+    mocks.result = { data: [TERE], error: null };
+    mocks.byTable = options();
+    renderAt('rh');
+    fireEvent.click(within(await cardOf('Tere Técnica')).getByRole('button', { name: /Editar/ }));
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByLabelText('Trabajos verticales')).toHaveValue('verticales_nivel_iii');
+    expect(within(dialog).getByLabelText('Técnico en reparación de palas')).toBeChecked();
+    const puesto = within(dialog).getByLabelText(/^Puesto/);
+    await waitFor(() => expect(within(puesto).getAllByRole('option')).toHaveLength(3));
+    fireEvent.change(puesto, { target: { value: 'p1' } });
+    expect(await within(dialog).findByText(NA)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(mocks.techRepo.replaceCollaboratorRoles).toHaveBeenCalledWith('new', []));
+    expect(mocks.writes[0]).toMatchObject({ op: 'update', table: 'collaborators', val: 'u3', payload: { job_position_id: 'p1' } });
+  });
+
+  it('si fallan los roles, el colaborador ya quedó guardado y se avisa aparte', async () => {
+    mocks.techRepo.replaceCollaboratorRoles.mockRejectedValue(new Error('rechazado'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.result = { data: [TERE], error: null };
+    mocks.byTable = options();
+    renderAt('rh');
+    fireEvent.click(within(await cardOf('Tere Técnica')).getByRole('button', { name: /Editar/ }));
+    await within(screen.getByRole('dialog')).findByLabelText('Trabajos verticales');
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Colaborador guardado, pero sin roles técnicos', variant: 'destructive' })),
+    );
+    expect(mocks.writes).toHaveLength(1);
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Colaborador actualizado' }));
+  });
+});
+
 describe('AdminRegistryPage: filtros de Recursos Humanos', () => {
-  const base = {"first_name":null,"last_name":null,"second_last_name":null,"hire_date":null,"work_email":null,"department":null,"area":null,"position_type":null,"technician_role":null,"job_position_id":null,"manager_id":null,"manager":null};
+  const base = {"first_name":null,"last_name":null,"second_last_name":null,"hire_date":null,"work_email":null,"department_code":null,"department":null,"technician_role":null,"job_position_id":null,"manager_id":null,"manager":null};
   const mk = (id, name, extra) => ({ ...base, id, full_name: name, is_active: true, job_positions: null, ...extra });
   const DATOS = [
     mk('a', 'Ana Activa', { job_positions: { name: 'TECNICO', company: 'VND GROUP' } }),

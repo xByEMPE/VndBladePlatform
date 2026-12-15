@@ -66,11 +66,12 @@ const palasServiceIds = async () => {
 };
 
 // «Mis proyectos» (reparador/auxiliar): los proyectos donde participa el colaborador con ese correo.
-// Las cuentas no están enlazadas con colaboradores, así que se resuelve por collaborator_emails.
+// Las cuentas no están enlazadas con colaboradores, así que se resuelve por el correo de trabajo del colaborador
+// (la cuenta de acceso se crea con ese mismo correo).
 const projectIdsOfEmail = async (email) => {
   const pattern = String(email ?? '').replace(/[%_\\]/g, '\\$&');
-  const { data: emails } = unwrap(await supabase.from('collaborator_emails').select('collaborator_id').ilike('email', pattern).limit(5));
-  const collaboratorIds = (emails ?? []).map((e) => e.collaborator_id);
+  const { data: matches } = unwrap(await supabase.from('collaborators').select('id').ilike('work_email', pattern).limit(5));
+  const collaboratorIds = (matches ?? []).map((c) => c.id);
   if (collaboratorIds.length === 0) return [];
   const { data } = unwrap(
     await supabase.from('project_technicians').select('project_id').in('collaborator_id', collaboratorIds).eq('is_active', true),

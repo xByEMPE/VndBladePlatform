@@ -34,7 +34,9 @@ import {
  * Secciones (pestañas) de un registro con varias listas (Clientes y «Contactos sin asignar»; RH): cada una es como un registro
  * completo (`source`, `columns`, `card`, `form`, `children`) con su propia búsqueda. `badgeCount` muestra en la pestaña
  * cuántas filas tiene aunque no esté abierta. Un campo de formulario 'relation' elige una fila de otra tabla
- * (`relation`: table, label, order y `empty`, el texto de la opción vacía).
+ * (`relation`: table, label, order, `empty`, el texto de la opción vacía, y `value`, la columna que se guarda: `id` por
+ * omisión, `code` en catálogos con llave de texto). `describe(payload)` del formulario arma el texto de la fila guardada
+ * (aviso de guardado y nombre del alta con acceso) cuando no basta con el primer campo.
  * `filters` (claves de columna) añade selectores de filtro a la lista: en una columna 'enum' usan sus opciones y en las demás
  * los valores que haya en las filas.
  * @typedef {{ id: string, label: string, badgeCount?: boolean, filters?: Array<{ key: string }>, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
@@ -116,17 +118,19 @@ const CONTACT_COLUMNS = [
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
 ];
 
-/** Ficha laboral de un colaborador. Las columnas con `searchable: false` son ids de relación (solo sirven al formulario). */
+/**
+ * Ficha laboral de un colaborador (rh_05: la tabla guarda solo lo que captura este formulario). Las columnas con
+ * `searchable: false` son llaves de relación (solo sirven al formulario).
+ */
 const COLLABORATOR_COLUMNS = [
   { key: 'full_name', label: 'Nombre' },
   { key: 'position_name', label: 'Puesto' },
   { key: 'position_company', label: 'Empresa' },
   { key: 'manager_name', label: 'Jefe directo' },
-  { key: 'area', label: 'Área' },
-  { key: 'department', label: 'Departamento' },
+  { key: 'department_name', label: 'Departamento' },
   { key: 'work_email', label: 'Correo de trabajo' },
   { key: 'hire_date', label: 'Fecha de ingreso', type: 'date' },
-  { key: 'technician_role', label: 'Rol técnico' },
+  { key: 'technician_roles_text', label: 'Roles técnicos' },
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
   // solo formulario
   { key: 'first_name', label: 'Nombre(s)' },
@@ -134,8 +138,24 @@ const COLLABORATOR_COLUMNS = [
   { key: 'second_last_name', label: 'Apellido materno' },
   { key: 'job_position_id', label: 'Puesto', searchable: false },
   { key: 'manager_id', label: 'Jefe directo', searchable: false },
-  { key: 'position_type', label: 'Tipo de puesto' },
+  { key: 'department_code', label: 'Departamento', searchable: false },
 ];
+
+/** Nombre completo como lo genera la base (collaborators.full_name): nombre(s) y apellidos separados por un espacio. */
+const collaboratorName = (p) =>
+  [p.first_name, p.last_name, p.second_last_name].map((s) => String(s ?? '').trim()).filter(Boolean).join(' ');
+
+/** Rol de plataforma del puesto Técnico de mantenimiento: solo ahí aplican los roles técnicos (rh_06). */
+const TECHNICIAN_POSITION_ROLE_KEY = 'repairer';
+
+/** Roles técnicos del colaborador (tabla hija) como `{ [grupo]: código }` y como texto para la tarjeta («N/A» sin roles). */
+const technicianRolesOf = (rows, isTechnicianPosition) => {
+  const roles = [...(rows ?? [])].sort((a, b) => (a.role?.sort_order ?? 0) - (b.role?.sort_order ?? 0));
+  return {
+    technician_role_groups: Object.fromEntries(roles.map((r) => [r.role_group, r.role_code])),
+    technician_roles_text: roles.map((r) => r.role?.name).filter(Boolean).join(', ') || (isTechnicianPosition ? 'N/A' : null),
+  };
+};
 
 const JOB_POSITION_COLUMNS = [
   { key: 'name', label: 'Puesto' },
@@ -429,8 +449,10 @@ export const ADMIN_REGISTRIES = Object.freeze([
           subtitle: { key: 'position_name', icon: Briefcase },
           fields: [
             { key: 'position_company' }, { key: 'manager_name', span: 2 },
-            { key: 'area' }, { key: 'department' }, { key: 'work_email', span: 2 },
-            { key: 'hire_date' }, { key: 'technician_role' },
+            { key: 'department_name' }, { key: 'work_email', span: 2 },
+            { key: 'hire_date' },
+            // solo en el puesto técnico, y siempre visible ahí (muestra «N/A» si no tiene roles)
+            { key: 'technician_roles_text', span: 2, when: (row) => row.is_technician_position },
           ],
         },
         form: {
@@ -441,22 +463,28 @@ export const ADMIN_REGISTRIES = Object.freeze([
           defaults: { is_active: 'true' },
           // Alta con acceso al sistema (solo RH, DEV master y DEV): contraseña temporal y rol por puesto
           access: true,
-          // El nombre completo ya no se captura: se arma con nombre y apellidos (en una edición sin ellos se conserva el que había).
-          derive: (v) => {
-            const parts = [v.first_name, v.last_name, v.second_last_name].map((s) => String(s ?? '').trim()).filter(Boolean);
-            return { ...v, full_name: parts.length ? parts.join(' ') : v.full_name };
-          },
+          // full_name lo genera la base con nombre y apellidos (no se envía); `describe` lo arma igual para el aviso y el acceso.
+          describe: collaboratorName,
           groups: [
             { title: 'Nombre', fields: ['first_name', 'last_name', 'second_last_name'] },
-            { title: 'Puesto y equipo', fields: ['job_position_id', 'manager_id', 'department', 'technician_role'] },
+            { title: 'Puesto y equipo', fields: ['job_position_id', 'manager_id', 'department_code', 'technician_roles'] },
             { title: 'Contrato y contacto', fields: ['hire_date', 'work_email', 'is_active'] },
           ],
           fields: [
-            { key: 'full_name', required: true, hidden: true },
-            { key: 'first_name' }, { key: 'last_name' }, { key: 'second_last_name' },
+            { key: 'first_name', required: true }, { key: 'last_name' }, { key: 'second_last_name' },
             { key: 'job_position_id', input: 'relation', relation: { table: 'job_positions', label: ['name', 'company'], order: 'name', empty: 'Sin puesto' } },
             { key: 'manager_id', input: 'relation', relation: { table: 'collaborators', label: 'full_name', order: 'full_name', empty: 'Sin jefe directo' } },
-            { key: 'department' }, { key: 'technician_role' },
+            { key: 'department_code', input: 'relation', relation: { table: 'departments', value: 'code', label: 'name', order: 'name', empty: 'Sin departamento' } },
+            // Roles técnicos (tabla hija; solo con puesto Técnico de mantenimiento): se guardan después del colaborador
+            {
+              key: 'technician_roles', input: 'technicianRoles', virtual: true, positionKey: 'job_position_id',
+              fromRow: (row) => ({ ...(row?.technician_role_groups ?? {}) }),
+              save: async (id, value) => {
+                const { getTechnicianRolesRepository, selectedRoleCodes } = await import('@/data/repositories/technicianRolesRepository');
+                await getTechnicianRolesRepository().replaceCollaboratorRoles(id, selectedRoleCodes(value));
+              },
+              saveError: 'Colaborador guardado, pero sin roles técnicos',
+            },
             { key: 'hire_date', input: 'date' },
             { key: 'work_email', input: 'email' }, { key: 'is_active', input: 'boolean', required: true },
           ],
@@ -464,16 +492,26 @@ export const ADMIN_REGISTRIES = Object.freeze([
         source: {
           table: 'collaborators',
           select:
-            'id, full_name, first_name, last_name, second_last_name, hire_date, work_email, department, area, ' +
-            'position_type, technician_role, is_active, job_position_id, manager_id, ' +
-            'job_positions(name, company), manager:collaborators!manager_id(full_name)',
+            'id, full_name, first_name, last_name, second_last_name, hire_date, work_email, department_code, ' +
+            'is_active, job_position_id, manager_id, ' +
+            'job_positions(name, company, job_position_roles(role_key)), department:departments(name), ' +
+            'manager:collaborators!manager_id(full_name), ' +
+            'technician_roles:collaborator_technician_roles(role_code, role_group, role:technician_roles(name, sort_order))',
           order: 'full_name',
-          map: ({ job_positions, manager, ...row }) => ({
-            ...row,
-            position_name: job_positions?.name ?? null,
-            position_company: job_positions?.company ?? null,
-            manager_name: manager?.full_name ?? null,
-          }),
+          map: ({ job_positions, department, manager, technician_roles, ...row }) => {
+            const isTechnicianPosition = []
+              .concat(job_positions?.job_position_roles ?? [])
+              .some((r) => r?.role_key === TECHNICIAN_POSITION_ROLE_KEY);
+            return {
+              ...row,
+              position_name: job_positions?.name ?? null,
+              position_company: job_positions?.company ?? null,
+              department_name: department?.name ?? null,
+              manager_name: manager?.full_name ?? null,
+              is_technician_position: isTechnicianPosition,
+              ...technicianRolesOf(technician_roles, isTechnicianPosition),
+            };
+          },
         },
       },
       {

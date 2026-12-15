@@ -3,15 +3,25 @@ import { tx } from '@/i18n/tx';
 import { Field, TextField } from '@/components/projects/formKit';
 import { INPUT } from '@/lib/classes';
 import { cn } from '@/lib/utils';
+import TechnicianRolesField from './TechnicianRolesField';
 
-/** Valores iniciales del formulario: los `defaults` del registro, o los de una fila existente (NULL como texto vacío). */
+/**
+ * Valores iniciales del formulario: los `defaults` del registro, o los de una fila existente (NULL como texto vacío).
+ * Los campos `virtual` no son columnas de la tabla (p. ej. roles técnicos en su tabla hija): su valor sale de `fromRow`.
+ */
 export const formValues = (form, row) =>
-  Object.fromEntries(form.fields.map(({ key }) => [key, row ? String(row[key] ?? '') : (form.defaults?.[key] ?? '')]));
+  Object.fromEntries(
+    form.fields.map((f) => [
+      f.key,
+      f.virtual ? (f.fromRow?.(row) ?? {}) : row ? String(row[f.key] ?? '') : (form.defaults?.[f.key] ?? ''),
+    ]),
+  );
 
 /**
  * Campos del formulario de un registro (alta y edición comparten el mismo). Las etiquetas salen de las columnas.
  * Tipos de campo: texto (por defecto), 'email', 'tel', 'date', 'textarea', 'number', 'integer', 'select' y 'boolean' (ambos con las
- * `options` de la columna) y 'relation' (elige una fila de otra tabla: sus opciones llegan en `relations`).
+ * `options` de la columna), 'relation' (elige una fila de otra tabla: sus opciones llegan en `relations`) y
+ * 'technicianRoles' (roles técnicos de un colaborador; depende del puesto elegido en el campo `positionKey`).
  * `wide` ocupa las dos columnas (el nombre y los textarea siempre la ocupan).
  * @param {{
  *   idPrefix: string, form: import('@/config/adminRegistries').RegistryForm,
@@ -43,7 +53,12 @@ const RegistryForm = ({ idPrefix, form, columns, values, onChange, relations = {
 
 const FieldsGrid = ({ fields, idPrefix, columns, values, onChange, relations, excludeId, suggestions }) => (
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    {fields.map(({ key, input = 'text', required, wide, relation, suggest }) => {
+    {fields.map(({ key, input = 'text', required, wide, relation, suggest, positionKey }) => {
+      if (input === 'technicianRoles') {
+        return (
+          <TechnicianRolesField key={key} idPrefix={idPrefix} value={values[key]} onChange={(v) => onChange(key, v)} positionId={values[positionKey]} />
+        );
+      }
       const col = columns.find((c) => c.key === key);
       const id = `${idPrefix}-${key}`;
       const label = tx(col.label);

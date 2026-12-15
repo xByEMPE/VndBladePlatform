@@ -1415,5 +1415,14 @@
   "Hasta {{n}} archivos de {{mb}} MB. También puedes pegar una captura con Ctrl+V.": "Up to {{n}} files of {{mb}} MB. You can also paste a screenshot with Ctrl+V.",
   "Asignar": "Assign",
   "Solo el Master Dev asigna tickets.": "Only the Master Dev assigns tickets.",
-  "Guardando…": "Saving…"
+  "Guardando…": "Saving…",
+  "Sin departamento": "No department",
+  "Roles técnicos": "Technical roles",
+  "Trabajos verticales": "Vertical work",
+  "Reparación de palas": "Blade repair",
+  "Ninguno": "None",
+  "N/A: solo aplica al puesto Técnico de mantenimiento.": "N/A: only applies to the Maintenance Technician position.",
+  "Colaborador guardado, pero sin roles técnicos": "Collaborator saved, but without technical roles",
+  "Guardado, pero faltó una parte": "Saved, but part of it is missing",
+  "Intenta de nuevo desde Editar.": "Try again from Edit."
 }

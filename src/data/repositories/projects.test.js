@@ -179,14 +179,22 @@ describe('listProjects', () => {
   });
 
   it('ownerEmail: sin colaborador coincidente devuelve vacío sin consultar proyectos', async () => {
-    state.responses.collaborator_emails = { data: [], error: null };
+    state.responses.collaborators = { data: [], error: null };
     const res = await repo.listProjects({ group: 'activos', ownerEmail: 'nadie@x.com' });
     expect(res).toEqual({ rows: [], total: 0 });
     expect(callsOf('projects_backoffice')).toHaveLength(0);
   });
 
+  it('ownerEmail: busca al colaborador por su correo de trabajo (rh_05: ya no existe collaborator_emails)', async () => {
+    state.responses.collaborators = { data: [], error: null };
+    await repo.listProjects({ group: 'activos', ownerEmail: 'yo_100%@x.com' });
+    expect(callsOf('collaborator_emails')).toHaveLength(0);
+    const ilike = opsOf(callsOf('collaborators')[0], 'ilike')[0];
+    expect(ilike).toEqual(['ilike', 'work_email', 'yo\\_100\\%@x.com']); // comodines escapados: coincidencia exacta
+  });
+
   it('ownerEmail: restringe a los proyectos donde participa el colaborador', async () => {
-    state.responses.collaborator_emails = { data: [{ collaborator_id: 'c1' }], error: null };
+    state.responses.collaborators = { data: [{ id: 'c1' }], error: null };
     state.responses.project_technicians = { data: [{ project_id: 'p1' }, { project_id: 'p1' }, { project_id: 'p2' }], error: null };
     state.responses.projects_backoffice = { data: [], count: 0, error: null };
     await repo.listProjects({ group: 'activos', ownerEmail: 'yo@x.com' });

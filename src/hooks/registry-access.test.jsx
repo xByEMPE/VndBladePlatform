@@ -22,8 +22,9 @@ const registry = (access = true) => ({
   form: {
     texts: { created: 'Colaborador creado', updated: 'Colaborador actualizado' },
     access,
-    derive: (v) => ({ ...v, full_name: [v.first_name, v.last_name].filter(Boolean).join(' ') || v.full_name }),
-    fields: [{ key: 'full_name', required: true }, { key: 'first_name' }, { key: 'last_name' }, { key: 'work_email' }],
+    // como RH (rh_05): full_name lo genera la base; `describe` arma el nombre para el aviso y la cuenta
+    describe: (p) => [p.first_name, p.last_name].filter(Boolean).join(' '),
+    fields: [{ key: 'first_name', required: true }, { key: 'last_name' }, { key: 'work_email' }],
   },
 });
 const values = (over = {}) => ({ first_name: 'Ana', last_name: 'Ruiz', work_email: ' Ana.Ruiz@Vindgroup.com ', __access: { enabled: true, roleKey: 'hse', touched: true }, ...over });
@@ -45,6 +46,8 @@ describe('alta de colaborador con acceso', () => {
     expect(ok).toBe(true);
     expect(mocks.inserts).toHaveLength(1);
     expect(mocks.inserts[0]).not.toHaveProperty('__access'); // el acceso nunca viaja a la tabla
+    expect(mocks.inserts[0]).not.toHaveProperty('full_name'); // columna generada: escribirla da error
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Colaborador creado', description: 'Ana Ruiz' }));
     const [fn, { body }] = mocks.invoke.mock.calls[0];
     expect(fn).toBe('admin-create-staff-user');
     expect(body).toMatchObject({ full_name: 'Ana Ruiz', email: 'ana.ruiz@vindgroup.com', role_key: 'hse' });

@@ -7,10 +7,11 @@ import { tx } from '@/i18n/tx';
 /**
  * Valores del formulario -> columnas de la tabla: texto recortado y vacío como NULL; los campos 'number' van como
  * número (NaN si no lo es, para que la validación lo rechace) y los 'boolean' ('true'/'false') como booleano.
+ * Los campos `virtual` (otra tabla, p. ej. roles técnicos) no van: se guardan aparte con su `save`.
  */
 const toPayload = (fields, values) =>
   Object.fromEntries(
-    fields.map(({ key, input }) => {
+    fields.filter((f) => !f.virtual).map(({ key, input }) => {
       const v = String(values[key] ?? '').trim();
       if (v === '') return [key, null];
       if (input === 'boolean') return [key, v === 'true'];
@@ -36,7 +37,8 @@ export const useRegistryMutations = (registry, reload, extra, { onAccess } = {})
   // Crea la cuenta de acceso del colaborador recién guardado (contraseña temporal aleatoria, rol fino elegido).
   // El colaborador ya quedó guardado: si el acceso falla se avisa aparte y se puede reintentar desde Gestión de usuarios.
   const createAccess = useCallback(async (payload, access) => {
-    const res = await createStaffAccess({ name: payload.full_name, email: payload.work_email, roleKey: access.roleKey });
+    const name = form.describe ? form.describe(payload) : payload.full_name;
+    const res = await createStaffAccess({ name, email: payload.work_email, roleKey: access.roleKey });
     if (!res.ok) {
       toast({
         title: tx('Colaborador guardado, pero sin acceso'),
@@ -46,7 +48,7 @@ export const useRegistryMutations = (registry, reload, extra, { onAccess } = {})
       return;
     }
     onAccessRef.current?.(res.access);
-  }, []);
+  }, [form]);
 
   const run = useCallback(
     async (values, write, doneText, withAccess = false) => {
@@ -83,7 +85,17 @@ export const useRegistryMutations = (registry, reload, extra, { onAccess } = {})
           toast({ title: tx('No se pudo guardar'), description: tx('No tienes permiso para modificar este registro.'), variant: 'destructive' });
           return false;
         }
-        toast({ title: tx(doneText), description: payload[form.fields[0].key] ?? undefined });
+        // `form.describe` arma el texto de la fila (p. ej. nombre y apellidos); si no, el primer campo
+        toast({ title: tx(doneText), description: (form.describe ? form.describe(payload) : payload[form.fields[0].key]) || undefined });
+        // Campos en otra tabla (p. ej. roles técnicos): la fila ya quedó guardada; si esto falla se avisa aparte
+        for (const f of form.fields.filter((x) => x.virtual && x.save)) {
+          try {
+            await f.save(data[0].id, values[f.key]);
+          } catch (virtualError) {
+            console.error(`Error guardando ${f.key}:`, virtualError);
+            toast({ title: tx(f.saveError ?? 'Guardado, pero faltó una parte'), description: tx('Intenta de nuevo desde Editar.'), variant: 'destructive' });
+          }
+        }
         if (access) {
           try {
             await createAccess(payload, access);
