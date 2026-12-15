@@ -1,0 +1,56 @@
+# Modelo del portal: spec, diagrama y SQL
+
+Fuente única del modelo de [`docs/MODELO_DATOS_PORTAL.md`](../../../docs/MODELO_DATOS_PORTAL.md). El diagrama relacional
+y el DDL de cada bloque salen de `final_spec.mjs`, así la base de Docker y el diagrama no se separan.
+
+| Archivo | Para qué |
+|---|---|
+| `final_spec.mjs` | Tablas nuevas, columnas nuevas y cambios del modelo (columna = `nombre:tipo:FLAGS`, con PK, NN, UQ y `FK>tabla.columna`). |
+| `update_unified.mjs` | Genera el diagrama draw.io. Solo el modo `--final`. |
+| `verify_final.mjs` | Revisa el diagrama generado: cada FK del spec, lo que debe desaparecer y el acomodo. |
+| `spec2sql.mjs` | DDL de un bloque (`base`, …) desde el spec, con los ajustes que el diagrama no dibuja (DEFAULT, ON DELETE, CHECK). |
+| `gen_base_seed.mjs` | Roles y permisos del bloque Base, copiados de `src/lib/permissions/catalog.js`, y lo esperado por la prueba. |
+| `spec_vs_db.mjs` | Compara lo que quedó en la base (JSON que imprime la prueba) contra el spec: columnas, tipos, NOT NULL, PK y FK. |
+| `copy_geo.mjs` | Copia a la versión nueva lo que alguien acomodó a mano en Drive (título y notas), por id de celda. |
+| `entrada/` | Diagrama base de las tablas existentes y su lista de columnas (entrada de `update_unified.mjs`). |
+
+## Comandos (desde esta carpeta)
+
+```bash
+# Diagrama: genera y verifica
+node update_unified.mjs entrada/diagrama_v2_drive.drawio entrada/db_tables.json salida.drawio --final
+node verify_final.mjs entrada/diagrama_v2_drive.drawio salida.drawio
+
+# DDL de un bloque
+node spec2sql.mjs base
+
+# Comparar la base contra el diagrama (salida de la prueba del bloque)
+node spec_vs_db.mjs salida_prueba.txt stored_files,role_keys,user_roles,app_modules,module_actions,role_permissions,client_platforms,business_parameters staff_members.collaborator_id,companies.client_platform_code
+```
+
+La versión en Drive («diagrama relacional V5.drawio», con las tablas del PDF de la app tal cual) lleva además el título y dos notas acomodados a
+mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs`. Lo demás es idéntico a lo que genera
+`update_unified.mjs`.
+
+## Bloques aplicados en `avances-norm-db`
+
+| Bloque | Borrador | Prueba | Estado |
+|---|---|---|---|
+| 1 Base | `supabase/proposals/base_01_roles_permisos_archivos.sql` | `docker/local-db/tests/19_base_01_roles_permisos_archivos.sql` | Aplicado 2026-12-15 |
+| 1 Base (ajuste por la app) | `supabase/proposals/base_02_liga_colaborador_y_buckets.sql` | `docker/local-db/tests/20_base_02_liga_colaborador_y_buckets.sql` | Aplicado 2026-12-15 |
+| 1 Base (roles nuevos) | `supabase/proposals/base_03_roles_nuevos.sql` | `docker/local-db/tests/25_base_03_roles_nuevos.sql` | Aplicado 2026-12-15 |
+| 2 App de campo, parte 1 | `supabase/proposals/app_01_tablas_existentes_y_configuracion.sql` | `docker/local-db/tests/21_app_01_tablas_existentes_y_configuracion.sql` | Aplicado 2026-12-15 |
+| 2 App de campo, parte 2 | `supabase/proposals/app_02_tablas_que_escribe_la_app.sql` | `docker/local-db/tests/22_app_02_tablas_que_escribe_la_app.sql` | Aplicado 2026-12-15 |
+| 3 RH, parte 1 (expediente) | `supabase/proposals/rh_07_expediente.sql` | `docker/local-db/tests/23_rh_07_expediente.sql` | Aplicado 2026-12-15 |
+| 3 RH, parte 2 (alta) | `supabase/proposals/rh_08_alta_requisicion.sql` | `docker/local-db/tests/24_rh_08_alta_requisicion.sql` | Aplicado 2026-12-15 |
+| 3 RH, parte 3 (capacitaciones) | `supabase/proposals/rh_09_capacitaciones.sql` | `docker/local-db/tests/26_rh_09_capacitaciones.sql` | Aplicado 2026-12-15 |
+| 3 RH, parte 4 (vacaciones) | `supabase/proposals/rh_10_vacaciones.sql` | `docker/local-db/tests/27_rh_10_vacaciones.sql` | Aplicado 2026-12-15 |
+| 3 RH, parte 5 (equipo y uniforme) | `supabase/proposals/rh_11_equipo_y_uniforme.sql` | `docker/local-db/tests/28_rh_11_equipo_y_uniforme.sql` | Aplicado 2026-12-15 |
+| 4 Calidad, parte 1 (informes) | `supabase/proposals/cal_01_informes.sql` | `docker/local-db/tests/29_cal_01_informes.sql` | **Borrador, sin aplicar** (en seco: 29 y 18–28 en verde) |
+
+`final_spec.mjs` ya trae `company_contacts.user_id` (cal_01, D8): el diagrama V6 se genera al aplicar cal_01.
+
+La prueba 19 compara los permisos con `catalog.js` e ignora los módulos y roles que agregan los bloques posteriores
+(módulos `personal_data`, `staffing`, `leave`, `equipment`; roles `direccion`, `almacen`, `hse_aux`): al agregar otro, se suma a esa lista.
+
+Después de aplicar un bloque: `NOTIFY pgrst, 'reload schema';` para que la API vea las tablas nuevas.
