@@ -7,6 +7,7 @@
  *  - Si un parque solo trae el texto (sin id o con un nombre que ya no está en el catálogo), el formulario lo muestra como
  *    opción «sin enlazar» y, mientras no se cambie, NO se toca en la base (jamás se escribe NULL por no encontrarlo).
  *  - La capacidad total se calcula (cantidad × capacidad por WTG) y solo se escribe cuando ambos datos existen.
+ *  - El estado se guarda por clave del catálogo (`state_code` → `mx_states`); el texto `state` ya no existe en la base.
  *
  * Pendiente de backend, deliberadamente fuera de aquí (no hay columnas): RFC, dirección fiscal estructurada (calle, CP,
  * país; solo existe `fiscal_location` como texto), Componentes y la fecha completa de construcción (solo `construction_year`).
@@ -23,7 +24,7 @@ export const EMPTY_FORM = {
   name: '',
   rfc: '',
   city: '',
-  state: '',
+  state_code: '',
   developer: '',
   market_scheme: '',
   manufacturer_id: '',
@@ -65,7 +66,7 @@ export const farmToForm = (farm, manufacturers) => {
     ...EMPTY_FORM,
     name: farm.name || '',
     city: farm.city || '',
-    state: farm.state || '',
+    state_code: farm.state_code || '',
     developer: farm.developer || '',
     market_scheme: farm.market_scheme || '',
     manufacturer_id: farm.manufacturer_id || byName?.id || (farm.manufacturer ? LEGACY : ''),
@@ -92,7 +93,7 @@ export const formToDb = (v, manufacturers) => {
   const out = {
     name: v.name.trim(),
     city: v.city.trim() || null,
-    state: v.state.trim() || null,
+    state_code: v.state_code || null,
     developer: v.developer.trim() || null,
     market_scheme: v.market_scheme.trim() || null,
     turbine_count: hasValue(v.wtg_count) ? Number(v.wtg_count) : null,

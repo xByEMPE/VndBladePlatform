@@ -205,7 +205,7 @@ const WindFarmCard = ({ farm, onEdit }) => {
 };
 
 // Campos del parque (alta y edición comparten el mismo formulario)
-const WindFarmFields = ({ idPrefix, values, onChange, manufacturers, suggestions = {} }) => {
+const WindFarmFields = ({ idPrefix, values, onChange, manufacturers, states = [], suggestions = {} }) => {
   const id = (name) => `${idPrefix}-${name}`;
   const set = (key) => (v) => onChange(key, v);
   const isNewManufacturer = values.manufacturer_id === NEW_MANUFACTURER;
@@ -237,7 +237,13 @@ const WindFarmFields = ({ idPrefix, values, onChange, manufacturers, suggestions
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TextField id={id("name")} label={tx("Nombre del parque")} required value={values.name} onChange={set("name")} placeholder={tx("Ej. La Mesa")} />
           <TextField id={id("city")} label={tx("Ciudad")} value={values.city} onChange={set("city")} />
-          <TextField id={id("state")} label={tx("Estado")} value={values.state} onChange={set("state")} />
+          {/* Estado del catálogo (mx_states): de ahí sale la zona Norte o Sur */}
+          <SelectField id={id("state")} label={tx("Estado")} value={values.state_code} onChange={set("state_code")}>
+            <option value="">{tx("Seleccione un estado")}</option>
+            {states.map((s) => (
+              <option key={s.code} value={s.code}>{s.name}</option>
+            ))}
+          </SelectField>
           <TextField id={id("developer")} label={tx("Desarrollador")} value={values.developer} onChange={set("developer")} list={suggestions.developer?.length ? id("developer-list") : undefined} />
           <TextField id={id("scheme")} label={tx("Esquema de mercado")} value={values.market_scheme} onChange={set("market_scheme")} list={suggestions.market_scheme?.length ? id("scheme-list") : undefined} />
           <TextField id={id("lat")} label={tx("Latitud")} type="number" step="any" value={values.latitude} onChange={set("latitude")} placeholder="25.79685" />
@@ -345,6 +351,7 @@ const WindFarmsPage = () => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const [farms, setFarms] = useState([]);
   const [manufacturers, setManufacturers] = useState([]);
+  const [states, setStates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_FORM);
@@ -370,8 +377,13 @@ const WindFarmsPage = () => {
           .order("name")
           .order("model", { referencedTable: "manufacturer_models" });
         if (mfrError) throw mfrError;
+        const { data: stateData, error: stateError } = await supabase.from("mx_states").select("code, name").order("name");
+        if (stateError) throw stateError;
         await loadFarms();
-        if (active) setManufacturers(mfrData || []);
+        if (active) {
+          setManufacturers(mfrData || []);
+          setStates(stateData || []);
+        }
       } catch (error) {
         console.error("Error cargando parques:", error);
         toast({ title: tx("Error al cargar parques"), description: error.message, variant: "destructive" });
@@ -508,6 +520,7 @@ const WindFarmsPage = () => {
                     idPrefix="create"
                     values={createForm}
                     manufacturers={manufacturers}
+                    states={states}
                     suggestions={suggestions}
                     onChange={(key, value) => setCreateForm((prev) => ({ ...prev, [key]: value }))}
                   />
@@ -647,6 +660,7 @@ const WindFarmsPage = () => {
                     idPrefix="edit"
                     values={editForm}
                     manufacturers={manufacturers}
+                    states={states}
                     suggestions={suggestions}
                     onChange={(key, value) => setEditForm((prev) => ({ ...prev, [key]: value }))}
                   />

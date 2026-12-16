@@ -38,9 +38,9 @@ BEGIN
                       WHERE work_hours_per_week > 0 AND work_days_per_week > 0
                         AND daily_work_minutes <> round(work_hours_per_week * 60 / work_days_per_week)), 'T2 jornada diaria mal calculada';
   ASSERT NOT EXISTS (SELECT 1 FROM public.projects_backoffice p JOIN public.wind_farms f ON f.id = p.wind_farm_id
-                      WHERE f.state = 'Baja California' AND p.time_zone <> 'America/Tijuana'), 'T2 zona horaria de Baja California';
+                      WHERE f.state_code = 'BCN' AND p.time_zone <> 'America/Tijuana'), 'T2 zona horaria de Baja California';
   ASSERT NOT EXISTS (SELECT 1 FROM public.projects_backoffice p LEFT JOIN public.wind_farms f ON f.id = p.wind_farm_id
-                      WHERE coalesce(f.state, '') NOT IN ('Baja California', 'Baja California Sur') AND p.time_zone <> 'America/Mexico_City'),
+                      WHERE coalesce(f.state_code, '') NOT IN ('BCN', 'BCS') AND p.time_zone <> 'America/Mexico_City'),
          'T2 zona horaria del resto';
 END $$;
 

@@ -23,7 +23,7 @@ const DETAIL_SELECT = `
   id, code, name, status, start_date, end_date, actual_start_date, actual_end_date, planning_approved_at,
   commercial_approved_at, return_reason, turbines_planned_norm, turbines_involved,
   client:companies!projects_backoffice_client_id_fkey(name),
-  farm:wind_farms!projects_backoffice_wind_farm_id_fkey(name, turbine_count, city, state, wtg_model, manufacturer),
+  farm:wind_farms!projects_backoffice_wind_farm_id_fkey(name, turbine_count, city, ...mx_states(state:name), wtg_model, manufacturer),
   service:services!projects_backoffice_service_id_fkey(name, category),
   supervisor:collaborators!projects_backoffice_supervisor_id_fkey(${PERSON}),
   planner:collaborators!projects_backoffice_planner_id_fkey(${PERSON}),
@@ -213,7 +213,7 @@ const repository = {
     const { data } = unwrap(
       await supabase
         .from('wind_farms')
-        .select('id, name, city, state, turbine_count, wtg_model, client:companies!wind_farms_client_id_fkey(id, name)')
+        .select('id, name, city, ...mx_states(state:name), turbine_count, wtg_model, client:companies!wind_farms_client_id_fkey(id, name)')
         .order('name'),
     );
     return (data ?? []).map((f) => ({

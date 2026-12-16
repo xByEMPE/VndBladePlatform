@@ -105,7 +105,7 @@ const DashboardPage = ({ role: propRole, embedded = false }) => {
           if (active.length > 0) {
             const [turbinesRes, farmsRes] = await Promise.all([
               supabase.from("turbines").select("project_id, coordinates").in("project_id", active.map(p => p.id)),
-              supabase.from("wind_farms").select("name, manufacturer, turbine_count, total_capacity_mw, city, state, lat, lon").not("lat", "is", null),
+              supabase.from("wind_farms").select("name, manufacturer, turbine_count, total_capacity_mw, city, ...mx_states(state:name), lat, lon").not("lat", "is", null),
             ]);
             turbines = turbinesRes.data || [];
             farms = farmsRes.data || [];

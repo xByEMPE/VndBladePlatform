@@ -771,6 +771,7 @@
   "Pendiente en base de datos: estos campos aún no se guardan.": "Pending in database: these fields are not saved yet.",
   "Fabricante y aerogeneradores": "Manufacturer and wind turbines",
   "Fabricante del catálogo o uno nuevo, y el modelo de WTG.": "Manufacturer from the catalog or a new one, and the WTG model.",
+  "Seleccione un estado": "Select a state",
   "Seleccione un fabricante": "Select a manufacturer",
   "+ Crear nuevo fabricante": "+ Create new manufacturer",
   "Ej. V90/3000": "E.g. V90/3000",

@@ -6,7 +6,7 @@ const MFRS = [
   { id: 'm2', name: 'GE VERNOVA', manufacturer_models: [] },
 ];
 const FARM = {
-  name: 'LA MESA', city: 'Ciudad Victoria', state: 'Tamaulipas', manufacturer: 'VESTAS', manufacturer_id: 'm1',
+  name: 'LA MESA', city: 'Ciudad Victoria', state_code: 'TAM', state: 'Tamaulipas', manufacturer: 'VESTAS', manufacturer_id: 'm1',
   wtg_model: 'V117/3300', wtg_model_id: 'v1', turbine_count: 100, wtg_capacity_mw: 2, operational_status: 'operacion',
   construction_year: 2015, lat: 25.5, lon: -98.2, developer: 'Vestas Wind', market_scheme: 'Autoabastecimiento',
 };
@@ -39,12 +39,13 @@ describe('modelsOf', () => {
 });
 
 describe('farmToForm', () => {
-  it('lee fabricante y modelo por id, y ciudad, estado y estado operativo', () => {
+  it('lee fabricante y modelo por id, y ciudad, clave del estado y estado operativo', () => {
     const f = farmToForm(FARM, MFRS);
     expect(f).toMatchObject({
-      manufacturer_id: 'm1', wtg_model_id: 'v1', city: 'Ciudad Victoria', state: 'Tamaulipas', operational_status: 'operacion',
+      manufacturer_id: 'm1', wtg_model_id: 'v1', city: 'Ciudad Victoria', state_code: 'TAM', operational_status: 'operacion',
       wtg_count: 100, wtg_capacity_mw: 2, construction_date: '2015-01-01',
     });
+    expect(f).not.toHaveProperty('state'); // el nombre del estado solo se muestra; el formulario trabaja con la clave
   });
 
   it('el id manda sobre el nombre: un parque con texto viejo pero id vigente apunta al fabricante actual', () => {
@@ -59,18 +60,19 @@ describe('farmToForm', () => {
   });
 
   it('un parque sin fabricante ni modelo queda vacío', () => {
-    expect(farmToForm({ name: 'X' }, MFRS)).toMatchObject({ manufacturer_id: '', wtg_model_id: '', operational_status: '', city: '', state: '' });
+    expect(farmToForm({ name: 'X' }, MFRS)).toMatchObject({ manufacturer_id: '', wtg_model_id: '', operational_status: '', city: '', state_code: '' });
   });
 });
 
 describe('formToDb: guardar sin perder datos', () => {
   const base = () => farmToForm(FARM, MFRS);
 
-  it('guarda ciudad, estado, estado operativo y la capacidad total calculada', () => {
-    const out = formToDb({ ...base(), city: ' Llera ', state: 'Tamaulipas', wtg_count: '19', wtg_capacity_mw: '3.3', operational_status: 'no_operativo' }, MFRS);
+  it('guarda ciudad, clave del estado, estado operativo y la capacidad total calculada', () => {
+    const out = formToDb({ ...base(), city: ' Llera ', state_code: 'OAX', wtg_count: '19', wtg_capacity_mw: '3.3', operational_status: 'no_operativo' }, MFRS);
     expect(out).toMatchObject({
-      city: 'Llera', state: 'Tamaulipas', turbine_count: 19, wtg_capacity_mw: 3.3, total_capacity_mw: 62.7, operational_status: 'no_operativo',
+      city: 'Llera', state_code: 'OAX', turbine_count: 19, wtg_capacity_mw: 3.3, total_capacity_mw: 62.7, operational_status: 'no_operativo',
     });
+    expect(out).not.toHaveProperty('state'); // la columna de texto ya no existe
   });
 
   it('fabricante y modelo por id, con el texto sincronizado al nombre del catálogo', () => {
@@ -114,7 +116,7 @@ describe('formToDb: guardar sin perder datos', () => {
 
   it('vacíos como NULL y el año de la fecha de construcción', () => {
     const out = formToDb({ ...EMPTY_FORM, name: ' Nuevo ', construction_date: '2024-03-05' }, MFRS);
-    expect(out).toMatchObject({ name: 'Nuevo', city: null, state: null, lat: null, lon: null, operational_status: null, construction_year: 2024 });
+    expect(out).toMatchObject({ name: 'Nuevo', city: null, state_code: null, lat: null, lon: null, operational_status: null, construction_year: 2024 });
   });
 });
 

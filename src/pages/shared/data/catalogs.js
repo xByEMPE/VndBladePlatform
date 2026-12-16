@@ -4,5 +4,6 @@ import { supabase } from "@/lib/supabase";
 
 export const fetchCompanies = () => supabase.from("companies").select("*").order("name");
 
-// Incluye metadata (modelos y total de referencia) y el conteo real de aerogeneradores (wind_turbines(count)).
-export const fetchWindFarms = () => supabase.from("wind_farms").select("*, wind_turbines(count)").order("name");
+// Incluye metadata (modelos y total de referencia), el conteo real de aerogeneradores (wind_turbines(count)) y el
+// nombre del estado del catálogo, aplanado como `state` (la clave queda en `state_code`).
+export const fetchWindFarms = () => supabase.from("wind_farms").select("*, ...mx_states(state:name), wind_turbines(count)").order("name");

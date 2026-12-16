@@ -37,21 +37,21 @@ BEGIN
          'T1 faltan estados o tipos de actividad';
   ASSERT (SELECT zone_code FROM public.mx_states WHERE code = 'OAX') = 'sur' AND (SELECT zone_code FROM public.mx_states WHERE code = 'TAM') = 'norte',
          'T1 Oaxaca (Istmo) debe ser Sur y Tamaulipas Norte';
-  ASSERT NOT EXISTS (SELECT 1 FROM public.wind_farms WHERE state IS NOT NULL AND state_code IS NULL), 'T1 un parque quedó sin clave de estado';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.wind_farms WHERE state_code IS NULL), 'T1 un parque quedó sin clave de estado';
 END $$;
 
--- T2 texto y clave del estado se mantienen iguales mientras el front escriba el texto -----------------------------------------
+-- T2 el estado del parque se captura por clave del catálogo (desde hse_04 ya no hay texto) ------------------------------------
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE w uuid := current_setting('t.parque')::uuid;
 BEGIN
-  UPDATE public.wind_farms SET state = 'zacatecas ' WHERE id = w;
-  ASSERT (SELECT state_code FROM public.wind_farms WHERE id = w) = 'ZAC', 'T2 el texto del estado no movió la clave';
-  UPDATE public.wind_farms SET state_code = 'OAX' WHERE id = w;
-  ASSERT (SELECT state FROM public.wind_farms WHERE id = w) = 'Oaxaca', 'T2 la clave del estado no movió el texto';
-  UPDATE public.wind_farms SET state = 'Atlantis' WHERE id = w;
-  ASSERT (SELECT state_code IS NULL FROM public.wind_farms WHERE id = w), 'T2 un estado que no existe dejó una clave vieja';
+  UPDATE public.wind_farms SET state_code = 'ZAC' WHERE id = w;
+  ASSERT (SELECT s.zone_code FROM public.wind_farms f JOIN public.mx_states s ON s.code = f.state_code WHERE f.id = w) = 'norte',
+         'T2 Zacatecas no quedó en la zona Norte';
+  BEGIN UPDATE public.wind_farms SET state_code = 'XXX' WHERE id = w;
+    ASSERT false, 'T2 se guardó una clave de estado que no existe';
+  EXCEPTION WHEN foreign_key_violation THEN NULL; END;
 END $$;
 RESET ROLE;
 UPDATE public.wind_farms SET state_code = (SELECT code FROM public.mx_states WHERE zone_code = current_setting('t.zona') ORDER BY code LIMIT 1)

@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   manufacturers: [],
   farms: [],
   mfrCalls: [],
+  stateCalls: [],
   updates: [],
   update: { data: [{ id: 'ok' }], error: null },
   toast: vi.fn(),
@@ -24,6 +25,16 @@ vi.mock('@/lib/supabase', () => ({
                 return Promise.resolve({ data: mocks.manufacturers, error: null });
               },
             }),
+          }),
+        };
+      }
+      if (table === 'mx_states') {
+        return {
+          select: (cols) => ({
+            order: (col) => {
+              mocks.stateCalls.push({ cols, col });
+              return Promise.resolve({ data: STATES, error: null });
+            },
           }),
         };
       }
@@ -56,8 +67,11 @@ const MANUFACTURERS = [
   { id: 'm2', name: 'NORDEX', manufacturer_models: [{ id: 'n1', model: 'AW-3000/132', capacity_mw: 3 }] },
   { id: 'm3', name: 'GE VERNOVA', manufacturer_models: [] },
 ];
+// Catálogo de estados (mx_states): en la prueba, tres de los 32
+const STATES = [{ code: 'COA', name: 'Coahuila' }, { code: 'OAX', name: 'Oaxaca' }, { code: 'TAM', name: 'Tamaulipas' }];
+// La lista trae la clave (state_code) y el nombre del catálogo aplanado como `state`
 const farm = (id, name, extra) => ({
-  id, name, city: 'Llera', state: 'Tamaulipas', lat: null, lon: null, turbine_count: 10, wtg_capacity_mw: 2,
+  id, name, city: 'Llera', state_code: 'TAM', state: 'Tamaulipas', lat: null, lon: null, turbine_count: 10, wtg_capacity_mw: 2,
   construction_year: 2015, manufacturer: null, manufacturer_id: null, wtg_model: null, wtg_model_id: null, operational_status: null, ...extra,
 });
 const LA_MESA = farm('f1', 'LA MESA', { developer: 'Vestas Wind', market_scheme: 'Autoabastecimiento', manufacturer: 'VESTAS', manufacturer_id: 'm1', wtg_model: 'V117/3300', wtg_model_id: 'v1', operational_status: 'operacion' });
@@ -75,6 +89,7 @@ beforeEach(() => {
   mocks.manufacturers = MANUFACTURERS;
   mocks.farms = [LA_MESA, VIEJO, SOLO_TEXTO];
   mocks.mfrCalls.length = 0;
+  mocks.stateCalls.length = 0;
   mocks.updates.length = 0;
   mocks.update = { data: [{ id: 'ok' }], error: null };
   mocks.toast.mockClear();
@@ -100,7 +115,9 @@ describe('WindFarmsPage: edición sin perder datos', () => {
     expect(within(dialog).getByLabelText('Fabricante')).toHaveValue('m1');
     expect(within(dialog).getByLabelText('Modelo WTG')).toHaveValue('v1');
     expect(within(dialog).getByLabelText('Estado operativo')).toHaveValue('operacion');
+    expect(within(dialog).getByLabelText('Estado')).toHaveValue('TAM');
     fireEvent.change(within(dialog).getByLabelText('Ciudad'), { target: { value: 'Ciudad Victoria' } });
+    fireEvent.change(within(dialog).getByLabelText('Estado'), { target: { value: 'OAX' } });
     fireEvent.change(within(dialog).getByLabelText('Cantidad de WTGs'), { target: { value: '100' } });
     fireEvent.change(within(dialog).getByLabelText('Estado operativo'), { target: { value: 'no_operativo' } });
     expect(within(dialog).getByText('200 MW')).toBeInTheDocument(); // total en vivo: 100 × 2
@@ -108,7 +125,7 @@ describe('WindFarmsPage: edición sin perder datos', () => {
     await waitFor(() => expect(mocks.updates).toHaveLength(1));
     expect(mocks.updates[0]).toMatchObject({ table: 'wind_farms', col: 'id', val: 'f1' });
     expect(mocks.updates[0].payload).toMatchObject({
-      name: 'LA MESA', city: 'Ciudad Victoria', state: 'Tamaulipas', manufacturer_id: 'm1', manufacturer: 'VESTAS',
+      name: 'LA MESA', city: 'Ciudad Victoria', state_code: 'OAX', manufacturer_id: 'm1', manufacturer: 'VESTAS',
       wtg_model_id: 'v1', wtg_model: 'V117/3300', turbine_count: 100, wtg_capacity_mw: 2, total_capacity_mw: 200, operational_status: 'no_operativo',
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -243,6 +260,27 @@ describe('WindFarmsPage: desarrollador y esquema de mercado', () => {
     expect(within(dialog).getByLabelText('Desarrollador')).toHaveValue('');
     save(dialog);
     await waitFor(() => expect(mocks.updates).toHaveLength(1));
-    expect(mocks.updates[0].payload).toMatchObject({ developer: null, market_scheme: null, city: 'Llera', state: 'Tamaulipas', turbine_count: 10 });
+    expect(mocks.updates[0].payload).toMatchObject({ developer: null, market_scheme: null, city: 'Llera', state_code: 'TAM', turbine_count: 10 });
+    expect(mocks.updates[0].payload).not.toHaveProperty('state'); // la columna de texto ya no existe
+  });
+});
+
+describe('WindFarmsPage: estado del catálogo', () => {
+  it('el estado se elige de mx_states (ordenado por nombre), no se escribe a mano', async () => {
+    render(<WindFarmsPage />);
+    const dialog = await openEdit('LA MESA');
+    expect(mocks.stateCalls[0]).toEqual({ cols: 'code, name', col: 'name' });
+    const estado = within(dialog).getByLabelText('Estado');
+    expect(estado.tagName).toBe('SELECT');
+    expect([...estado.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Seleccione un estado', 'Coahuila', 'Oaxaca', 'Tamaulipas']);
+  });
+
+  it('elegir «Seleccione un estado» lo guarda como NULL', async () => {
+    render(<WindFarmsPage />);
+    const dialog = await openEdit('LA MESA');
+    fireEvent.change(within(dialog).getByLabelText('Estado'), { target: { value: '' } });
+    save(dialog);
+    await waitFor(() => expect(mocks.updates).toHaveLength(1));
+    expect(mocks.updates[0].payload).toMatchObject({ state_code: null });
   });
 });
