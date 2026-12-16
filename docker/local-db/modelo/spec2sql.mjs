@@ -482,6 +482,88 @@ const BLOCKS = {
       team_material_movement_pieces: { cols: { movement_id: { onDelete: 'CASCADE' } } },
     },
   },
+  // Vehículos: modelos, pólizas, servicios, documentos y asignación semanal a equipos (RN-VEH-01 a 08).
+  veh01: {
+    tables: ['vehicle_models', 'vehicle_insurance_policies', 'vehicle_services', 'vehicle_documents', 'vehicle_assignments'],
+    newColumns: { vehicles: ['vehicle_model_id', 'rental_company_id', 'operational_status'] },
+    adjust: {
+      vehicle_models: {
+        cols: { id: { default: 'gen_random_uuid()' }, service_interval_km: { check: 'service_interval_km > 0' },
+          service_interval_months: { check: 'service_interval_months > 0' } },
+        extra: ['UNIQUE (brand, model)'],
+      },
+      vehicle_insurance_policies: {
+        cols: { id: { default: 'gen_random_uuid()' }, vehicle_id: { onDelete: 'CASCADE' }, file_id: { unique: true } },
+        extra: ['CHECK (expires_on > starts_on)'],
+      },
+      vehicle_services: {
+        cols: { id: { default: 'gen_random_uuid()' }, vehicle_id: { onDelete: 'CASCADE' }, odometer_km: { check: 'odometer_km >= 0' },
+          file_id: { unique: true } },
+      },
+      vehicle_documents: {
+        cols: { id: { default: 'gen_random_uuid()' }, vehicle_id: { onDelete: 'CASCADE' }, document_type_code: { onUpdate: 'CASCADE' },
+          file_id: { unique: true } },
+        extra: ['CHECK (expires_on IS NULL OR issued_on IS NULL OR expires_on >= issued_on)'],
+      },
+      vehicle_assignments: {
+        cols: { id: { default: 'gen_random_uuid()' }, week_start: { check: 'extract(isodow FROM week_start) = 1' },
+          created_at: { default: 'now()' } },
+        extra: ['UNIQUE (vehicle_id, week_start)'],
+      },
+    },
+    newColumnAdjust: {
+      'vehicles.vehicle_model_id': {},
+      'vehicles.rental_company_id': {},
+      'vehicles.operational_status': { default: "'activo'", check: "operational_status IN ('activo', 'en_taller', 'fuera_de_servicio')" },
+    },
+  },
+  // Operaciones, parte 1: semanal firmado por el cliente, nota semanal por equipo, movilización, OV y aviso por correo.
+  ops01: {
+    tables: ['weekly_report_signoffs', 'team_weekly_notes'],
+    newColumns: {
+      projects_backoffice: ['sales_order_folio'],
+      project_teams: ['mobilized_on', 'demobilized_on'],
+      notifications: ['emailed_at'],
+    },
+    adjust: {
+      weekly_report_signoffs: {
+        cols: {
+          project_id: { onDelete: 'CASCADE' }, week_start: { check: 'extract(isodow FROM week_start) = 1' },
+          signer_name: { check: "btrim(signer_name) <> ''" }, signed_by: { onDelete: 'SET NULL' }, signature_file_id: { unique: true },
+          signed_at: { default: 'now()' },
+        },
+      },
+      team_weekly_notes: {
+        cols: {
+          team_id: { onDelete: 'CASCADE' }, week_start: { check: 'extract(isodow FROM week_start) = 1' },
+          note: { check: "btrim(note) <> ''" }, stops_work: { default: 'false' }, written_at: { default: 'now()' },
+        },
+      },
+    },
+    newColumnAdjust: {
+      'projects_backoffice.sales_order_folio': { check: "sales_order_folio ~ '^\\S+$'" },
+      'project_teams.mobilized_on': {},
+      'project_teams.demobilized_on': {},
+      'notifications.emailed_at': {},
+    },
+  },
+  // Operaciones, parte 2: planificación con un borrador por proyecto y versiones que se restauran (RN-SRV-06).
+  ops02: {
+    tables: ['planning_drafts', 'planning_versions'],
+    adjust: {
+      planning_drafts: {
+        cols: { project_id: { onDelete: 'CASCADE' }, snapshot: { check: "jsonb_typeof(snapshot) = 'object'" }, saved_at: { default: 'now()' } },
+      },
+      planning_versions: {
+        cols: {
+          project_id: { onDelete: 'CASCADE' }, version_no: { check: 'version_no >= 1' },
+          snapshot: { check: "jsonb_typeof(snapshot) = 'object'" }, created_at: { default: 'now()' },
+          restored_from: { check: 'restored_from >= 1' },
+        },
+        extra: ['CHECK (restored_from IS NULL OR restored_from < version_no)'],
+      },
+    },
+  },
   // App de campo, parte 2: las 9 tablas que escribe la app, tal cual el PDF. Los ids los genera el teléfono (sin DEFAULT).
   // Las columnas que el PDF repite (proyecto) se amarran con FK compuestas para que no se contradigan.
   app02: {

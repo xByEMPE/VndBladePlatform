@@ -82,7 +82,8 @@ BEGIN
     ASSERT false, 'T4 se subió un estudio médico sin consentimiento (RN-RH-08)';
   EXCEPTION WHEN check_violation THEN NULL; END;
 
-  INSERT INTO public.document_types (code, name, applies_to) VALUES ('tarjeta_circulacion', 'Tarjeta de circulación', 'vehicle');
+  INSERT INTO public.document_types (code, name, applies_to) VALUES ('tarjeta_circulacion', 'Tarjeta de circulación', 'vehicle')
+  ON CONFLICT (code) DO NOTHING;  -- veh_01 ya la siembra
   BEGIN INSERT INTO public.collaborator_documents (collaborator_id, document_type_code, file_id) VALUES (z, 'tarjeta_circulacion', f2);
     ASSERT false, 'T4 entró un documento de vehículo al expediente';
   EXCEPTION WHEN check_violation THEN NULL; END;

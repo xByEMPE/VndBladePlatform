@@ -55,6 +55,11 @@ mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs` desde la v
 | 5 HSE, parte 3 (equipo e incidentes) | `supabase/proposals/hse_03_equipo_e_incidentes.sql` | `docker/local-db/tests/35_hse_03_equipo_e_incidentes.sql` | Aplicado 2026-12-16 |
 | 6 Almacén, parte 1 (catálogo, entradas y ajustes) | `supabase/proposals/alm_01_catalogo_entradas_y_ajustes.sql` | `docker/local-db/tests/36_alm_01_catalogo_entradas_y_ajustes.sql` | Aplicado 2026-12-16 |
 | 6 Almacén, parte 2 (movimientos a equipos) | `supabase/proposals/alm_02_movimientos_a_equipos.sql` | `docker/local-db/tests/37_alm_02_movimientos_a_equipos.sql` | Aplicado 2026-12-16 |
+| 7 Vehículos | `supabase/proposals/veh_01_vehiculos.sql` | `docker/local-db/tests/38_veh_01_vehiculos.sql` | Aplicado 2026-12-16 |
+| 8 Operaciones, parte 1 (semanal, tablero y activación) | `supabase/proposals/ops_01_semanal_tablero_y_activacion.sql` | `docker/local-db/tests/39_ops_01_semanal_tablero_y_activacion.sql` | Aplicado 2026-12-16 |
+| 8 Operaciones, parte 2 (planificación) | `supabase/proposals/ops_02_planificacion.sql` | `docker/local-db/tests/40_ops_02_planificacion.sql` | Aplicado 2026-12-16 |
+
+Con ops_02 están en Docker las 90 tablas nuevas y las 29 columnas nuevas del spec (verificado contra `final_spec.mjs`).
 
 La prueba 19 compara los permisos con `catalog.js` e ignora los módulos y roles que agregan los bloques posteriores
 (módulos `personal_data`, `staffing`, `leave`, `equipment`, `warehouse`; roles `direccion`, `almacen`, `hse_aux`; parámetro `inventory_overdraw_blocked`): al agregar otro, se suma a esa lista.

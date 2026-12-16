@@ -294,9 +294,9 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 | `odoo_requisitions` | **PK** id · folio **UQ** · project_id · screenshot_file_id · registered_by · registered_at | Solo el número de requisición de ODOO y la captura (Enrique). |
 | `weekly_report_signoffs` | **PK** (project_id, week_start) · signer_name · signed_by → auth.users · signature_file_id · signed_at | **La firma el cliente desde el portal**, con su propia cuenta (decisión 2026-12-15). Facturación solo procesa semanas firmadas (RD8). El semanal en sí es *calculado* (lunes a domingo). |
 | `planning_drafts` | **PK FK** project_id · snapshot (JSON) · saved_by · saved_at | Un borrador por proyecto; sobrescribe el original solo al confirmar. Sin edición simultánea. |
-| `planning_versions` | **PK** (project_id, version_no) · snapshot (JSON) · created_by · created_at · restored_from | Restauran planners y coordinador de palas; retención de 3 meses. Restaurar crea una versión nueva. |
+| `planning_versions` | **PK** (project_id, version_no) · snapshot (JSON) · created_by · created_at · restored_from | Restauran planners y coordinador de palas; retención de 3 meses. Restaurar crea una versión nueva. **Aplicado** en Docker con `planning_drafts` (ops_02, 16-dic): el borrador es de quien lo abrió, `confirm_planning` y `restore_planning_version`; la retención la corre `private.purge_planning_versions` desde un trabajo programado. |
 | `project_non_working_days` | **PK** (project_id, non_working_on) · reason | Días no laborables del proyecto con su motivo; los baja la app. |
-| `team_weekly_notes` | **PK** (team_id, week_start) · note · stops_work · written_by · written_at | Columna «Incidencias» del tablero semanal: **una nota por equipo y semana**, la escribe la planner y se conservan las anteriores. Si `stops_work`, se avisa al supervisor (`notifications`). Lo que el portal ya sabe (firma del semanal pendiente, fecha de término) se muestra solo, sin escribirlo (Operaciones, 15-dic). |
+| `team_weekly_notes` | **PK** (team_id, week_start) · note · stops_work · written_by · written_at | Columna «Incidencias» del tablero semanal: **una nota por equipo y semana**, la escribe la planner y se conservan las anteriores. Si `stops_work`, se avisa al supervisor (`notifications`). Lo que el portal ya sabe (firma del semanal pendiente, fecha de término) se muestra solo, sin escribirlo (Operaciones, 15-dic). **Aplicado** en Docker con `weekly_report_signoffs` (ops_01, 16-dic): el cliente firma con `sign_weekly_report` cuando todos los diarios de la semana están firmados; vistas `weekly_report_status`, `project_activation_checklist` y `project_closing_checklist`; aviso de activación. |
 
 **Sin tabla:**
 
@@ -328,7 +328,7 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 | `vehicle_assignments` | **PK** id · vehicle_id · team_id · week_start · assigned_by · created_at | **Se asigna al equipo**, no al proyecto: cada equipo lleva su camioneta y no se comparte (Operaciones, 15-dic). **UQ** (vehículo, semana): no está en dos equipos la misma semana (QA6.1b). **UQ** (equipo, semana) cuando hay equipo. El proyecto y la zona salen del equipo. Incluye rentados. Sin equipo = uso de oficina (Calendario SST). |
 | `vehicle_insurance_policies` | **PK** id · vehicle_id · insurer_company_id → companies · policy_number · starts_on · expires_on · file_id | Aviso **un mes antes**, que se repite hasta atenderse. Con póliza vencida, el vehículo no está disponible (*calculado*). |
 | `vehicle_services` | **PK** id · vehicle_id · serviced_on · odometer_km · notes · file_id | El próximo servicio *se calcula* con el último servicio, el intervalo del modelo y el odómetro que manda la app. |
-| `vehicle_documents` | **PK** id · vehicle_id · document_type_code · file_id · issued_on · expires_on | Tarjeta de circulación y demás. Compras entrega y el Gestor documental carga. |
+| `vehicle_documents` | **PK** id · vehicle_id · document_type_code · file_id · issued_on · expires_on | Tarjeta de circulación y demás. Compras entrega y el Gestor documental carga. **Aplicado** en Docker con modelos, pólizas, servicios y asignación semanal (veh_01, 16-dic): estado de cada vehículo en la vista `vehicle_status`; póliza vencida = tiene pólizas y ninguna cubre la fecha; el km del próximo servicio espera el odómetro de la app. |
 
 El propio vehículo deja sus columnas de texto. Arrendadora = `rental_company_id`; propio = nulo.
 
@@ -531,8 +531,16 @@ restringirlo por acción.
    movimientos a equipos, EPP por pieza, saldos, pendientes y semanal (**aplicado** 16-dic). **Bloque Almacén completo.**
    El consumo sale de `repair_material_consumptions`
    (sin anuladas): las tablas de consumo del PDF aún no las define la app. Los 73 materiales siguen sin unidad.
-7. **Vehículos.**
-8. **Firma del semanal y planificación.**
+7. **Vehículos**, en un borrador: veh_01 (**aplicado** 16-dic). **Bloque Vehículos completo.**
+8. **Operaciones**, en 2 borradores: ops_01 semanal firmado por el cliente, nota semanal, movilización, OV, aviso de
+   activación y listas para activar y cerrar (**aplicado** 16-dic) → ops_02 planificación (borrador, versiones,
+   restaurar y retención; **aplicado** 16-dic). **Bloque Operaciones completo.**
+
+**Estado al 16-dic:** las 90 tablas nuevas y las 29 columnas nuevas del diagrama V6 están en `avances-norm-db`, con las
+pruebas 18 a 40 en verde. Pendiente, fuera de los bloques: quitar las 8 columnas que se reemplazan junto con el front;
+el paso 4 de roles (cada rol solo con sus permisos, sin el perfil administrativo de la transición); las tablas de la app
+que aún no define su equipo (checklists, evidencias diarias, combustible y consumo); las funciones que calculan los KPI y
+el envío de correos con trabajo programado.
 
 Cada bloque sigue el mismo camino:
 
