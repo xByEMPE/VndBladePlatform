@@ -84,8 +84,9 @@ describe('Configuración: gerencia gestiona como un dev no Master, sin tocar cue
     render(<UsersSection {...baseProps} callerIsDev={false} />);
     fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
     const labels = optionNames();
-    expect(labels).toHaveLength(11);
-    expect(labels).toEqual(expect.arrayContaining(['Técnico', 'Auxiliar de reparación de palas', 'Supervisor', 'Planner palas', 'Planner mantenimiento', 'Coordinador palas', 'Gestor comercial', 'Gestor documental', 'Calidad', 'HSE', 'Recursos Humanos']));
+    expect(labels).toHaveLength(14);
+    expect(labels).toEqual(expect.arrayContaining(['Técnico', 'Auxiliar de reparación de palas', 'Supervisor', 'Planner palas', 'Planner mantenimiento', 'Coordinador palas', 'Gestor comercial', 'Gestor documental', 'Calidad', 'HSE', 'Recursos Humanos',
+      'Dirección general', 'Almacén', 'Auxiliar de seguridad']));
     for (const no of ['Master Dev', 'Desarrollador', 'Cliente']) expect(labels).not.toContain(no);
   });
 

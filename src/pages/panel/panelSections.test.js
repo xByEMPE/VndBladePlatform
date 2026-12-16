@@ -3,14 +3,17 @@ import { ROLE_KEYS } from '@/lib/permissions/catalog';
 import { PANEL_BY_ROLE, SECTION_IDS, isMonday } from './panelSections';
 
 const ids = (role) => [...PANEL_BY_ROLE[role].attention, ...PANEL_BY_ROLE[role].follow].sort();
+// Roles de base_03 sin panel propio todavía: Mi panel les muestra el mapa (MyPanelPage), como a cualquier rol sin panel
+const SIN_PANEL = ['direccion', 'almacen', 'hse_aux'];
+const CON_PANEL = ROLE_KEYS.filter((r) => !SIN_PANEL.includes(r));
 
 describe('PANEL_BY_ROLE: solo el contenido definido por el usuario', () => {
-  it('hay un panel para cada uno de los 14 roles', () => {
-    expect(Object.keys(PANEL_BY_ROLE).sort()).toEqual([...ROLE_KEYS].sort());
+  it('hay un panel para cada rol, salvo los 3 de base_03 que aún usan el mapa', () => {
+    expect(Object.keys(PANEL_BY_ROLE).sort()).toEqual([...CON_PANEL].sort());
   });
 
   it('todas las secciones usadas existen en SECTION_IDS', () => {
-    ROLE_KEYS.forEach((r) => ids(r).forEach((id) => expect(SECTION_IDS).toContain(id)));
+    CON_PANEL.forEach((r) => ids(r).forEach((id) => expect(SECTION_IDS).toContain(id)));
   });
 
   it('planners: avance + diarios pendientes + semanales (lunes) de su línea', () => {
@@ -44,11 +47,11 @@ describe('PANEL_BY_ROLE: solo el contenido definido por el usuario', () => {
 
   it('solo el cliente lleva además el mapa de sus proyectos', () => {
     expect(PANEL_BY_ROLE.client.map).toBe(true);
-    ROLE_KEYS.filter((r) => r !== 'client').forEach((r) => expect(PANEL_BY_ROLE[r].map).toBeFalsy());
+    CON_PANEL.filter((r) => r !== 'client').forEach((r) => expect(PANEL_BY_ROLE[r].map).toBeFalsy());
   });
 
   it('no existen las tarjetas KPI de "Propuestas opcionales" del spec', () => {
-    const all = ROLE_KEYS.flatMap(ids);
+    const all = CON_PANEL.flatMap(ids);
     ['kpi_planner', 'kpi_coord', 'kpi_comercial', 'kpi_hse', 'doc_expiry_colors'].forEach((id) => expect(all).not.toContain(id));
     expect(SECTION_IDS.some((id) => id.startsWith('kpi'))).toBe(false);
   });

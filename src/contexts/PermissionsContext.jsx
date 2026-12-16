@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getCurrentUserRole, getCurrentSubRole, getCurrentRoleKey, onRoleChange } from '@/utils/userManagement';
+import { getCurrentUserRole, getCurrentSubRole, getCurrentRoleKey, getMyPermissions, onRoleChange } from '@/utils/userManagement';
 import { ROLE_KEYS, roleKeyFor, permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
 
 const ROLE_RETRIES = 4;
@@ -27,16 +27,31 @@ const resolveRoleKey = async () => {
   return { key: derived, known: role !== 'client' && derived !== null };
 };
 
+/**
+ * Permisos de quien está conectado. Salen de la base (my_permissions(), §1.4 paso 2): la misma lista que usa la RLS.
+ * Si esa base aún no tiene la función, se usa el respaldo de catalog.js para su rol. Cualquier otro error deja la cuenta
+ * sin permisos (falla cerrado, RN-CTA-11).
+ */
+const resolvePermissions = async (roleKey) => {
+  try {
+    const fromDb = await getMyPermissions();
+    return fromDb === null ? permissionsFor(roleKey) : fromDb;
+  } catch {
+    return [];
+  }
+};
+
 const PermissionsContext = createContext(null);
 
 /**
  * Rol y permisos de la UI. El rol sale de la base (`get_current_role_key`, que lee `user_roles`); si no llega, se deriva
- * de rol + sub-rol.
+ * de rol + sub-rol. Los permisos también salen de la base (`my_permissions`), con catalog.js solo como respaldo.
  * `effectiveRoleKey` es el rol con el que se muestra la app (hoy el mismo que `realRoleKey`).
  */
 export const PermissionsProvider = ({ children, userId = null }) => {
   const [loading, setLoading] = useState(true);
   const [realRoleKey, setRealRoleKey] = useState(null);
+  const [permissions, setPermissions] = useState([]);
 
   // Cada carga lleva un número: si otra empieza mientras una reintenta, la vieja ya no pisa el resultado de la nueva
   const loadSeq = useRef(0);
@@ -44,8 +59,9 @@ export const PermissionsProvider = ({ children, userId = null }) => {
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;    const isCurrent = () => seq === loadSeq.current;
     if (!userId) {
-      // Sin sesión no hay rol que consultar
+      // Sin sesión no hay rol ni permisos que consultar
       setRealRoleKey(null);
+      setPermissions([]);
       setLoading(false);
       return;
     }
@@ -61,9 +77,16 @@ export const PermissionsProvider = ({ children, userId = null }) => {
         await new Promise((resolve) => setTimeout(resolve, ROLE_RETRY_MS));
         if (!isCurrent()) return;
       }
+      // Con el rol ya conocido (la sesión está lista), los permisos se piden una vez
+      const perms = await resolvePermissions(key);
+      if (!isCurrent()) return;
       setRealRoleKey(key);
+      setPermissions(perms);
     } catch {
-      if (isCurrent()) setRealRoleKey(null);
+      if (isCurrent()) {
+        setRealRoleKey(null);
+        setPermissions([]);
+      }
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -73,8 +96,6 @@ export const PermissionsProvider = ({ children, userId = null }) => {
     load();
     return onRoleChange(() => load());
   }, [load]);
-
-  const permissions = useMemo(() => permissionsFor(realRoleKey), [realRoleKey]);
 
   const value = useMemo(
     () => ({

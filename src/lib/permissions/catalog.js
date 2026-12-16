@@ -1,16 +1,19 @@
-// Catálogo TEMPORAL de permisos `modulo:accion` por rol (espejo de plan-de-trabajo.md §4 y de la futura tabla
-// private.role_permissions). Misma forma (string[]) que devolverá my_permissions(): al migrar no cambia la UI.
+// Roles, nombres y qué permiso abre cada sección del menú. Los PERMISOS de cada rol ya no salen de aquí: el portal los
+// pide a la base con my_permissions() (role_permissions, la misma lista que usa la RLS; §1.4 paso 2).
+// La lista BASE_PERMISSIONS de abajo es solo el RESPALDO para bases que aún no tienen my_permissions() (nube, Docker viejo);
+// la prueba docker/local-db/tests/19_… la compara con role_permissions para que no se separen. Se retira en el paso 4.
 // La lista solo decide qué se MUESTRA; la seguridad real sigue siendo la RLS del usuario real.
 
 export const ROLE_KEYS = Object.freeze([
-  'ti_lead', 'ti_dev', 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial',
-  'gestor_doc', 'quality', 'hse', 'hr_admin', 'repairer', 'auxiliar', 'client',
+  'ti_lead', 'ti_dev', 'direccion', 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial',
+  'gestor_doc', 'quality', 'hse', 'hse_aux', 'almacen', 'hr_admin', 'repairer', 'auxiliar', 'client',
 ]);
 
 // Textos en español; quien los muestre los pasa por tx().
 export const ROLE_LABELS = Object.freeze({
   ti_lead: 'Master Dev',
   ti_dev: 'Desarrollador',
+  direccion: 'Dirección general', // «Dirección» a secas ya es «Address» (domicilio) en literals.en.json
   planner_palas: 'Planner palas',
   planner_mtto: 'Planner mantenimiento',
   supervisor: 'Supervisor',
@@ -19,6 +22,8 @@ export const ROLE_LABELS = Object.freeze({
   gestor_doc: 'Gestor documental',
   quality: 'Calidad',
   hse: 'HSE',
+  hse_aux: 'Auxiliar de seguridad',
+  almacen: 'Almacén',
   hr_admin: 'Recursos Humanos',
   repairer: 'Técnico',
   auxiliar: 'Auxiliar de reparación de palas',
@@ -98,6 +103,13 @@ const BASE_PERMISSIONS = Object.freeze({
   gestor_doc: ['projects:read', ...rw('documents'), ...rw('vehicles'), 'courses:read'],
   quality: ['projects:read', 'repair_reviews:approve', 'repairs:capture', ...rw('quality'), ...catalogs(['materiales'], false)],
   hse: ['projects:read', ...rw('hse'), 'vehicles:read'],
+  // Roles de base_03: en el respaldo van sin los módulos que solo existen en el modelo nuevo (almacén, requisición, etc.)
+  direccion: [
+    'projects:read', 'planning:read', 'field_reports:read', 'inspections:read', 'documents:read', 'vehicles:read',
+    'quality:read', 'hse:read', 'hr:read', 'courses:read', 'courses:approve',
+  ],
+  hse_aux: ['projects:read', ...rw('hse'), 'vehicles:read'],
+  almacen: ['projects:read', ...catalogs(['materiales'])],
   hr_admin: ['projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read'],
   repairer: ['projects:read', 'repairs:capture', 'repair_reviews:read_published'],
   auxiliar: ['projects:read', 'repairs:capture'],
@@ -135,12 +147,14 @@ const LEGACY_BY_KEY = Object.freeze({
   ti_lead: 'dev', ti_dev: 'dev', planner_palas: 'management', planner_mtto: 'management', supervisor: 'management',
   coord_palas: 'management', comercial: 'management', gestor_doc: 'management', quality: 'technician',
   hse: 'technician', hr_admin: 'management', repairer: 'technician', auxiliar: 'technician', client: 'client',
+  direccion: 'management', almacen: 'management', hse_aux: 'technician',
 });
 
-// Categoría que se muestra junto al rol: «Administrativo» (planners, supervisor, coordinador, comercial, gestor documental)
-// y «Gerencia» (RH). HSE, Calidad, TI, técnicos y clientes no llevan categoría.
-const ADMIN_CATEGORY_KEYS = Object.freeze(['planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc']);
+// Categoría que se muestra junto al rol: «Administrativo» (planners, supervisor, coordinador, comercial, gestor documental,
+// almacén) y «Gerencia» (RH y Dirección). HSE, Calidad, TI, técnicos y clientes no llevan categoría.
+const ADMIN_CATEGORY_KEYS = Object.freeze(['planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc', 'almacen']);
+const MANAGEMENT_CATEGORY_KEYS = Object.freeze(['hr_admin', 'direccion']);
 export const roleCategoryFor = (roleKey) =>
-  ADMIN_CATEGORY_KEYS.includes(roleKey) ? 'Administrativo' : roleKey === 'hr_admin' ? 'Gerencia' : null;
+  ADMIN_CATEGORY_KEYS.includes(roleKey) ? 'Administrativo' : MANAGEMENT_CATEGORY_KEYS.includes(roleKey) ? 'Gerencia' : null;
 
 export const legacyRoleFor =(roleKey) => LEGACY_BY_KEY[roleKey] ?? null;

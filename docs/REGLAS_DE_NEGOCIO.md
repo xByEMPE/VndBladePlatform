@@ -128,7 +128,9 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    **exactamente** los permisos que hoy tiene `catalog.js`. Cada cuenta conserva su rol actual: nadie gana ni pierde
    acceso.
 2. **Una sola función.** La base pregunta `tiene_permiso(módulo, acción)` y el portal lee los mismos permisos de ahí, en
-   lugar de `catalog.js`.
+   lugar de `catalog.js`. **Hecho en Docker (per_03, 16-dic-2026):** `my_permissions()` y `has_permission` usan el mismo
+   cruce `user_roles` × `role_permissions`; el portal usa `catalog.js` solo como respaldo para bases que aún no tienen la
+   función (nube, Docker viejo). Un cambio en `role_permissions` se ve en el menú al recargar, sin tocar código.
 3. **Cambiar la RLS tabla por tabla**, de sub-rol (`can_access_registry`, `is_admin`) a permiso, con pruebas con RLS real
    en `avances-norm-db`. Aquí se cierran las brechas B1 a B6.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.

@@ -235,6 +235,21 @@ export const getCurrentRoleKey = async () => {
   return data ?? null
 }
 
+// Códigos con los que PostgREST avisa que la función no existe en esa base (PGRST202 en v12; 42883 en Postgres).
+const MISSING_FUNCTION = ['PGRST202', '42883']
+
+// Permisos «módulo:acción» del usuario actual, leídos de la base (my_permissions(): user_roles × role_permissions, la
+// misma regla que usa la RLS; §1.4 paso 2). Devuelve null si esa base aún no tiene la función (nube, Docker viejo): quien
+// lo pide usa el respaldo de catalog.js. Cualquier otro error se lanza (quien lo pide falla cerrado).
+export const getMyPermissions = async () => {
+  const { data, error } = await supabase.rpc('my_permissions')
+  if (error) {
+    if (MISSING_FUNCTION.includes(error.code)) return null
+    throw error
+  }
+  return Array.isArray(data) ? data : []
+}
+
 // Sub-rol del usuario actual (solo existe para 'management'). Tolerante a propósito: cualquier error, o un
 // entorno donde la columna aún no existe, devuelve null en vez de romper la pantalla que lo pide.
 export const getCurrentSubRole = async () => {

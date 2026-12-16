@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { PermissionsProvider, usePermissions } from './PermissionsContext';
 
-const mocks = vi.hoisted(() => ({ role: 'dev', subRole: null, roleKey: null }));
+// dbPerms: null = la base no tiene my_permissions() (respaldo de catalog.js); arreglo = lo que devuelve la base;
+// 'fail' = la consulta falla por otra razón (falla cerrado)
+const mocks = vi.hoisted(() => ({ role: 'dev', subRole: null, roleKey: null, dbPerms: null }));
 vi.mock('@/utils/userManagement', () => ({
   // null = la base aún no tiene role_key: se deriva de rol + sub-rol; una clave real manda sobre el rol de siempre
   getCurrentRoleKey: vi.fn(async () => {
@@ -12,6 +14,10 @@ vi.mock('@/utils/userManagement', () => ({
   }),
   getCurrentUserRole: vi.fn(async () => mocks.role),
   getCurrentSubRole: vi.fn(async () => mocks.subRole),
+  getMyPermissions: vi.fn(async () => {
+    if (mocks.dbPerms === 'fail') throw new Error('permission denied');
+    return mocks.dbPerms;
+  }),
   onRoleChange: vi.fn(() => () => {}),
 }));
 
@@ -36,6 +42,42 @@ beforeEach(async () => {
   mocks.role = 'dev';
   mocks.subRole = null;
   mocks.roleKey = null;
+  mocks.dbPerms = null;
+});
+
+describe('PermissionsProvider: permisos de la base (§1.4 paso 2)', () => {
+  it('usa los permisos que devuelve my_permissions(), no la lista de catalog.js', async () => {
+    mocks.roleKey = 'ti_dev';
+    mocks.dbPerms = ['projects:read', 'repair_reviews:read_published'];
+    await mount();
+    expect(api.permissions).toEqual(['projects:read', 'repair_reviews:read_published']);
+    expect(api.can('repair_reviews:read_published')).toBe(true); // catalog.js no se lo da a ti_dev: manda la base
+    expect(api.can('tickets:manage')).toBe(false); // catalog.js sí se lo da: tampoco manda
+  });
+
+  it('un rol que catalog.js no trae en su respaldo (almacén) recibe sus permisos de la base', async () => {
+    mocks.roleKey = 'almacen';
+    mocks.dbPerms = ['projects:read', 'warehouse:read', 'warehouse:write'];
+    await mount();
+    expect(api.effectiveRoleKey).toBe('almacen');
+    expect(api.can('warehouse:write')).toBe(true);
+  });
+
+  it('si la base no tiene my_permissions() usa el respaldo de catalog.js para el rol', async () => {
+    mocks.roleKey = 'hse';
+    mocks.dbPerms = null;
+    await mount();
+    expect(api.can('hse:write')).toBe(true);
+  });
+
+  it('si la consulta de permisos falla por otra razón, la cuenta queda sin permisos (RN-CTA-11)', async () => {
+    mocks.roleKey = 'ti_lead';
+    mocks.dbPerms = 'fail';
+    await mount();
+    expect(api.effectiveRoleKey).toBe('ti_lead');
+    expect(api.permissions).toEqual([]);
+    expect(api.can('projects:read')).toBe(false);
+  });
 });
 
 describe('PermissionsProvider: rol fino de la base', () => {

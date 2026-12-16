@@ -13,25 +13,31 @@ import {
 // Operaciones y Enrique (per_01, 16-dic-2026): revisión (+reparador, −ti_dev), Documentación (+rh), Capacitación
 // (+gestor_doc, −reparador, −auxiliar), Servicios (+coord_palas) y Materiales (+planner_mtto).
 const all = ['ti_lider', 'ti_dev'];
-const opsRead = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc', 'calidad', 'hse', 'rh', 'reparador', 'auxiliar'];
+const opsRead = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc', 'calidad', 'hse', 'rh', 'reparador', 'auxiliar',
+  'direccion', 'almacen', 'hse_aux'];
+// Roles de base_03 (no están en el mockup): Dirección consulta casi todo; Auxiliar de seguridad ve lo de HSE; Almacén, materiales
+const dir = 'direccion';
+const hseRoles = ['hse', 'hse_aux', dir];
 const catOps = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'];
 const A = {
   proyectos: opsRead,
-  gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial'],
-  reportes: [...all, 'planner_palas', 'planner_mtto'],
+  gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', dir],
+  reportes: [...all, 'planner_palas', 'planner_mtto', dir],
   revision: ['ti_lider', 'planner_palas', 'coord_palas', 'calidad', 'reparador', 'cliente'],
-  insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente'],
+  insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente', dir],
   campo: [...all, 'coord_palas', 'calidad', 'reparador', 'auxiliar'],
   aprob: [...all, 'comercial'],
-  docpend: [...all, 'gestor_doc', 'rh'], docveh: [...all, 'gestor_doc', 'hse', 'rh'], doccol: [...all, 'gestor_doc', 'rh'],
-  drive: [...all, 'gestor_doc', 'rh'],
-  calrep: [...all, 'calidad'], calkpi: [...all, 'calidad'], calctrl: [...all, 'calidad'], caldoc: [...all, 'calidad'], calenc: [...all, 'calidad'],
-  hsecum: [...all, 'hse'], hsecal: [...all, 'hse'], hseveh: [...all, 'hse'], hseext: [...all, 'hse'], hsekit: [...all, 'hse'], hsecan: [...all, 'hse'], hsedoc: [...all, 'hse'],
-  rhcol: [...all, 'rh'], rhcap: [...all, 'rh', 'gestor_doc'], rhveh: [...all, 'rh'],
+  docpend: [...all, 'gestor_doc', 'rh', dir], docveh: [...all, 'gestor_doc', 'hse', 'rh', 'hse_aux', dir], doccol: [...all, 'gestor_doc', 'rh', dir],
+  drive: [...all, 'gestor_doc', 'rh', dir],
+  calrep: [...all, 'calidad', dir], calkpi: [...all, 'calidad', dir], calctrl: [...all, 'calidad', dir], caldoc: [...all, 'calidad', dir],
+  calenc: [...all, 'calidad', dir],
+  hsecum: [...all, ...hseRoles], hsecal: [...all, ...hseRoles], hseveh: [...all, ...hseRoles], hseext: [...all, ...hseRoles],
+  hsekit: [...all, ...hseRoles], hsecan: [...all, ...hseRoles], hsedoc: [...all, ...hseRoles],
+  rhcol: [...all, 'rh', dir], rhcap: [...all, 'rh', 'gestor_doc', dir], rhveh: [...all, 'rh', dir],
   parques: catOps, fabricantes: catOps, componentes: catOps,
   clientes: [...all, 'planner_palas', 'planner_mtto', 'supervisor'],
   servicios: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'],
-  materiales: [...all, 'planner_palas', 'planner_mtto', 'coord_palas', 'calidad'],
+  materiales: [...all, 'planner_palas', 'planner_mtto', 'coord_palas', 'calidad', 'almacen'],
   tickets: all, aprobaciones: ['ti_lider'], auditoria: all,
 };
 // ids de rol del mockup → claves del spec
@@ -39,12 +45,12 @@ const MOCK_TO_KEY = { ti_lider: 'ti_lead', calidad: 'quality', rh: 'hr_admin', r
 const keyOf = (mockRole) => MOCK_TO_KEY[mockRole] ?? mockRole;
 
 describe('catálogo de permisos', () => {
-  it('hay 14 roles, cada uno con su etiqueta', () => {
-    expect(ROLE_KEYS).toHaveLength(14);
+  it('hay 17 roles (los 14 de base_01 y los 3 de base_03), cada uno con su etiqueta', () => {
+    expect(ROLE_KEYS).toHaveLength(17);
     ROLE_KEYS.forEach((k) => expect(ROLE_LABELS[k]).toBeTruthy());
   });
 
-  it('matriz: para cada uno de los 14 roles, las secciones visibles son exactamente las de la constante A de SideNav.dc.html', () => {
+  it('matriz: para cada uno de los 17 roles, las secciones visibles son exactamente las de la constante A de SideNav.dc.html', () => {
     for (const roleKey of ROLE_KEYS) {
       const perms = permissionsFor(roleKey);
       const expected = Object.keys(A).filter((id) => A[id].map(keyOf).includes(roleKey)).sort();

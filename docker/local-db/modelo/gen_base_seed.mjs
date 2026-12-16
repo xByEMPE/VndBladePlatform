@@ -11,6 +11,8 @@ const ROLE_AREA = {
   ti_lead: 'TI', ti_dev: 'TI', planner_palas: 'Operaciones', planner_mtto: 'Operaciones', supervisor: 'Operaciones',
   coord_palas: 'Operaciones', comercial: 'Comercial', gestor_doc: 'Documentación', quality: 'Calidad', hse: 'HSE',
   hr_admin: 'Recursos Humanos', repairer: 'Operaciones', auxiliar: 'Operaciones', client: null,
+  // roles de base_03 (mismas áreas que role_keys)
+  direccion: 'Dirección', almacen: 'Finanzas', hse_aux: 'HSE',
 };
 // Hubs = los del menú (navigation.js): ops, com, doc, cal, hse, rh, cat; sis = sistema (tickets, cambios, auditoría).
 const MODULES = {
