@@ -138,7 +138,11 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    hecha (per_06):** proyectos y app de campo por permiso: administración de proyectos `projects:write`; catálogos de la app
    `repairs:configure` (coordinador de palas y TI); datos de reparación `repair_reviews:approve` (quien revisa); reportes
    diarios `field_reports:write` (planners y TI); consumos `warehouse:correct_consumption` (almacén, coordinador de palas y
-   TI). Cierra B1: ninguna política usa ya la matriz de sub-roles. Siguen E (lecturas y alcance, B3) y F.
+   TI). Cierra B1: ninguna política usa ya la matriz de sub-roles. **Parte E1 y E2 hecha (per_07):** proyectos por
+   alcance (RN-PER-06: técnico y auxiliar su equipo; planner de palas y supervisor Palas; planner de mantenimiento
+   Mantenimiento; los demás con permiso, todos; más los que tienen asignados) y reparaciones por afinidad (RN-PER-03: quien
+   captura o revisa; HSE y cliente solo lo liberado por Calidad). El avance sale por conteos sin exponer los daños. Siguen
+   E3–E6 (catálogos, personas, vehículos, registros de RH y SGI) y F.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 
@@ -247,10 +251,10 @@ correo. La tabla lo lleva al sistema: qué se queda fuera, qué hace VND y con q
 |---|---|---|
 | RN-PER-01 🆕 | El permiso es **módulo + acción** por rol (`role_permissions`). **La base y el portal leen la misma lista**: el portal ya no tiene permisos propios. Un acceso por API sin permiso devuelve 403 (QA4.3b). | BD |
 | RN-PER-02 🆕 | **Por ahora, un rol por cuenta** (decisión del 16-dic-2026). El rol vive en `user_roles`; asignar un rol reemplaza el anterior. La tabla ya admite varios: cuando se abran, la cuenta verá la unión de sus permisos (falta en el portal unir los permisos y la selección múltiple en Usuarios; la base no cambia). Sin rol no ve nada. Un cambio de rol aplica en la siguiente solicitud. | BD |
-| RN-PER-03 🆕 | Cotizaciones, costos y reparaciones se ocultan a roles no afines.<br>HSE no ve reparaciones hasta que el coordinador de palas las aprueba y Calidad las libera.<br>Un dato oculto no aparece en otra pantalla. | BD + front |
+| RN-PER-03 ✅ | Cotizaciones, costos y reparaciones se ocultan a roles no afines.<br>HSE no ve reparaciones hasta que el coordinador de palas las aprueba y Calidad las libera.<br>Un dato oculto no aparece en otra pantalla. **En Docker (per_07):** leen reparaciones quien captura o revisa (repairs:capture, repair_reviews:approve) dentro de su alcance; HSE, auxiliar de seguridad y cliente («Consultar lo publicado») solo lo liberado (informe ACEPTADO; en lo histórico, finalizado con firma de Calidad). El avance de un proyecto se ve por conteos sin los daños. Reabrir un daño finalizado: solo el coordinador de palas (app, pregunta 8). | BD + front |
 | RN-PER-04 ✅ | **Asignar roles es un permiso** (`usuarios: asignar rol`) que tienen solo **RH y TI**; ya no basta con ser `management`. Los roles de TI los asigna solo el Master Dev. Nadie cambia su propio rol. | BD (permisos `users:*`, per_05) |
 | RN-PER-05 🆕 | Datos personales y médicos: solo RH y Dirección. Lesiones de incidentes: solo HSE y Dirección. Cada consulta de un expediente queda registrada. | BD |
-| RN-PER-06 🆕 | **El alcance no es un rol**, es una regla fija sobre los datos:<br>• Planners y supervisor ven su línea de servicio.<br>• El técnico ve sus proyectos asignados.<br>• El cliente ve su empresa y sus proyectos.<br>• El resto del personal ve lo que su permiso abre. | BD |
+| RN-PER-06 ✅ | **El alcance no es un rol**, es una regla fija sobre los datos (en Docker desde per_07, `private.role_project_scopes`; supervisor = Palas por los mockups):<br>• Planners y supervisor ven su línea de servicio.<br>• El técnico ve sus proyectos asignados.<br>• El cliente ve su empresa y sus proyectos.<br>• El resto del personal ve lo que su permiso abre. | BD |
 | RN-PER-07 🆕 | El **puesto sugiere** el rol al dar de alta el acceso, pero no da permisos por sí mismo. | BD |
 | RN-PER-08 🆕 | Agregar o quitar un rol, o cambiar sus permisos, es un cambio de **datos** (catálogo), no de código. | BD |
 | RN-PER-09 🆕 | **La migración no cambia accesos.** En el primer paso cada rol recibe exactamente los permisos que hoy tiene en el portal; las brechas se cierran después, tabla por tabla y con pruebas. | BD |

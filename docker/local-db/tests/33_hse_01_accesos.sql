@@ -13,6 +13,7 @@ BEGIN;
 -- Un curso y un tipo de documento nuevos, para saber exactamente quién los tiene.
 SELECT set_config('t.proy', (SELECT p.id::text FROM public.projects_backoffice p
          WHERE EXISTS (SELECT 1 FROM public.project_teams t WHERE t.project_id = p.id AND t.is_active) AND p.client_id IS NOT NULL
+           AND p.service_line = 'PALAS'   -- desde per_07 la planner de palas solo ve su línea
          ORDER BY p.id LIMIT 1), true);
 SELECT set_config('t.equipo', (SELECT id::text FROM public.project_teams WHERE project_id = current_setting('t.proy')::uuid AND is_active ORDER BY id LIMIT 1), true),
        set_config('t.cliente', (SELECT client_id::text FROM public.projects_backoffice WHERE id = current_setting('t.proy')::uuid), true),

@@ -208,11 +208,18 @@ DO $$ DECLARE n int; BEGIN
   ASSERT n = 1, 'T6 la planner no pudo corregir el daño';
 END $$;
 RESET ROLE;
+-- Desde per_07 las fotos de reparación y de reportes las ve quien tiene alcance y afinidad (TI); el supervisor no (RN-PER-03)
 SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.photos) = 2, 'T6 gerencia no ve las fotos';
-  ASSERT (SELECT count(*) FROM storage.objects WHERE bucket_id = 'field-photos') >= 1, 'T6 gerencia no ve los archivos';
+  ASSERT (SELECT count(*) FROM public.photos) = 0, 'T6 el supervisor ve fotos de reparación';
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+DO $$ BEGIN
+  ASSERT (SELECT count(*) FROM public.photos) = 2, 'T6 TI no ve las fotos';
+  ASSERT (SELECT count(*) FROM storage.objects WHERE bucket_id = 'field-photos') >= 1, 'T6 TI no ve los archivos';
 END $$;
 RESET ROLE;
 

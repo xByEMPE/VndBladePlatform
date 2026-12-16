@@ -37,6 +37,7 @@ const ACTIONS = {
   create: 'Dar de alta accesos de personal', assign_role: 'Asignar roles', change_email: 'Cambiar el correo de un cliente',
   delete: 'Eliminar usuarios',
   configure: 'Configurar la app de campo', // per_06
+  reopen: 'Reabrir un daño finalizado', // per_07
 };
 
 const split = (p) => { const i = p.lastIndexOf(':'); return [p.slice(0, i), p.slice(i + 1)]; };

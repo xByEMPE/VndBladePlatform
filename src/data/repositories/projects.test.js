@@ -235,7 +235,17 @@ describe('getProject', () => {
 });
 
 describe('getProjectProgress', () => {
-  it('3 de 4 → {done:3,total:4}; sin daños → null', async () => {
+  it('pide los conteos a la base (project_repair_progress): 3 de 4 → 75%; sin daños → null', async () => {
+    state.rpc.mockResolvedValue({ data: [{ project_id: 'a', done: 3, total: 4 }], error: null });
+    const res = await repo.getProjectProgress(['a', 'b', 'a']);
+    expect(state.rpc).toHaveBeenCalledWith('project_repair_progress', { p_projects: ['a', 'b'] });
+    expect(res.a).toEqual({ done: 3, total: 4, unit: 'reparación', pct: 75 });
+    expect(res.b).toBeNull();
+    expect(callsOf('repair_damages')).toHaveLength(0); // no lee los daños: el avance no los expone (RN-PER-03)
+  });
+
+  it('si la base no tiene la función, cuenta los daños como antes', async () => {
+    state.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' } });
     state.responses.repair_damages = {
       data: [
         { project_id: 'a', status: 'finalizado' }, { project_id: 'a', status: 'finalizado' }, { project_id: 'a', status: 'finalizado' },
@@ -248,9 +258,15 @@ describe('getProjectProgress', () => {
     expect(res.b).toBeNull();
   });
 
+  it('cualquier otro error de la base se propaga (la pantalla dice «En desarrollo»)', async () => {
+    state.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied' } });
+    await expect(repo.getProjectProgress(['a'])).rejects.toMatchObject({ code: '42501' });
+  });
+
   it('lista vacía no consulta', async () => {
     expect(await repo.getProjectProgress([])).toEqual({});
     expect(state.calls).toHaveLength(0);
+    expect(state.rpc).not.toHaveBeenCalled();
   });
 });
 

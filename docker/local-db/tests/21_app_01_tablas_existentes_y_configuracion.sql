@@ -96,6 +96,8 @@ RESET ROLE;
 -- T6 daño finalizado: sello, reapertura y candado ------------------------------------------------------------------------
 -- Hoy los técnicos no escriben daños (llega en app_02): un permiso temporal, revertido con la prueba, deja probar el candado.
 CREATE POLICY prueba_tecnico_escribe ON public.repair_damages FOR UPDATE TO authenticated USING (true) WITH CHECK (true);
+-- desde per_07 el técnico solo lee los daños de su equipo: la prueba también le deja leer este (temporal, revertido)
+CREATE POLICY prueba_tecnico_lee ON public.repair_damages FOR SELECT TO authenticated USING (true);
 SELECT set_config('t.abierto', (SELECT id::text FROM public.repair_damages WHERE status = 'en_proceso' ORDER BY id LIMIT 1), true),
        set_config('t.cerrado', (SELECT id::text FROM public.repair_damages WHERE status = 'finalizado' ORDER BY id LIMIT 1), true);
 
@@ -114,8 +116,12 @@ DO $$ DECLARE d uuid := current_setting('t.abierto')::uuid; BEGIN
 END $$;
 RESET ROLE;
 
--- Reabrir es corregir datos de reparación: desde per_06 lo hace quien revisa reparaciones (DANY, Calidad), no gerencia
-SELECT set_config('request.jwt.claims', '{"sub":"21ae31ae-2f87-4b3e-9a7c-ebe324ff63c9","email":"danyblasgomez@gmail.com","role":"authenticated"}', true);
+-- Reabrir un daño finalizado: desde per_07 solo el coordinador de palas (pregunta 8 de la app); KEVIN lo es dentro de la prueba
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'coord_palas');
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ DECLARE d uuid := current_setting('t.abierto')::uuid; BEGIN
   UPDATE public.repair_damages SET status = 'en_proceso' WHERE id = d;

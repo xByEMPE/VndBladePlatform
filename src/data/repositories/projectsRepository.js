@@ -30,6 +30,9 @@ const DETAIL_SELECT = `
   coordinator:collaborators!projects_backoffice_coordinator_id_fkey(${PERSON}),
   technicians:project_technicians(is_active, collaborator:collaborators(${PERSON}))`;
 
+// Códigos con los que la base avisa que una función aún no existe (PGRST202 en PostgREST v12; 42883 en Postgres).
+const MISSING_FUNCTION = ['PGRST202', '42883'];
+
 const unwrap = ({ data, error, count }) => {
   if (error) throw new Error(error.message || 'Error al consultar la base de datos');
   return { data, count };
@@ -174,13 +177,22 @@ const repository = {
   async getProjectProgress(ids) {
     const list = [...new Set(ids ?? [])];
     if (list.length === 0) return {};
-    const { data } = unwrap(await supabase.from('repair_damages').select('project_id, status').in('project_id', list));
     const acc = {};
-    (data ?? []).forEach((d) => {
-      const entry = (acc[d.project_id] ??= { done: 0, total: 0 });
-      entry.total += 1;
-      if (d.status === 'finalizado') entry.done += 1;
-    });
+    // Conteos de la base (project_repair_progress, per_07): da el avance también a quien no puede leer los daños
+    // (RN-PER-03). En bases sin esa función se cuentan los daños como antes.
+    const rpc = await supabase.rpc('project_repair_progress', { p_projects: list });
+    if (!rpc.error) {
+      (rpc.data ?? []).forEach((r) => { acc[r.project_id] = { done: r.done, total: r.total }; });
+    } else if (MISSING_FUNCTION.includes(rpc.error.code)) {
+      const { data } = unwrap(await supabase.from('repair_damages').select('project_id, status').in('project_id', list));
+      (data ?? []).forEach((d) => {
+        const entry = (acc[d.project_id] ??= { done: 0, total: 0 });
+        entry.total += 1;
+        if (d.status === 'finalizado') entry.done += 1;
+      });
+    } else {
+      throw rpc.error;
+    }
     return Object.fromEntries(
       list.map((id) => {
         const e = acc[id];

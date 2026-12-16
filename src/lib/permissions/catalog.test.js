@@ -23,7 +23,7 @@ const A = {
   proyectos: opsRead,
   gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', dir],
   reportes: [...all, 'planner_palas', 'planner_mtto', dir],
-  revision: ['ti_lider', 'planner_palas', 'coord_palas', 'calidad', 'reparador', 'cliente'],
+  revision: ['ti_lider', 'planner_palas', 'coord_palas', 'calidad', 'reparador', 'cliente', 'hse', 'hse_aux'], // HSE: lo liberado (per_07)
   insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente', dir],
   campo: [...all, 'coord_palas', 'calidad', 'reparador', 'auxiliar'],
   aprob: [...all, 'comercial'],

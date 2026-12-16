@@ -8,12 +8,13 @@
 
 BEGIN;
 
-SELECT set_config('t.proy', (SELECT id::text FROM public.projects_backoffice ORDER BY id LIMIT 1), true),
+SELECT set_config('t.proy', (SELECT id::text FROM public.projects_backoffice WHERE service_line = 'PALAS' ORDER BY id LIMIT 1), true),  -- su línea (per_07)
        set_config('t.prueba', (SELECT user_id::text FROM public.staff_members WHERE email = 'prueba.nuevo@example.com'), true);
 
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-SELECT public.set_user_role_key('21ae31ae-2f87-4b3e-9a7c-ebe324ff63c9', 'planner_palas'),
+SELECT public.set_user_role_key('77443e72-4006-4a46-97b6-67c015761db9', 'planner_palas'),
+       public.set_user_role_key('21ae31ae-2f87-4b3e-9a7c-ebe324ff63c9', 'planner_palas'),
        public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'coord_palas');
 RESET ROLE;
 

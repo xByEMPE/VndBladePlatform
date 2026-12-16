@@ -87,6 +87,7 @@ const TI_DEV = [
   ...rw('quality'), ...rw('hse'), ...rw('hr'), ...rw('courses'),
   ...catalogs([...CATALOGS_OPS, 'materiales']), 'tickets:manage', 'audit:read', ...USERS_MANAGE,
   'repairs:configure', 'field_reports:write', // per_06
+  'repair_reviews:reopen', // per_07
 ];
 
 // Todo el personal puede reportar un problema (spec: «todos excepto cliente»; la base también lo exige).
@@ -103,18 +104,18 @@ const BASE_PERMISSIONS = Object.freeze({
   supervisor: [...rw('projects'), 'planning:read', ...rw('inspections'), ...catalogs(CATALOGS_OPS)],
   coord_palas: [
     'projects:read', 'planning:read', 'repair_reviews:approve', 'repair_reviews:read_published', ...rw('inspections'),
-    'repairs:capture', 'repairs:configure', ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales', 'servicios']),
+    'repairs:capture', 'repairs:configure', 'repair_reviews:reopen', ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales', 'servicios']),
   ],
   comercial: [...rw('projects'), 'planning:read', 'projects:approve_commercial'],
   gestor_doc: ['projects:read', ...rw('documents'), ...rw('vehicles'), 'courses:read'],
   quality: ['projects:read', 'repair_reviews:approve', 'repairs:capture', ...rw('quality'), ...catalogs(['materiales'], false)],
-  hse: ['projects:read', ...rw('hse'), 'vehicles:read'],
+  hse: ['projects:read', ...rw('hse'), 'vehicles:read', 'repair_reviews:read_published'], // RN-PER-03: lo liberado
   // Roles de base_03: en el respaldo van sin los módulos que solo existen en el modelo nuevo (almacén, requisición, etc.)
   direccion: [
     'projects:read', 'planning:read', 'field_reports:read', 'inspections:read', 'documents:read', 'vehicles:read',
     'quality:read', 'hse:read', 'hr:read', 'courses:read', 'courses:approve',
   ],
-  hse_aux: ['projects:read', ...rw('hse'), 'vehicles:read'],
+  hse_aux: ['projects:read', ...rw('hse'), 'vehicles:read', 'repair_reviews:read_published'],
   almacen: ['projects:read', ...catalogs(['materiales'])],
   hr_admin: [
     'projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read',
