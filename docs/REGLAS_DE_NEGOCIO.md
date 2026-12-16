@@ -141,8 +141,13 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    TI). Cierra B1: ninguna política usa ya la matriz de sub-roles. **Parte E1 y E2 hecha (per_07):** proyectos por
    alcance (RN-PER-06: técnico y auxiliar su equipo; planner de palas y supervisor Palas; planner de mantenimiento
    Mantenimiento; los demás con permiso, todos; más los que tienen asignados) y reparaciones por afinidad (RN-PER-03: quien
-   captura o revisa; HSE y cliente solo lo liberado por Calidad). El avance sale por conteos sin exponer los daños. Siguen
-   E3–E6 (catálogos, personas, vehículos, registros de RH y SGI) y F.
+   captura o revisa; HSE y cliente solo lo liberado por Calidad). El avance sale por conteos sin exponer los daños. **Partes
+   E3–E6 y F hechas (per_08):** los catálogos de referencia, el directorio de colaboradores y los documentos del SGI siguen
+   para todo el personal; los contactos de clientes los leen quien consulta Clientes, Calidad y HSE (validación del cliente
+   en NC) y el propio contacto; vehículos, quien consulta o asigna, y el técnico solo la camioneta de su equipo; registros de
+   RH, los propios, el jefe (vacaciones) y quien tiene el permiso del módulo; Calendario SST, HSE y el responsable; cuentas,
+   cada quien la suya y las listas RH, TI, quien administra accesos a inspecciones o audita. Sigue per_09 (plataforma de
+   inspección con dron).
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 

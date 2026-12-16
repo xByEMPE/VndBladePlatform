@@ -40,7 +40,8 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"c0738b61-0f7f-45a7-b57f-d643bfa2fd64","email":"jose.santiago@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.vehicle_status WHERE license_plate = 'PRB-101') = 1, 'T2 el personal ya no consulta los vehículos';
+  -- per_08: el técnico ve solo la camioneta asignada a su equipo; PRB-101 no está asignado
+  ASSERT (SELECT count(*) FROM public.vehicle_status WHERE license_plate = 'PRB-101') = 0, 'T2 el técnico ve un vehículo que no es de su equipo';
 END $$;
 RESET ROLE;
 

@@ -155,11 +155,16 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
--- T5 el técnico consulta pero no asigna; el cliente no ve nada ----------------------------------------------------------------
+-- T5 el técnico ve solo la camioneta de su equipo y no asigna; el cliente no ve nada (per_08) ----------------------------------
+INSERT INTO public.vehicle_assignments (vehicle_id, team_id, week_start, assigned_by)
+SELECT current_setting('t.v1')::uuid, pt.team_id, current_setting('t.lunes')::date + 28, current_setting('t.prueba')::uuid
+  FROM public.project_technicians pt JOIN public.collaborators c ON c.id = pt.collaborator_id
+ WHERE c.user_id = 'c0738b61-0f7f-45a7-b57f-d643bfa2fd64' AND pt.is_active AND pt.team_id IS NOT NULL
+ ORDER BY pt.team_id LIMIT 1;
 SELECT set_config('request.jwt.claims', '{"sub":"c0738b61-0f7f-45a7-b57f-d643bfa2fd64","email":"jose.santiago@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.vehicle_status WHERE license_plate LIKE 'PRB-%') = 4, 'T5 el técnico no consulta los vehículos';
+  ASSERT (SELECT count(*) FROM public.vehicle_status WHERE license_plate LIKE 'PRB-%') = 1, 'T5 el técnico no ve solo la camioneta de su equipo';
   BEGIN INSERT INTO public.vehicle_assignments (vehicle_id, week_start, assigned_by)
         VALUES (current_setting('t.v1')::uuid, current_setting('t.lunes')::date + 21, (SELECT auth.uid()));
     ASSERT false, 'T5 un técnico asignó un vehículo';

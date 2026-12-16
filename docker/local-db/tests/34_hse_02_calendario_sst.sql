@@ -137,7 +137,8 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.sst_calendar_events WHERE planned_on >= '2027-03-01') = 2, 'T4 el supervisor no ve el calendario';
+  -- per_08: el calendario lo consulta HSE (y el responsable de cada actividad); el supervisor no tiene «HSE · Consultar»
+  ASSERT (SELECT count(*) FROM public.sst_calendar_events WHERE planned_on >= '2027-03-01') = 0, 'T4 el supervisor ve el calendario de HSE';
   UPDATE public.mx_states SET zone_code = 'norte' WHERE code = 'OAX';
 END $$;
 RESET ROLE;
