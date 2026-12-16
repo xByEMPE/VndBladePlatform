@@ -10,7 +10,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import UserProfile from '@/components/layout/UserProfile';
 import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
 import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
-import { ROLE_LABELS, roleCategoryFor } from '@/lib/permissions/catalog';
+import { ROLE_LABELS, roleCategoryFor, USERS_PERMISSIONS } from '@/lib/permissions/catalog';
 import { useOptionalPermissions } from '@/contexts/PermissionsContext';
 import { ALERT_DESTRUCTIVE } from '@/lib/classes';
 import {
@@ -116,7 +116,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                             email={user?.email || 'admin@vindgroup.com'}
                             role={roleLabel}
                             isDev={String(userRole || '').trim().toLowerCase() === 'dev'}
-                            canConfigure={(fineKey ? fineKey === 'hr_admin' : true) && ['management', 'dev'].includes(String(userRole || '').trim().toLowerCase())}
+                            canConfigure={Boolean(perms?.can?.(USERS_PERMISSIONS))}
                             onLogout={handleLogoutClick}
                         />
 

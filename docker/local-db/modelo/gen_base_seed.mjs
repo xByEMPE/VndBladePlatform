@@ -24,6 +24,8 @@ const MODULES = {
   'catalogs:componentes': ['Componentes', 'cat'], 'catalogs:clientes': ['Clientes', 'cat'],
   'catalogs:materiales': ['Materiales', 'cat'], 'catalogs:servicios': ['Servicios', 'cat'],
   tickets: ['Tickets de soporte', 'sis'], changes: ['Aprobación de cambios', 'sis'], audit: ['Auditoría', 'sis'],
+  users: ['Usuarios', 'sis'], // per_05
+
   // Rutas que hoy se habilitan por cuenta (user_modules / allowed_modules)
   progress: ['Progreso general', 'ops'], capture: ['Inspecciones LPS', 'ops'],
   'reports-portal': ['Portal de reportes', 'ops'], 'wtg-generator': ['Generador WTG', 'ops'],
@@ -31,6 +33,10 @@ const MODULES = {
 const ACTIONS = {
   read: 'Consultar', write: 'Crear y editar', approve: 'Aprobar', approve_commercial: 'Dar el aprobado comercial',
   read_published: 'Consultar lo publicado', capture: 'Capturar en campo', manage: 'Atender', report: 'Reportar un problema',
+  // per_05 (usuarios)
+  create: 'Dar de alta accesos de personal', assign_role: 'Asignar roles', change_email: 'Cambiar el correo de un cliente',
+  delete: 'Eliminar usuarios',
+  configure: 'Configurar la app de campo', // per_06
 };
 
 const split = (p) => { const i = p.lastIndexOf(':'); return [p.slice(0, i), p.slice(i + 1)]; };

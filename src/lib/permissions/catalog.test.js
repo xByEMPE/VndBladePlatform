@@ -80,10 +80,10 @@ describe('catálogo de permisos', () => {
     expect(permissionsFor('no_existe')).toEqual([]);
   });
 
-  it('ti_dev tiene los mismos permisos que ti_lead salvo aprobar cambios y la revisión de reparaciones (per_01)', () => {
+  it('ti_dev tiene los mismos permisos que ti_lead salvo aprobar cambios, la revisión de reparaciones (per_01) y eliminar usuarios (per_05)', () => {
     const lead = permissionsFor('ti_lead');
     const dev = permissionsFor('ti_dev');
-    expect(lead.filter((p) => !dev.includes(p))).toEqual(['repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve']);
+    expect(lead.filter((p) => !dev.includes(p))).toEqual(['repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve', 'users:delete']);
     expect(dev.filter((p) => !lead.includes(p))).toEqual([]);
   });
 

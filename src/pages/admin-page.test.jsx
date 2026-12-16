@@ -26,8 +26,13 @@ const mocks = vi.hoisted(() => {
     currentEmail: 'enrique.hernandez@bo.vindgroup.com.mx',
     invoke: vi.fn().mockResolvedValue({ data: { ok: true }, error: null }),
     insert: vi.fn().mockResolvedValue({ error: null }),
+    perms: [], // permisos de quien está conectado (PermissionsContext)
   };
 });
+
+vi.mock('@/contexts/PermissionsContext', () => ({
+  useOptionalPermissions: () => ({ can: (p) => mocks.perms.includes(p) }),
+}));
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
@@ -458,18 +463,17 @@ describe('AdminPage: eliminar usuario (doble confirmación)', () => {
     }
   });
 
-  it('gerencia RH sí lo ve', async () => {
+  it('RH (permiso users:delete) sí lo ve', async () => {
     const original = mocks.currentEmail;
-    const ada = mocks.rows.user_profiles[0];
     try {
       mocks.currentEmail = 'ada@x.com';
-      ada.sub_role = 'hr';
+      mocks.perms = ['users:delete'];
       await renderPage();
       expect(within(rowOf('tec@x.com')).getByRole('button', { name: /Eliminar: tec@x.com/ })).toBeInTheDocument();
       expect(within(rowOf('ada@x.com')).queryByRole('button', { name: /Eliminar/ })).toBeNull(); // su propia fila
     } finally {
       mocks.currentEmail = original;
-      delete ada.sub_role;
+      mocks.perms = [];
     }
   });
 });

@@ -195,6 +195,11 @@ END $$;
 RESET ROLE;
 
 -- T6 el portal: la planner ve el reporte y corrige el daño; gerencia ve todo --------------------------------------------
+-- Desde per_06 corrige datos de reparación quien revisa reparaciones: ANNY pasa a planner de palas dentro de la prueba
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
+SET LOCAL ROLE authenticated;
+SELECT public.set_user_role_key('77443e72-4006-4a46-97b6-67c015761db9', 'planner_palas');
+RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"77443e72-4006-4a46-97b6-67c015761db9","email":"anny.martinez@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ DECLARE n int; BEGIN

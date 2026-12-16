@@ -17,9 +17,9 @@ SELECT set_config('t.veh', (SELECT id::text FROM public.vehicles WHERE license_p
 
 -- T1 la tabla registro → permiso --------------------------------------------------------------------------------------------
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM private.registry_write_permissions) = 10, 'T1 deben ser 10 registros por permiso';
-  ASSERT NOT EXISTS (SELECT 1 FROM private.registry_write_permissions WHERE registry_id = 'proyectos'),
-         'T1 proyectos no va en esta parte';
+  ASSERT (SELECT count(*) FROM private.registry_write_permissions) >= 10, 'T1 faltan registros por permiso';
+  ASSERT (SELECT module_code || ':' || action FROM private.registry_write_permissions WHERE registry_id = 'pe') = 'catalogs:parques:write',
+         'T1 parques no va por su permiso';
   ASSERT NOT has_table_privilege('authenticated', 'private.registry_write_permissions', 'select'), 'T1 la tabla se lee por API';
 END $$;
 
@@ -33,16 +33,16 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 END $$;
 
--- T2 el Centro Administrativo muestra lo que dicen los permisos (proyectos sigue con el sub-rol) ----------------------------
+-- T2 el Centro Administrativo muestra lo que dicen los permisos (desde per_06 también «proyectos»: projects:write) ---------
 DO $$
 DECLARE r record; got text[];
 BEGIN
   FOR r IN SELECT * FROM (VALUES
     ('supervisor',  ARRAY['cliente', 'componentes', 'fabricantes', 'pe', 'proyectos', 'servicios']),
-    ('coord_palas', ARRAY['componentes', 'fabricantes', 'materiales', 'pe', 'proyectos', 'servicios']),
-    ('gestor_doc',  ARRAY['proyectos', 'vehiculos']),
-    ('almacen',     ARRAY['materiales', 'proyectos']),
-    ('hse',         ARRAY['proyectos']),
+    ('coord_palas', ARRAY['componentes', 'fabricantes', 'materiales', 'pe', 'servicios']),
+    ('gestor_doc',  ARRAY['vehiculos']),
+    ('almacen',     ARRAY['materiales']),
+    ('hse',         '{}'::text[]),
     ('hr_admin',    ARRAY['rh']),
     ('quality',     ARRAY['indicadores', 'procedimientos'])
   ) AS e(rol, registros) LOOP

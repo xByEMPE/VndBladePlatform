@@ -10,7 +10,7 @@ import { useOptionalPermissions } from '@/contexts/PermissionsContext';
 /**
  * Cápsula interactiva de perfil del navbar con menú desplegable:
  * - Mi perfil: visible para todos los roles autenticados.
- * - Gestión de usuarios (/settings): gerencia y dev vía `canConfigure`.
+ * - Gestión de usuarios (/settings): quien tenga permiso de usuarios (RH y TI) vía `canConfigure`.
  * - «Herramientas de TI» (solo rol 'dev'): Tickets (con el contador de abiertos), Aprobación de cambios (solo el Master Dev),
  *   Gestión de usuarios y Auditoría y registros.
  * - Cerrar sesión: al final, separado; solo si se pasa `onLogout` (abre la confirmación del encabezado).
@@ -152,7 +152,7 @@ const UserProfile = ({ email, role, isDev = false, canConfigure = false, onLogou
             <span>{tx('Mi perfil')}</span>
           </button>
 
-          {/* Gerencia (no dev): Gestión de usuarios va suelta, sin la sección de TI */}
+          {/* RH (no dev): Gestión de usuarios va suelta, sin la sección de TI (permiso de usuarios, RN-PER-04) */}
           {canConfigure && !isDev ? manageUsers : null}
 
           {/* Herramientas de TI: solo rol 'dev' */}

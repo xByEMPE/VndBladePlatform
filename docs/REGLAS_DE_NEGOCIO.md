@@ -133,8 +133,12 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    función (nube, Docker viejo). Un cambio en `role_permissions` se ve en el menú al recargar, sin tocar código.
 3. **Cambiar la RLS tabla por tabla**, de sub-rol (`can_access_registry`, `is_admin`) a permiso, con pruebas con RLS real
    en `avances-norm-db`. Aquí se cierran las brechas B1 a B6. **Parte A hecha (per_04, 16-dic-2026):** catálogos, vehículos,
-   RH, procedimientos e indicadores escriben por permiso (`private.registry_write_permissions`); siguen D (usuarios, B2),
-   C (proyectos y app de campo), E (lecturas y alcance, B3) y F.
+   RH, procedimientos e indicadores escriben por permiso (`private.registry_write_permissions`). **Parte D hecha (per_05):**
+   módulo `users` (dar de alta, asignar rol, cambiar correo de cliente, eliminar) solo para RH y TI; cierra B2. **Parte C
+   hecha (per_06):** proyectos y app de campo por permiso: administración de proyectos `projects:write`; catálogos de la app
+   `repairs:configure` (coordinador de palas y TI); datos de reparación `repair_reviews:approve` (quien revisa); reportes
+   diarios `field_reports:write` (planners y TI); consumos `warehouse:correct_consumption` (almacén, coordinador de palas y
+   TI). Cierra B1: ninguna política usa ya la matriz de sub-roles. Siguen E (lecturas y alcance, B3) y F.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 
@@ -148,14 +152,14 @@ Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es
 |---|---|---|
 | RN-CTA-01 ✅ | Toda cuenta nueva sin invitación es **cliente**. El rol nunca se toma de lo que manda el usuario al registrarse. | BD (`handle_new_user`) |
 | RN-CTA-02 ✅ | Un usuario es cliente (`user_profiles`) **o** personal (`staff_members`), nunca ambos. | BD (`guard_single_identity`) |
-| RN-CTA-03 ✅ | Solo **RH y TI** dan de alta accesos de personal con rol fino. Contraseña inicial: 8 o más caracteres, mayúscula, minúscula y un carácter especial. | BD (`register_staff_with_key`, `register_staff_member`) |
+| RN-CTA-03 ✅ | Solo **RH y TI** dan de alta accesos de personal con rol fino. Contraseña inicial: 8 o más caracteres, mayúscula, minúscula y un carácter especial. | BD (`register_staff_with_key`, `register_staff_member`) · permiso `users:*` desde per_05 |
 | RN-CTA-04 ✅ | `management` exige sub-rol y ningún otro rol lo lleva. El rol fino debe coincidir con el rol grueso y el sub-rol. **Se retira en el paso 4 de §1.4.** | BD (CHECK de sub-rol; guarda en `user_roles` desde rol_01) |
 | RN-CTA-05 ✅ | Solo el Master Dev asigna el rol `dev`. Solo un dev cambia una cuenta dev. Nadie cambia su propio rol. | BD (`update_user_role`) |
 | RN-CTA-06 ✅ | El Master Dev (por correo) siempre es `ti_lead` y nadie más lo es. Su perfil, su correo y su cuenta están protegidos. | BD |
 | RN-CTA-07 ✅ | **No existe activar o desactivar cuentas** para ningún rol. | BD + front |
-| RN-CTA-08 ✅ | Eliminar usuarios: solo Master Dev o RH; nunca la propia cuenta ni la del Master Dev; las cuentas dev solo las elimina el Master Dev. | BD (`admin_delete_user_precheck`) |
-| RN-CTA-09 ✅ | Cambiar el correo de un cliente:<br>• motivo obligatorio (5 o más caracteres);<br>• límite de cambios por hora;<br>• queda auditado;<br>• el correo propio se cambia desde el perfil. | BD |
-| RN-CTA-10 ✅ | Escribir en un registro del Centro Administrativo exige que el sub-rol lo tenga en su matriz (§1.2). Leer exige ser personal. **Se reemplaza por permisos (RN-PER-01) en el paso 3 de §1.4:** desde per_04 solo «proyectos» usa la matriz; los demás registros van por permiso. | BD (RLS) |
+| RN-CTA-08 ✅ | Eliminar usuarios: solo Master Dev o RH; nunca la propia cuenta ni la del Master Dev; las cuentas dev solo las elimina el Master Dev. | BD (`admin_delete_user_precheck`) · permiso `users:*` desde per_05 |
+| RN-CTA-09 ✅ | Cambiar el correo de un cliente:<br>• motivo obligatorio (5 o más caracteres);<br>• límite de cambios por hora;<br>• queda auditado;<br>• el correo propio se cambia desde el perfil. | BD · permiso `users:*` desde per_05 |
+| RN-CTA-10 ✅ | Escribir en un registro del Centro Administrativo exige que el sub-rol lo tenga en su matriz (§1.2). Leer exige ser personal. **Se reemplaza por permisos (RN-PER-01) en el paso 3 de §1.4:** desde per_06 ningún registro usa la matriz; todos van por permiso (`private.registry_write_permissions`). | BD (RLS) |
 | RN-CTA-11 ✅ | El front falla cerrado: sin permiso definido no muestra el módulo. `management` sin sub-rol conocido no recibe rol. Con §1.4 se mantiene el principio: sin rol o sin permiso, no se ve nada. | Front |
 | RN-CTA-12 ✅ | Todo el personal (no clientes) puede **reportar un problema** (ticket). | BD + front |
 
@@ -244,7 +248,7 @@ correo. La tabla lo lleva al sistema: qué se queda fuera, qué hace VND y con q
 | RN-PER-01 🆕 | El permiso es **módulo + acción** por rol (`role_permissions`). **La base y el portal leen la misma lista**: el portal ya no tiene permisos propios. Un acceso por API sin permiso devuelve 403 (QA4.3b). | BD |
 | RN-PER-02 🆕 | **Por ahora, un rol por cuenta** (decisión del 16-dic-2026). El rol vive en `user_roles`; asignar un rol reemplaza el anterior. La tabla ya admite varios: cuando se abran, la cuenta verá la unión de sus permisos (falta en el portal unir los permisos y la selección múltiple en Usuarios; la base no cambia). Sin rol no ve nada. Un cambio de rol aplica en la siguiente solicitud. | BD |
 | RN-PER-03 🆕 | Cotizaciones, costos y reparaciones se ocultan a roles no afines.<br>HSE no ve reparaciones hasta que el coordinador de palas las aprueba y Calidad las libera.<br>Un dato oculto no aparece en otra pantalla. | BD + front |
-| RN-PER-04 ⚠ | **Asignar roles es un permiso** (`usuarios: asignar rol`) que tienen solo **RH y TI**; ya no basta con ser `management`. Los roles de TI los asigna solo el Master Dev. Nadie cambia su propio rol. | BD |
+| RN-PER-04 ✅ | **Asignar roles es un permiso** (`usuarios: asignar rol`) que tienen solo **RH y TI**; ya no basta con ser `management`. Los roles de TI los asigna solo el Master Dev. Nadie cambia su propio rol. | BD (permisos `users:*`, per_05) |
 | RN-PER-05 🆕 | Datos personales y médicos: solo RH y Dirección. Lesiones de incidentes: solo HSE y Dirección. Cada consulta de un expediente queda registrada. | BD |
 | RN-PER-06 🆕 | **El alcance no es un rol**, es una regla fija sobre los datos:<br>• Planners y supervisor ven su línea de servicio.<br>• El técnico ve sus proyectos asignados.<br>• El cliente ve su empresa y sus proyectos.<br>• El resto del personal ve lo que su permiso abre. | BD |
 | RN-PER-07 🆕 | El **puesto sugiere** el rol al dar de alta el acceso, pero no da permisos por sí mismo. | BD |

@@ -114,7 +114,8 @@ DO $$ DECLARE d uuid := current_setting('t.abierto')::uuid; BEGIN
 END $$;
 RESET ROLE;
 
-SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
+-- Reabrir es corregir datos de reparación: desde per_06 lo hace quien revisa reparaciones (DANY, Calidad), no gerencia
+SELECT set_config('request.jwt.claims', '{"sub":"21ae31ae-2f87-4b3e-9a7c-ebe324ff63c9","email":"danyblasgomez@gmail.com","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ DECLARE d uuid := current_setting('t.abierto')::uuid; BEGIN
   UPDATE public.repair_damages SET status = 'en_proceso' WHERE id = d;

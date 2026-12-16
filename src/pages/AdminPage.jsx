@@ -7,6 +7,7 @@ import { Users, Shield, Terminal, Wrench, User } from "lucide-react";
 import DeleteUserDialog from "@/pages/admin/DeleteUserDialog";
 import { supabase } from "@/lib/supabase";
 import { fetchAllPeople } from "@/utils/people";
+import { useOptionalPermissions } from "@/contexts/PermissionsContext";
 import { toast } from "@/components/ui/use-toast";
 import { isMasterDevEmail } from "@/lib/masterDev";
 import { ROLE_LABELS } from "@/lib/permissions/catalog";
@@ -38,8 +39,10 @@ const AdminPage = () => {
   const currentRow = users.find((u) => u.id === currentUserId);
   const currentRole = currentRow?.role;
   const callerIsDev = isMaster || currentRole === "dev";
-  // Eliminar usuarios: SOLO el Master Dev y gerencia con sub-rol RH (la base lo vuelve a validar).
-  const canDelete = isMaster || (currentRole === "management" && currentRow?.sub_role === "hr");
+  // Permisos de usuarios (per_05; la base los vuelve a validar): eliminar es de RH y el Master Dev (RN-CTA-08);
+  // dar acceso, de RH y TI (RN-CTA-03).
+  const perms = useOptionalPermissions();
+  const canDelete = isMaster || Boolean(perms?.can?.("users:delete"));
   const [issued, setIssued] = useState(null); // acceso recién creado (contraseña temporal, se muestra una sola vez)
   const [searchTerm, setSearchTerm] = useState("");
   const [filterRole, setFilterRole] = useState("all");
@@ -151,8 +154,8 @@ const AdminPage = () => {
     return "";
   };
 
-  // Dar acceso a un colaborador que aún no tiene cuenta (RH, DEV master y DEV): rol por puesto y contraseña temporal.
-  const canCreateAccess = isMaster || currentRole === "dev" || currentRow?.role_key === "hr_admin";
+  // Dar acceso a un colaborador que aún no tiene cuenta (RH y TI): rol por puesto y contraseña temporal.
+  const canCreateAccess = isMaster || Boolean(perms?.can?.("users:create"));
   const createAccessFor = async (row) => {
     const res = await createStaffAccess({ name: row.name, email: row.email, roleKey: row.roleKey });
     if (!res.ok) {

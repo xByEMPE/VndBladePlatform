@@ -75,12 +75,18 @@ const catalogs = (ids, write = true) =>
 
 const CATALOGS_OPS = ['parques', 'fabricantes', 'componentes', 'clientes', 'servicios'];
 
+// Gestión de usuarios (per_05, RN-PER-04): solo RH y TI; eliminar, solo RH y el Master Dev (RN-CTA-08).
+// Cualquiera de estos abre la pantalla «Gestión de usuarios».
+export const USERS_PERMISSIONS = Object.freeze(['users:create', 'users:assign_role', 'users:change_email', 'users:delete']);
+const USERS_MANAGE = ['users:create', 'users:assign_role', 'users:change_email'];
+
 // Permisos validados por Operaciones y Enrique (per_01, 16-dic-2026); la base tiene la misma lista en role_permissions.
 const TI_DEV = [
   ...rw('projects'), 'projects:approve_commercial', ...rw('planning'), 'field_reports:read',
   ...rw('inspections'), 'repairs:capture', ...rw('documents'), ...rw('vehicles'),
   ...rw('quality'), ...rw('hse'), ...rw('hr'), ...rw('courses'),
-  ...catalogs([...CATALOGS_OPS, 'materiales']), 'tickets:manage', 'audit:read',
+  ...catalogs([...CATALOGS_OPS, 'materiales']), 'tickets:manage', 'audit:read', ...USERS_MANAGE,
+  'repairs:configure', 'field_reports:write', // per_06
 ];
 
 // Todo el personal puede reportar un problema (spec: «todos excepto cliente»; la base también lo exige).
@@ -88,16 +94,16 @@ const REPORT = 'tickets:report';
 
 const BASE_PERMISSIONS = Object.freeze({
   ti_dev: TI_DEV,
-  ti_lead: [...TI_DEV, 'repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve'],
+  ti_lead: [...TI_DEV, 'repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve', 'users:delete'],
   planner_palas: [
-    ...rw('projects'), ...rw('planning'), 'field_reports:read', 'repair_reviews:approve', ...rw('inspections'),
+    ...rw('projects'), ...rw('planning'), 'field_reports:read', 'field_reports:write', 'repair_reviews:approve', ...rw('inspections'),
     ...catalogs([...CATALOGS_OPS, 'materiales']),
   ],
-  planner_mtto: [...rw('projects'), ...rw('planning'), 'field_reports:read', ...catalogs([...CATALOGS_OPS, 'materiales'])],
+  planner_mtto: [...rw('projects'), ...rw('planning'), 'field_reports:read', 'field_reports:write', ...catalogs([...CATALOGS_OPS, 'materiales'])],
   supervisor: [...rw('projects'), 'planning:read', ...rw('inspections'), ...catalogs(CATALOGS_OPS)],
   coord_palas: [
     'projects:read', 'planning:read', 'repair_reviews:approve', 'repair_reviews:read_published', ...rw('inspections'),
-    'repairs:capture', ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales', 'servicios']),
+    'repairs:capture', 'repairs:configure', ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales', 'servicios']),
   ],
   comercial: [...rw('projects'), 'planning:read', 'projects:approve_commercial'],
   gestor_doc: ['projects:read', ...rw('documents'), ...rw('vehicles'), 'courses:read'],
@@ -110,7 +116,10 @@ const BASE_PERMISSIONS = Object.freeze({
   ],
   hse_aux: ['projects:read', ...rw('hse'), 'vehicles:read'],
   almacen: ['projects:read', ...catalogs(['materiales'])],
-  hr_admin: ['projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read'],
+  hr_admin: [
+    'projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read',
+    ...USERS_MANAGE, 'users:delete',
+  ],
   repairer: ['projects:read', 'repairs:capture', 'repair_reviews:read_published'],
   auxiliar: ['projects:read', 'repairs:capture'],
   client: ['inspections:read', 'repair_reviews:read_published'],

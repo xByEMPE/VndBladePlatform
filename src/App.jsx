@@ -29,6 +29,7 @@ import ProjectProgressPage from '@/pages/operations/ProjectProgressPage';
 import AdminRegistryPage from '@/pages/admin/AdminRegistryPage';
 import AppShell from '@/components/layout/AppShell';
 import PermissionGuard from '@/components/auth/PermissionGuard';
+import { USERS_PERMISSIONS } from '@/lib/permissions/catalog';
 import SectionPlaceholderPage from '@/pages/SectionPlaceholderPage';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
 import { APP_ROUTES } from '@/config/appRoutes';
@@ -325,13 +326,13 @@ const App = () => {
             ) : <Navigate to="/login" />}
           />
 
-          {/* Gestión de Usuarios (antes «Configuración»): management y dev. Auditoría: EXCLUSIVO para rol 'dev' */}
+          {/* Gestión de Usuarios: quien tenga algún permiso de usuarios (RH y TI, RN-PER-04). Auditoría: EXCLUSIVO para rol 'dev' */}
           <Route
             path="/settings"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="management">
+              <PermissionGuard permission={USERS_PERMISSIONS}>
                 <AdminPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
           <Route

@@ -6,7 +6,7 @@ import '@/i18n/i18n';
 import SupportPortalPage from './SupportPortalPage';
 import SupportNewTicketPage from './SupportNewTicketPage';
 import SupportTicketPage from './SupportTicketPage';
-import { permissionsFor, legacyRoleFor } from '@/lib/permissions/catalog';
+import { permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
 
 const ME = '22222222-2222-4222-8222-222222222222';
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -24,7 +24,10 @@ vi.mock('@/data/repositories/ticketsRepository', () => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: { id: '22222222-2222-4222-8222-222222222222' } } }) } } }));
 vi.mock('@/contexts/PermissionsContext', () => ({
-  usePermissions: () => ({ effectiveRoleKey: mocks.role, permissions: permissionsFor(mocks.role), legacyRole: legacyRoleFor(mocks.role) }),
+  usePermissions: () => ({
+    effectiveRoleKey: mocks.role, permissions: permissionsFor(mocks.role), legacyRole: legacyRoleFor(mocks.role),
+    can: (p) => canPerm(permissionsFor(mocks.role), p),
+  }),
 }));
 vi.mock('@/hooks/useRolePermissions', () => ({ useRolePermissions: () => ({ registries: ['fabricantes', 'rh'], registriesLoading: false }) }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: mocks.toast }));
