@@ -4,13 +4,13 @@
 --     | docker exec -i avances-norm-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f -
 -- Ya aplicada (por stdin; en Git Bash /tmp/… se convierte en ruta de Windows):
 --   docker exec -i avances-norm-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < docker/local-db/tests/41_veh_02_quitar_columnas_de_texto.sql
--- KEVIN pasa a RH (registro «vehiculos») · JOSE = técnico
+-- KEVIN pasa a Gestor documental (escribe vehículos desde per_04) · JOSE = técnico
 
 BEGIN;
 
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'hr_admin');
+SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'gestor_doc');
 RESET ROLE;
 
 -- T1 las 5 columnas ya no están; las que siguen, sí ------------------------------------------------------------------------

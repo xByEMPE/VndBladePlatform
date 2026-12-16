@@ -4,7 +4,7 @@
 --     | docker exec -i avances-norm-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f -
 -- Ya aplicada (por stdin; en Git Bash /tmp/… se convierte en ruta de Windows):
 --   docker exec -i avances-norm-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < docker/local-db/tests/38_veh_01_vehiculos.sql
--- KEVIN pasa a RH (registro «vehiculos») · ANNY pasa a Gestor documental · PRUEBA = supervisor (asigna) · JOSE = técnico
+-- KEVIN y ANNY pasan a Gestor documental (desde per_04 escribe vehículos; RH solo consulta) · PRUEBA = supervisor (asigna) · JOSE = técnico
 
 BEGIN;
 
@@ -20,7 +20,7 @@ SELECT set_config('t.t2', (SELECT id::text FROM public.project_teams WHERE is_ac
 
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'hr_admin'),
+SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'gestor_doc'),
        public.set_user_role_key('77443e72-4006-4a46-97b6-67c015761db9', 'gestor_doc');
 RESET ROLE;
 
@@ -41,13 +41,13 @@ BEGIN
   ASSERT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'vehicle-files' AND NOT public), 'T1 falta el bucket privado';
 END $$;
 
--- T2 RH da de alta modelo, vehículos, póliza y servicio; estado del vehículo -------------------------------------------------
+-- T2 el Gestor documental da de alta modelo, vehículos, póliza y servicio; estado del vehículo -------------------------------------------------
 SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$
 DECLARE m uuid; v1 uuid; v2 uuid; v3 uuid; c uuid := current_setting('t.aseguradora')::uuid;
 BEGIN
-  ASSERT private.can_access_registry('vehiculos'), 'T2 RH no tiene el registro de vehículos';
+  ASSERT private.can_access_registry('vehiculos'), 'T2 el Gestor documental no tiene el registro de vehículos';
   INSERT INTO public.vehicle_models (brand, model, service_interval_km, service_interval_months) VALUES ('Toyota', 'Hilux', 10000, 6) RETURNING id INTO m;
   BEGIN INSERT INTO public.vehicle_models (brand, model) VALUES ('Toyota', 'Hilux');
     ASSERT false, 'T2 se repitió un modelo';
@@ -103,10 +103,6 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL; END;
   ASSERT (SELECT next_document_expires_on = current_date + 265 AND NOT document_expired FROM public.vehicle_status WHERE vehicle_id = v1),
          'T3 el vencimiento del documento no aparece en el estado del vehículo';
-  BEGIN INSERT INTO public.vehicle_insurance_policies (vehicle_id, insurer_company_id, policy_number, starts_on, expires_on)
-        VALUES (v1, current_setting('t.aseguradora')::uuid, 'POL-G', current_date, current_date + 1);
-    ASSERT false, 'T3 el Gestor documental registró una póliza';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
 
@@ -117,6 +113,11 @@ DO $$
 DECLARE lunes date := current_setting('t.lunes')::date; t1 uuid := current_setting('t.t1')::uuid; t2 uuid := current_setting('t.t2')::uuid;
         v1 uuid := current_setting('t.v1')::uuid; v2 uuid := current_setting('t.v2')::uuid; v3 uuid := current_setting('t.v3')::uuid;
 BEGIN
+  -- quien asigna equipos no registra pólizas (no tiene «Vehículos · Crear y editar»)
+  BEGIN INSERT INTO public.vehicle_insurance_policies (vehicle_id, insurer_company_id, policy_number, starts_on, expires_on)
+        VALUES (v1, current_setting('t.aseguradora')::uuid, 'POL-S', current_date, current_date + 1);
+    ASSERT false, 'T4 el supervisor registró una póliza';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   INSERT INTO public.vehicle_assignments (vehicle_id, team_id, week_start, assigned_by) VALUES (v1, t1, lunes, '02943747-e646-4f85-9513-79b789b53c7b');
   ASSERT (SELECT assigned_by = (SELECT auth.uid()) FROM public.vehicle_assignments WHERE vehicle_id = v1), 'T4 no quedó quién asignó';
   ASSERT (SELECT week_team_id = t1 AND week_zone_code IS NOT DISTINCT FROM current_setting('t.zona') FROM public.vehicle_status WHERE vehicle_id = v1),

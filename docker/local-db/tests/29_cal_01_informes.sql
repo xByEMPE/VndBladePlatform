@@ -5,7 +5,7 @@
 -- Ya aplicada (por stdin; en Git Bash /tmp/… se convierte en ruta de Windows):
 --   docker exec -i avances-norm-db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f - < docker/local-db/tests/29_cal_01_informes.sql
 -- JOSE = técnico del equipo · FER fuera del equipo · KEVIN pasa a coordinador de palas · DANY = Calidad
--- ANNY = planner (registro «proyectos») · demo = cliente, ligado a un contacto de la empresa del proyecto · PRUEBA pasa a RH
+-- ANNY = planner (registro «proyectos») · demo = cliente, ligado a un contacto de la empresa del proyecto · PRUEBA es supervisor (escribe clientes desde per_04)
 
 BEGIN;
 
@@ -34,7 +34,7 @@ UPDATE public.company_contacts SET user_id = current_setting('t.demo')::uuid WHE
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'coord_palas'),
-       public.set_user_role_key(current_setting('t.prueba')::uuid, 'hr_admin');
+       public.set_user_role_key(current_setting('t.prueba')::uuid, 'supervisor');
 RESET ROLE;
 
 -- T1 estructura y privilegios ------------------------------------------------------------------------------------------
@@ -65,11 +65,11 @@ SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
   BEGIN UPDATE public.company_contacts SET user_id = NULL WHERE id = current_setting('t.contacto')::uuid;
-    ASSERT false, 'T1b RH cambió la liga de un contacto';
+    ASSERT false, 'T1b el supervisor cambió la liga de un contacto';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   UPDATE public.company_contacts SET job_title = 'Gerente de parque' WHERE id = current_setting('t.contacto')::uuid;
   ASSERT (SELECT job_title FROM public.company_contacts WHERE id = current_setting('t.contacto')::uuid) = 'Gerente de parque',
-         'T1b RH ya no puede editar el contacto';
+         'T1b el supervisor ya no puede editar el contacto';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);

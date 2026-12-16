@@ -132,7 +132,9 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    cruce `user_roles` × `role_permissions`; el portal usa `catalog.js` solo como respaldo para bases que aún no tienen la
    función (nube, Docker viejo). Un cambio en `role_permissions` se ve en el menú al recargar, sin tocar código.
 3. **Cambiar la RLS tabla por tabla**, de sub-rol (`can_access_registry`, `is_admin`) a permiso, con pruebas con RLS real
-   en `avances-norm-db`. Aquí se cierran las brechas B1 a B6.
+   en `avances-norm-db`. Aquí se cierran las brechas B1 a B6. **Parte A hecha (per_04, 16-dic-2026):** catálogos, vehículos,
+   RH, procedimientos e indicadores escriben por permiso (`private.registry_write_permissions`); siguen D (usuarios, B2),
+   C (proyectos y app de campo), E (lecturas y alcance, B3) y F.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 
@@ -153,7 +155,7 @@ Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es
 | RN-CTA-07 ✅ | **No existe activar o desactivar cuentas** para ningún rol. | BD + front |
 | RN-CTA-08 ✅ | Eliminar usuarios: solo Master Dev o RH; nunca la propia cuenta ni la del Master Dev; las cuentas dev solo las elimina el Master Dev. | BD (`admin_delete_user_precheck`) |
 | RN-CTA-09 ✅ | Cambiar el correo de un cliente:<br>• motivo obligatorio (5 o más caracteres);<br>• límite de cambios por hora;<br>• queda auditado;<br>• el correo propio se cambia desde el perfil. | BD |
-| RN-CTA-10 ✅ | Escribir en un registro del Centro Administrativo exige que el sub-rol lo tenga en su matriz (§1.2). Leer exige ser personal. **Se reemplaza por permisos (RN-PER-01) en el paso 3 de §1.4.** | BD (RLS) |
+| RN-CTA-10 ✅ | Escribir en un registro del Centro Administrativo exige que el sub-rol lo tenga en su matriz (§1.2). Leer exige ser personal. **Se reemplaza por permisos (RN-PER-01) en el paso 3 de §1.4:** desde per_04 solo «proyectos» usa la matriz; los demás registros van por permiso. | BD (RLS) |
 | RN-CTA-11 ✅ | El front falla cerrado: sin permiso definido no muestra el módulo. `management` sin sub-rol conocido no recibe rol. Con §1.4 se mantiene el principio: sin rol o sin permiso, no se ve nada. | Front |
 | RN-CTA-12 ✅ | Todo el personal (no clientes) puede **reportar un problema** (ticket). | BD + front |
 
@@ -338,7 +340,7 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | ID | Regla | Dónde |
 |---|---|---|
 | RN-VEH-01 🆕 | Un vehículo se asigna por semana a un **equipo** del servicio: cada equipo lleva su camioneta y **no se comparte** (Operaciones, 15-dic). Nunca está en dos equipos la misma semana. La zona (Norte o Sur) sale del **estado del parque**. | BD |
-| RN-VEH-02 🆕 | Los vehículos **rentados** también se registran. Compras los gestiona y entrega la documentación al Gestor documental, que la carga. | BD |
+| RN-VEH-02 🆕 | Los vehículos **rentados** también se registran. Compras los gestiona y entrega la documentación al Gestor documental, que la carga. **Vehículos · Crear y editar** (vehículo, modelo, póliza y servicio) es de TI y del Gestor documental; RH solo consulta (Excel validado, per_01 y per_04). | BD |
 | RN-VEH-03 🆕 | El próximo servicio se calcula con el último servicio y el intervalo del **modelo**: km o meses, lo que ocurra primero. Al registrar un servicio se reinicia el contador. | Calculado |
 | RN-VEH-04 🆕 | Póliza: aviso **un mes antes**, que se repite hasta atenderse. Con póliza vencida el vehículo no está disponible. | Calculado |
 | RN-VEH-05 🆕 | Combustible y check del vehículo se capturan en la app con foto del odómetro y factura. Un kilometraje menor al anterior **se marca, no se rechaza**. | App |
