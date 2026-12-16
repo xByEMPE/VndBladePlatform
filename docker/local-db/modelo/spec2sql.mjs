@@ -355,6 +355,88 @@ const BLOCKS = {
       },
     },
   },
+  // HSE, parte 1: accesos (RU1). Requisitos del cliente, estatus de acceso por técnico y reemplazos.
+  hse01: {
+    tables: ['client_access_requirements', 'personnel_replacements'],
+    newColumns: {
+      project_technicians: ['access_status', 'access_status_note', 'access_requested_at', 'access_released_at',
+        'access_docs_complete_at_request'],
+    },
+    adjust: {
+      client_access_requirements: {
+        cols: { id: { default: 'gen_random_uuid()' }, company_id: { onDelete: 'CASCADE' }, course_code: { onUpdate: 'CASCADE' },
+          document_type_code: { onUpdate: 'CASCADE' } },
+        extra: ['CHECK ((course_code IS NULL) <> (document_type_code IS NULL))',
+          'UNIQUE NULLS NOT DISTINCT (company_id, service_id, course_code, document_type_code)'],
+      },
+      personnel_replacements: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, requested_at: { default: 'now()' },
+          status: { default: "'SOLICITADO'", check: "status IN ('SOLICITADO', 'AUTORIZADO', 'RECHAZADO')" },
+          authorized_by: { onDelete: 'SET NULL' },
+        },
+        extra: ['CHECK (replacement_collaborator_id <> replaced_collaborator_id)',
+          "CHECK ((status = 'SOLICITADO') = (authorized_at IS NULL))"],
+      },
+    },
+    newColumnAdjust: {
+      'project_technicians.access_status': { check: "access_status IN ('PENDIENTE_DOCUMENTOS', 'ENVIADO_CLIENTE', 'LIBERADO', 'RECHAZADO')" },
+      'project_technicians.access_status_note': {},
+      'project_technicians.access_requested_at': {},
+      'project_technicians.access_released_at': {},
+      'project_technicians.access_docs_complete_at_request': {},
+    },
+  },
+  // HSE, parte 2: Calendario SST (RN-HSE-14), zonas y estados (también los usa Vehículos), hospitales (RN-HSE-15).
+  hse02: {
+    tables: ['operating_zones', 'mx_states', 'hospitals', 'sst_activity_types', 'sst_calendar_events'],
+    newColumns: { wind_farms: ['state_code', 'nearest_hospital_id'] },
+    adjust: {
+      operating_zones: { cols: { code: { check: "code ~ '^[a-z]+$'" } } },
+      mx_states: { cols: { code: { check: "code ~ '^[A-Z]{3}$'" }, zone_code: { onUpdate: 'CASCADE' } } },
+      hospitals: { cols: { id: { default: 'gen_random_uuid()' }, maps_url: { check: "maps_url ~ '^https://'" } } },
+      sst_activity_types: { cols: { code: { check: "code ~ '^[a-z][a-z0-9_]*$'" } } },
+      sst_calendar_events: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, activity_type_code: { onUpdate: 'CASCADE' }, zone_code: { onUpdate: 'CASCADE' },
+          responsible_id: { onDelete: 'SET NULL' },
+        },
+      },
+    },
+    newColumnAdjust: {
+      'wind_farms.state_code': { onUpdate: 'CASCADE' },
+      'wind_farms.nearest_hospital_id': { onDelete: 'SET NULL' },
+    },
+  },
+  // HSE, parte 3: revisiones del equipo (RN-HSE-06, 07, 12), incidentes (RN-HSE-17) y llamadas de atención (RN-HSE-11).
+  hse03: {
+    tables: ['equipment_checks', 'safety_incidents', 'safety_incident_people', 'safety_incident_injuries', 'disciplinary_notices'],
+    adjust: {
+      equipment_checks: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, kind: { check: "kind IN ('revision', 'servicio', 'verificacion')" },
+          result: { check: "result IN ('operable', 'descargado', 'sobrecargado', 'en_mantenimiento', 'no_operable', 'completo', 'incompleto')" },
+          performed_by: { onDelete: 'SET NULL' }, file_id: { unique: true },
+        },
+      },
+      safety_incidents: {
+        cols: { id: { default: 'gen_random_uuid()' }, kind: { check: "kind IN ('accidente', 'incidente', 'near_miss')" } },
+      },
+      safety_incident_people: {
+        cols: { incident_id: { onDelete: 'CASCADE' }, involvement: { check: "involvement IN ('lesionado', 'involucrado', 'testigo')" } },
+      },
+      safety_incident_injuries: {
+        cols: { incident_id: { onDelete: 'CASCADE' }, days_lost: { check: 'days_lost >= 0' } },
+        extra: ['FOREIGN KEY (incident_id, collaborator_id) REFERENCES public.safety_incident_people (incident_id, collaborator_id) ON DELETE CASCADE'],
+      },
+      disciplinary_notices: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, kind: { check: "kind IN ('llamada_verbal', 'acta_administrativa')" },
+          area: { check: "area IN ('hse', 'rh')" },
+        },
+      },
+    },
+  },
   // App de campo, parte 2: las 9 tablas que escribe la app, tal cual el PDF. Los ids los genera el teléfono (sin DEFAULT).
   // Las columnas que el PDF repite (proyecto) se amarran con FK compuestas para que no se contradigan.
   app02: {

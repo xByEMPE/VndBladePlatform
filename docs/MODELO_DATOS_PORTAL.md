@@ -269,8 +269,8 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 
 | Tabla | Columnas | Notas |
 |---|---|---|
-| `client_access_requirements` | **PK** id · company_id · service_id · course_code **o** document_type_code (exactamente uno) | Varía por cliente y servicio (HSE P2). Apto/no apto *calculado* con el expediente y las DC-3. |
-| `personnel_replacements` | **PK** id · project_id · replaced_collaborator_id · replacement_collaborator_id · requested_by · requested_at · docs_complete_at_request · status · authorized_by · authorized_at | Lo analizan planners y supervisor; **autoriza el supervisor**. `docs_complete_at_request` guarda si los documentos estaban completos al pedirlo; no se puede recalcular después (SEG-05). |
+| `client_access_requirements` | **PK** id · company_id · service_id · course_code **o** document_type_code (exactamente uno) | Varía por cliente y servicio (HSE P2). Apto/no apto *calculado* con el expediente y las DC-3 en `technician_access_fitness(proyecto)`, sin exponer el expediente. **Aplicado** en Docker (hse_01, 16-dic). |
+| `personnel_replacements` | **PK** id · project_id · replaced_collaborator_id · replacement_collaborator_id · requested_by · requested_at · docs_complete_at_request · status · authorized_by · authorized_at | Lo analizan planners y supervisor; **autoriza el supervisor del proyecto**, y no con documentos incompletos. `docs_complete_at_request` guarda si los documentos estaban completos al pedirlo; no se puede recalcular después (SEG-05). Autorizado = el sistema cambia al técnico en el equipo. `authorized_by/at` = quién decidió y cuándo. **Aplicado** en Docker (hse_01, 16-dic). |
 | `disciplinary_notices` | **PK** id · collaborator_id · kind · issued_on · issued_by · area · reason | Compartidas con RH. `kind`: llamada de atención verbal o acta administrativa (bandas de cumplimiento del Calendario SST). El vínculo al checklist entregado tarde se agrega con las tablas de la app. |
 | `equipment_checks` | **PK** id · equipment_id · kind · performed_on · result · performed_by · notes · file_id | Revisiones, servicios (recarga) y verificaciones de cada pieza. `result`: operable, descargado, sobrecargado, en mantenimiento, no operable; completo o incompleto. El estado actual de la pieza es el de su última revisión (*calculado*). |
 | `sst_activity_types` | **PK** code · name | Simulacro, visita a proyectos por zona, recorrido de comisión mixta, inspección de extintores, mantenimiento de extintores, curso, reunión, reporte trimestral. |
@@ -278,7 +278,7 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 | `hospitals` | **PK** id · name · address · maps_url | Hospital IMSS más cercano a cada parque (Calendario SST); `wind_farms.nearest_hospital_id`. |
 | `safety_incidents` | **PK** id · folio **UQ** · kind · occurred_at · project_id · facility_id · description · nonconformity_id | `kind`: accidente, incidente o near miss. El near miss se registra pero **no cuenta en el TRIR** (SEG-03, Enrique 15-dic). |
 | `safety_incident_people` | **PK** (incident_id, collaborator_id) · involvement | |
-| `safety_incident_injuries` | **PK** (incident_id, collaborator_id) · injury_description · medical_attention · days_lost | Solo HSE y Dirección. |
+| `safety_incident_injuries` | **PK** (incident_id, collaborator_id) · injury_description · medical_attention · days_lost | Solo HSE (y hse_aux) y Dirección; TI no (datos de salud). Solo de una persona anotada como lesionada. **Aplicado** en Docker con revisiones de equipo, incidentes y llamadas de atención (hse_03, 16-dic): folio `INC-AAAA-NNN`, estado de cada pieza en la vista `equipment_condition`, bucket `equipment-checks`. |
 
 **Lo que HSE reutiliza:**
 
@@ -323,7 +323,7 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 | Tabla | Columnas | Notas |
 |---|---|---|
 | `operating_zones` | **PK** code · name **UQ** | Norte y Sur (confirmado el 15-dic). Las visitas que el Calendario SST marca en «Istmo» se registran en Sur. |
-| `mx_states` | **PK** code · name **UQ** · zone_code | La zona sale del estado del parque (`wind_farms.state_code`). |
+| `mx_states` | **PK** code · name **UQ** · zone_code | La zona sale del estado del parque (`wind_farms.state_code`). Claves ISO (OAX, TAM…). Norte = capital arriba de 21.5° N; Jalisco, Querétaro y Guanajuato quedaron en Sur (a confirmar). **Aplicado** en Docker junto con `operating_zones` (hse_02, 16-dic): HSE las necesitó antes que Vehículos. |
 | `vehicle_models` | **PK** id · brand · model · service_interval_km · service_interval_months | **UQ** (marca, modelo). Ejemplo: cada 10,000 km o 6 meses, lo que ocurra primero (Ops P29). |
 | `vehicle_assignments` | **PK** id · vehicle_id · team_id · week_start · assigned_by · created_at | **Se asigna al equipo**, no al proyecto: cada equipo lleva su camioneta y no se comparte (Operaciones, 15-dic). **UQ** (vehículo, semana): no está en dos equipos la misma semana (QA6.1b). **UQ** (equipo, semana) cuando hay equipo. El proyecto y la zona salen del equipo. Incluye rentados. Sin equipo = uso de oficina (Calendario SST). |
 | `vehicle_insurance_policies` | **PK** id · vehicle_id · insurer_company_id → companies · policy_number · starts_on · expires_on · file_id | Aviso **un mes antes**, que se repite hasta atenderse. Con póliza vencida, el vehículo no está disponible (*calculado*). |
@@ -523,7 +523,10 @@ restringirlo por acción.
 4. **Calidad** en 4 borradores: cal_01 informes y su organización (**aplicado** 16-dic) → cal_02 SGI y documentos HSE
    (**aplicado** 16-dic) → cal_03 indicadores (**aplicado** 16-dic) →
    cal_04 NC (**aplicado** 16-dic; los indicadores van antes que NC por la FK `kpi_code`). **Bloque Calidad completo.**
-5. **HSE** (P13): RU1 accesos → RU4 NC (reusa Calidad) → RU5.
+5. **HSE** (P13): RU1 accesos → RU4 NC (reusa Calidad) → RU5. En 3 borradores: hse_01 accesos (**aplicado** 16-dic) →
+   hse_02 Calendario SST, zonas, estados y hospitales (**aplicado** 16-dic; los 79 parques con su estado, hospitales por
+   capturar) → hse_03 equipo e incidentes (**aplicado** 16-dic). **Bloque HSE completo.** Las NC y los documentos de HSE ya
+   quedaron en cal_02 y cal_04.
 6. **Almacén.**
 7. **Vehículos.**
 8. **Firma del semanal y planificación.**
