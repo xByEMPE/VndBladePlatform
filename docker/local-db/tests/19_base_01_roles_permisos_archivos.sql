@@ -34,20 +34,21 @@ DO $$
 DECLARE r record; got text[];
 BEGIN
   ASSERT (SELECT count(*) FROM public.role_keys WHERE key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = 14, 'T2 deben ser 14 roles';
+  -- catalog.js con los permisos validados (per_01, 16-dic-2026): se regenera con docker/local-db/modelo/gen_base_seed.mjs … test
   FOR r IN SELECT * FROM (VALUES
-    ('ti_lead', ARRAY['audit:read', 'catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'changes:approve', 'courses:read', 'courses:write', 'documents:read', 'documents:write', 'field_reports:read', 'hr:read', 'hr:write', 'hse:read', 'hse:write', 'inspections:read', 'inspections:write', 'planning:read', 'planning:write', 'projects:approve_commercial', 'projects:read', 'projects:write', 'quality:read', 'quality:write', 'repair_reviews:approve', 'repairs:capture', 'tickets:manage', 'tickets:report', 'vehicles:read']::text[]),
-    ('ti_dev', ARRAY['audit:read', 'catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'courses:read', 'courses:write', 'documents:read', 'documents:write', 'field_reports:read', 'hr:read', 'hr:write', 'hse:read', 'hse:write', 'inspections:read', 'inspections:write', 'planning:read', 'planning:write', 'projects:approve_commercial', 'projects:read', 'projects:write', 'quality:read', 'quality:write', 'repair_reviews:approve', 'repairs:capture', 'tickets:manage', 'tickets:report', 'vehicles:read']::text[]),
+    ('ti_lead', ARRAY['audit:read', 'catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'changes:approve', 'courses:read', 'courses:write', 'documents:read', 'documents:write', 'field_reports:read', 'hr:read', 'hr:write', 'hse:read', 'hse:write', 'inspections:read', 'inspections:write', 'planning:read', 'planning:write', 'projects:approve_commercial', 'projects:read', 'projects:write', 'quality:read', 'quality:write', 'repair_reviews:approve', 'repair_reviews:read_published', 'repairs:capture', 'tickets:manage', 'tickets:report', 'vehicles:read', 'vehicles:write']::text[]),
+    ('ti_dev', ARRAY['audit:read', 'catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'courses:read', 'courses:write', 'documents:read', 'documents:write', 'field_reports:read', 'hr:read', 'hr:write', 'hse:read', 'hse:write', 'inspections:read', 'inspections:write', 'planning:read', 'planning:write', 'projects:approve_commercial', 'projects:read', 'projects:write', 'quality:read', 'quality:write', 'repairs:capture', 'tickets:manage', 'tickets:report', 'vehicles:read', 'vehicles:write']::text[]),
     ('planner_palas', ARRAY['catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'field_reports:read', 'inspections:read', 'inspections:write', 'planning:read', 'planning:write', 'projects:read', 'projects:write', 'repair_reviews:approve', 'tickets:report']::text[]),
-    ('planner_mtto', ARRAY['catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'field_reports:read', 'planning:read', 'planning:write', 'projects:read', 'projects:write', 'tickets:report']::text[]),
+    ('planner_mtto', ARRAY['catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'field_reports:read', 'planning:read', 'planning:write', 'projects:read', 'projects:write', 'tickets:report']::text[]),
     ('supervisor', ARRAY['catalogs:clientes:read', 'catalogs:clientes:write', 'catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'inspections:read', 'inspections:write', 'planning:read', 'projects:read', 'projects:write', 'tickets:report']::text[]),
-    ('coord_palas', ARRAY['catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'inspections:read', 'inspections:write', 'planning:read', 'projects:read', 'repair_reviews:approve', 'repairs:capture', 'tickets:report']::text[]),
-    ('comercial', ARRAY['planning:read', 'projects:approve_commercial', 'projects:read', 'tickets:report']::text[]),
-    ('gestor_doc', ARRAY['documents:read', 'documents:write', 'projects:read', 'tickets:report']::text[]),
+    ('coord_palas', ARRAY['catalogs:componentes:read', 'catalogs:componentes:write', 'catalogs:fabricantes:read', 'catalogs:fabricantes:write', 'catalogs:materiales:read', 'catalogs:materiales:write', 'catalogs:parques:read', 'catalogs:parques:write', 'catalogs:servicios:read', 'catalogs:servicios:write', 'inspections:read', 'inspections:write', 'planning:read', 'projects:read', 'repair_reviews:approve', 'repair_reviews:read_published', 'repairs:capture', 'tickets:report']::text[]),
+    ('comercial', ARRAY['planning:read', 'projects:approve_commercial', 'projects:read', 'projects:write', 'tickets:report']::text[]),
+    ('gestor_doc', ARRAY['courses:read', 'documents:read', 'documents:write', 'projects:read', 'tickets:report', 'vehicles:read', 'vehicles:write']::text[]),
     ('quality', ARRAY['catalogs:materiales:read', 'projects:read', 'quality:read', 'quality:write', 'repair_reviews:approve', 'repairs:capture', 'tickets:report']::text[]),
     ('hse', ARRAY['hse:read', 'hse:write', 'projects:read', 'tickets:report', 'vehicles:read']::text[]),
-    ('hr_admin', ARRAY['courses:read', 'courses:write', 'hr:read', 'hr:write', 'projects:read', 'tickets:report']::text[]),
-    ('repairer', ARRAY['courses:read', 'projects:read', 'repairs:capture', 'tickets:report']::text[]),
-    ('auxiliar', ARRAY['courses:read', 'projects:read', 'repairs:capture', 'tickets:report']::text[]),
+    ('hr_admin', ARRAY['courses:approve', 'courses:read', 'courses:write', 'documents:read', 'hr:read', 'hr:write', 'projects:read', 'tickets:report', 'vehicles:read']::text[]),
+    ('repairer', ARRAY['projects:read', 'repair_reviews:read_published', 'repairs:capture', 'tickets:report']::text[]),
+    ('auxiliar', ARRAY['projects:read', 'repairs:capture', 'tickets:report']::text[]),
     ('client', ARRAY['inspections:read', 'repair_reviews:read_published']::text[])
   ) AS e(role_key, perms) LOOP
     SELECT coalesce(array_agg(p ORDER BY p COLLATE "C"), '{}') INTO got
@@ -68,6 +69,9 @@ BEGIN
 END $$;
 
 -- T4 técnico: lee catálogos, ve solo su rol, no se da permisos, archivos propios -----------------------------------------
+SELECT set_config('t.permisos', (SELECT count(*)::text FROM public.role_permissions
+                                  WHERE module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment', 'warehouse'])
+                                    AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])), true);
 SELECT set_config('request.jwt.claims', '{"sub":"5f4615a4-c138-49ba-9485-710f46b6fdc8","email":"fernando.vallejo@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$
@@ -75,7 +79,7 @@ DECLARE n int;
 BEGIN
   ASSERT (SELECT count(*) FROM public.role_keys WHERE key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = 14, 'T4 el técnico no lee los roles';
   ASSERT (SELECT count(*) FROM public.role_permissions WHERE module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment', 'warehouse'])
-                                                      AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = 177,
+                                                      AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = current_setting('t.permisos')::int,
          'T4 el técnico no lee los permisos';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles) = ARRAY['repairer'], 'T4 el técnico ve roles ajenos o no ve el suyo';
   ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked'])) = 13,

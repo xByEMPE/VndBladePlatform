@@ -21,7 +21,7 @@ export const ROLE_LABELS = Object.freeze({
   hse: 'HSE',
   hr_admin: 'Recursos Humanos',
   repairer: 'Técnico',
-  auxiliar: 'Auxiliar',
+  auxiliar: 'Auxiliar de reparación de palas',
   client: 'Cliente',
 });
 
@@ -70,9 +70,10 @@ const catalogs = (ids, write = true) =>
 
 const CATALOGS_OPS = ['parques', 'fabricantes', 'componentes', 'clientes', 'servicios'];
 
+// Permisos validados por Operaciones y Enrique (per_01, 16-dic-2026); la base tiene la misma lista en role_permissions.
 const TI_DEV = [
   ...rw('projects'), 'projects:approve_commercial', ...rw('planning'), 'field_reports:read',
-  'repair_reviews:approve', ...rw('inspections'), 'repairs:capture', ...rw('documents'), 'vehicles:read',
+  ...rw('inspections'), 'repairs:capture', ...rw('documents'), ...rw('vehicles'),
   ...rw('quality'), ...rw('hse'), ...rw('hr'), ...rw('courses'),
   ...catalogs([...CATALOGS_OPS, 'materiales']), 'tickets:manage', 'audit:read',
 ];
@@ -82,24 +83,24 @@ const REPORT = 'tickets:report';
 
 const BASE_PERMISSIONS = Object.freeze({
   ti_dev: TI_DEV,
-  ti_lead: [...TI_DEV, 'changes:approve'],
+  ti_lead: [...TI_DEV, 'repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve'],
   planner_palas: [
     ...rw('projects'), ...rw('planning'), 'field_reports:read', 'repair_reviews:approve', ...rw('inspections'),
     ...catalogs([...CATALOGS_OPS, 'materiales']),
   ],
-  planner_mtto: [...rw('projects'), ...rw('planning'), 'field_reports:read', ...catalogs(CATALOGS_OPS)],
+  planner_mtto: [...rw('projects'), ...rw('planning'), 'field_reports:read', ...catalogs([...CATALOGS_OPS, 'materiales'])],
   supervisor: [...rw('projects'), 'planning:read', ...rw('inspections'), ...catalogs(CATALOGS_OPS)],
   coord_palas: [
-    'projects:read', 'planning:read', 'repair_reviews:approve', ...rw('inspections'), 'repairs:capture',
-    ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales']),
+    'projects:read', 'planning:read', 'repair_reviews:approve', 'repair_reviews:read_published', ...rw('inspections'),
+    'repairs:capture', ...catalogs(['parques', 'fabricantes', 'componentes', 'materiales', 'servicios']),
   ],
-  comercial: ['projects:read', 'planning:read', 'projects:approve_commercial'],
-  gestor_doc: ['projects:read', ...rw('documents')],
+  comercial: [...rw('projects'), 'planning:read', 'projects:approve_commercial'],
+  gestor_doc: ['projects:read', ...rw('documents'), ...rw('vehicles'), 'courses:read'],
   quality: ['projects:read', 'repair_reviews:approve', 'repairs:capture', ...rw('quality'), ...catalogs(['materiales'], false)],
   hse: ['projects:read', ...rw('hse'), 'vehicles:read'],
-  hr_admin: ['projects:read', ...rw('hr'), ...rw('courses')],
-  repairer: ['projects:read', 'repairs:capture', 'courses:read'],
-  auxiliar: ['projects:read', 'repairs:capture', 'courses:read'],
+  hr_admin: ['projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read'],
+  repairer: ['projects:read', 'repairs:capture', 'repair_reviews:read_published'],
+  auxiliar: ['projects:read', 'repairs:capture'],
   client: ['inspections:read', 'repair_reviews:read_published'],
 });
 

@@ -18,7 +18,9 @@ DO $$ BEGIN
   ASSERT (SELECT count(*) FROM public.role_keys WHERE key IN ('direccion', 'almacen', 'hse_aux')) = 3, 'T1 faltan roles';
   ASSERT (SELECT r.role_key FROM public.job_position_roles r JOIN public.job_positions j ON j.id = r.job_position_id
            WHERE upper(j.name) = 'ENCARGADO DE ALMACEN') = 'almacen', 'T1 el encargado de almacén no sugiere Almacén';
-  ASSERT (SELECT count(*) FROM public.job_position_roles WHERE role_key = 'hse_aux') = 2, 'T1 los auxiliares de QHSE no sugieren hse_aux';
+  -- per_01 (16-dic): solo AUXILIAR QHS sugiere hse_aux (SOPORTE TECNICO DE QHSE ya no existe)
+  ASSERT (SELECT r.role_key FROM public.job_position_roles r JOIN public.job_positions j ON j.id = r.job_position_id
+           WHERE upper(j.name) = 'AUXILIAR QHS') = 'hse_aux', 'T1 el auxiliar de QHSE no sugiere hse_aux';
   BEGIN UPDATE public.job_position_roles SET role_key = 'ti_dev' WHERE role_key = 'almacen'; ASSERT false, 'T1 un puesto dio rol de TI';
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN UPDATE public.job_position_roles SET role_key = 'client' WHERE role_key = 'almacen'; ASSERT false, 'T1 un puesto dio rol de cliente';
@@ -37,7 +39,8 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 DO $$ BEGIN
-  ASSERT (SELECT role_key FROM public.staff_members WHERE user_id = '77443e72-4006-4a46-97b6-67c015761db9') = 'direccion', 'T2 no quedó Dirección';
+  ASSERT (SELECT array_agg(role_key) FROM public.user_roles WHERE user_id = '77443e72-4006-4a46-97b6-67c015761db9') = ARRAY['direccion'],
+         'T2 no quedó Dirección';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles WHERE user_id = '02943747-e646-4f85-9513-79b789b53c7b') = ARRAY['almacen'],
          'T2 user_roles no siguió a Almacén';
   ASSERT (SELECT role::text || '/' || sub_role::text FROM public.staff_members WHERE user_id = current_setting('t.prueba')::uuid)

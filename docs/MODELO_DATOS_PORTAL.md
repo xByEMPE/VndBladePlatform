@@ -216,7 +216,7 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 |---|---|---|
 | `courses` | **PK** code · name · is_height_work · default_validity_months | |
 | `collaborator_trainings` | **PK** id · collaborator_id · course_code · completed_on · expires_on · dc3_folio · file_id | **UQ** (colaborador, curso, fecha). Aviso **30 días** antes; al asignar a alguien vencido el sistema **advierte** (RH P4). |
-| `training_plans` / `training_plan_items` | plan: **PK** plan_year · approved_by · approved_at · ítem: **PK** id · plan_year · course_code · collaborator_id · planned_month | Programa anual desde la DNC; cumplimiento *calculado*. |
+| `training_plans` / `training_plan_items` | plan: **PK** plan_year · approved_by · approved_at · approval_comment (cómo autorizó Dirección si lo registra RH; per_01, RN-RH-15) · ítem: **PK** id · plan_year · course_code · collaborator_id · planned_month | Programa anual desde la DNC; cumplimiento *calculado*. |
 
 **Vacaciones y permisos (RU4):**
 
@@ -537,8 +537,10 @@ restringirlo por acción.
    restaurar y retención; **aplicado** 16-dic). **Bloque Operaciones completo.**
 
 **Estado al 16-dic:** las 90 tablas nuevas y las 29 columnas nuevas del diagrama V6 están en `avances-norm-db`, con las
-pruebas 18 a 40 en verde. Pendiente, fuera de los bloques: quitar las 8 columnas que se reemplazan junto con el front;
-el paso 4 de roles (cada rol solo con sus permisos, sin el perfil administrativo de la transición); las tablas de la app
+pruebas 18 a 40 en verde. **Después (16-dic):** ya se quitaron las 8 columnas que se reemplazan (veh_02, hse_04, rol_01), se
+aplicaron los permisos validados por Operaciones y Enrique (per_01, con `training_plans.approval_comment`) y se borraron los
+144 colaboradores inactivos, los 24 puestos que ya no existen y VISUS (per_02); pruebas 18 a 45 en verde. Pendiente:
+el paso 2 de roles (el portal lee `role_permissions` en lugar de `catalog.js`), el paso 4 de roles (cada rol solo con sus permisos, sin el perfil administrativo de la transición); las tablas de la app
 que aún no define su equipo (checklists, evidencias diarias, combustible y consumo); las funciones que calculan los KPI y
 el envío de correos con trabajo programado.
 

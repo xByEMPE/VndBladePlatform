@@ -29,7 +29,8 @@ DO $$ BEGIN
   ASSERT NOT has_table_privilege('authenticated', 'public.leave_requests', 'delete'), 'T1 se pueden borrar solicitudes';
   ASSERT NOT has_table_privilege('authenticated', 'public.leave_request_approvals', 'update'), 'T1 se pueden editar autorizaciones';
   ASSERT (SELECT count(*) FROM public.vacation_entitlements) = 11, 'T1 faltan los días por antigüedad';
-  ASSERT (SELECT role_key FROM public.staff_members WHERE email = 'prueba.nuevo@example.com') = 'supervisor', 'T1 PRUEBA no es supervisor';
+  ASSERT (SELECT array_agg(ur.role_key) FROM public.user_roles ur JOIN public.staff_members s ON s.user_id = ur.user_id
+           WHERE s.email = 'prueba.nuevo@example.com') = ARRAY['supervisor'], 'T1 PRUEBA no es supervisor';
 END $$;
 
 -- T2 el técnico pide: traslape, saldo y autorizarse a sí mismo ---------------------------------------------------------

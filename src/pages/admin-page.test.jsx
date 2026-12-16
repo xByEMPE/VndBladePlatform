@@ -134,12 +134,12 @@ describe('AdminPage: tabla de usuarios', () => {
     await renderPage();
     const table = screen.getByRole('table');
     fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Auxiliar' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Auxiliar de reparación de palas' }));
     const tec = mocks.rows.user_profiles.find((u) => u.id === 'u2');
     try {
       tec.role_key = 'auxiliar'; // lo que devolverá la base en la recarga silenciosa
       await act(async () => { resolveRpc({ data: true, error: null }); });
-      expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('Auxiliar');
+      expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('Auxiliar de reparación de palas');
       expect(screen.queryByText('admin.loading')).toBeNull();
       expect(screen.getByRole('table')).toBe(table); // misma tabla: no se volvió a montar
     } finally {
@@ -153,7 +153,7 @@ describe('AdminPage: tabla de usuarios', () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'No puedes cambiar tu propio rol' } });
     await renderPage();
     fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Auxiliar' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Auxiliar de reparación de palas' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', description: 'No puedes cambiar tu propio rol' })));
     expect(within(rowOf('tec@x.com')).getByRole('combobox')).toHaveTextContent('Técnico');
   });

@@ -5,7 +5,7 @@
 // tengan que saber de dónde sale cada fila. La RLS de cada tabla decide qué filas llegan.
 import { supabase } from '@/lib/supabase'
 
-const STAFF_COLUMNS = 'user_id, email, full_name, role, sub_role, role_key, job_title, is_active, created_at, updated_at'
+const STAFF_COLUMNS = 'user_id, email, full_name, role, sub_role, job_title, is_active, created_at, updated_at'
 const CLIENT_COLUMNS = 'id, email, full_name, role, sub_role, job_title, is_active, created_at, updated_at'
 
 export const PERSON_KIND = { STAFF: 'staff', CLIENT: 'client' }
@@ -19,18 +19,23 @@ export const clientToPerson = (row) => ({ ...row, kind: PERSON_KIND.CLIENT })
 const byNewest = (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))
 
 /**
- * Personal y clientes visibles para el usuario actual, del más reciente al más antiguo.
- * Lanza el error de cualquiera de las dos consultas (la pantalla decide cómo avisar).
+ * Personal y clientes visibles para el usuario actual, del más reciente al más antiguo. El rol fino del personal
+ * (`role_key`) sale de `user_roles` (un rol por cuenta, RN-PER-02); la RLS deja leer el propio o, a gerencia y TI, todos.
+ * Lanza el error de cualquiera de las consultas (la pantalla decide cómo avisar).
  * @returns {Promise<Array<object>>}
  */
 export const fetchAllPeople = async () => {
-  const [staffRes, clientRes] = await Promise.all([
+  const [staffRes, clientRes, rolesRes] = await Promise.all([
     supabase.from('staff_members').select(STAFF_COLUMNS),
     supabase.from('user_profiles').select(CLIENT_COLUMNS),
+    supabase.from('user_roles').select('user_id, role_key'),
   ])
   if (staffRes.error) throw staffRes.error
   if (clientRes.error) throw clientRes.error
-  return [...(staffRes.data || []).map(staffToPerson), ...(clientRes.data || []).map(clientToPerson)].sort(byNewest)
+  if (rolesRes.error) throw rolesRes.error
+  const roleOf = new Map((rolesRes.data || []).map((r) => [r.user_id, r.role_key]))
+  const staff = (staffRes.data || []).map((s) => ({ ...staffToPerson(s), role_key: roleOf.get(s.user_id) ?? null }))
+  return [...staff, ...(clientRes.data || []).map(clientToPerson)].sort(byNewest)
 }
 
 /**

@@ -31,7 +31,7 @@ Fecha: 2026-12-15 · Base de referencia: `avances-norm-db` (Docker) · Estado: *
 |---|---|---|---|
 | **Rol grueso** | `staff_members.role` (personal) · `user_profiles.role` (clientes) | `dev`, `management`, `technician` · `client` | Es el que usa la **RLS**: `is_staff()`, `is_admin()` (management o dev), `is_dev()`. |
 | **Sub-rol** | `staff_members.sub_role` (solo `management`) | `administrative`, `hr`, `quality` | Decide qué **registros del Centro Administrativo** escribe (`can_access_registry`). |
-| **Rol fino** | `staff_members.role_key` | 13 roles (§1.2) | Decide qué **ve** en el front (menú, Mi panel, permisos `módulo:acción` de `catalog.js`). Tiene CHECK para que sea coherente con el rol grueso y el sub-rol. |
+| **Rol fino** | `user_roles` (desde rol_01; antes `staff_members.role_key`) | 17 roles (§1.2) | Decide qué **ve** en el front (menú, Mi panel, permisos `módulo:acción` de `catalog.js`, igual a `role_permissions`). Una guarda en `user_roles` lo mantiene coherente con el rol grueso y el sub-rol. |
 
 **Mecánicas alrededor de las capas:**
 
@@ -43,21 +43,27 @@ Fecha: 2026-12-15 · Base de referencia: `avances-norm-db` (Docker) · Estado: *
 
 ### 1.2 Roles finos actuales
 
+Puestos y nombres validados por Operaciones y Enrique (per_01, 16-dic-2026); los puestos que ya no existen y VISUS se
+borraron en per_02. El rol de cada cuenta vive en `user_roles` (un rol por cuenta, RN-PER-02).
+
 | role_key | Se muestra como | Rol grueso / sub-rol | Puestos que lo dan (`job_position_roles`) | Cuentas hoy |
 |---|---|---|---|---:|
 | `ti_lead` | Master Dev | dev | — (por correo) | 1 |
 | `ti_dev` | Desarrollador | dev | — (a mano) | 1 |
-| `planner_palas` | Planner palas | management / administrative | Planner de palas y verticales, Project manager | 1 |
-| `planner_mtto` | Planner mantenimiento | management / administrative | Coordinador de mantenimiento, Coordinador de elevadores, Planeación y desarrollo, Planner de certificación y mantenimiento | 1 |
+| `direccion` | Dirección | management / administrative | Director operativo | 0 |
+| `planner_palas` | Planner palas | management / administrative | Planner de palas y verticales | 1 |
+| `planner_mtto` | Planner mantenimiento | management / administrative | Planner de certificación y mantenimiento | 1 |
 | `supervisor` | Supervisor | management / administrative | Supervisor de operaciones | 2 |
-| `coord_palas` | Coordinador palas | management / administrative | Coordinador de palas | 1 |
-| `comercial` | Gestor comercial | management / administrative | Gestor comercial (VND, ZE), Gestor de cuentas, Auxiliar comercial, Director comercial | 0 |
+| `coord_palas` | Coordinador palas | management / administrative | Coordinador de palas, Auxiliar de coordinador de palas | 1 |
+| `comercial` | Gestor comercial | management / administrative | Gestor comercial, Dirección | 0 |
 | `gestor_doc` | Gestor documental | management / administrative | Gestor documental | 0 |
-| `quality` | Calidad | management / quality | Control de calidad, Coordinador de calidad, Coordinador del sistema de gestión | 1 |
-| `hse` | HSE | management / administrative | Responsable de HSE, Responsable QHSE, Auditor interno QHSE, Coordinador de SST, Auxiliar QHS, Soporte técnico de QHSE, Servicio de higiene | 0 |
-| `hr_admin` | Recursos Humanos | management / hr | Administradora de RH, Reclutamiento y selección, Instructor, Instructor líder, Auxiliar de formaciones, Dirección académica | 0 |
-| `repairer` | Técnico | technician | Técnico de mantenimiento (VND, VISUS) | 3 |
-| `auxiliar` | Auxiliar | technician | Auxiliar de certificaciones, Soporte de operaciones | 0 |
+| `quality` | Calidad | management / quality | Director QHSE (el departamento es Calidad; QHSE es jefe de HSE) | 1 |
+| `hse` | HSE | management / administrative | Responsable de HSE | 0 |
+| `hse_aux` | Auxiliar de seguridad | management / administrative | Auxiliar QHS | 0 |
+| `almacen` | Almacén | management / administrative | Encargado de almacén | 0 |
+| `hr_admin` | Recursos Humanos | management / hr | Administradora de RH, Reclutamiento y selección de personal | 0 |
+| `repairer` | Técnico | technician | Técnico de mantenimiento | 3 |
+| `auxiliar` | Auxiliar de reparación de palas | technician | Auxiliar de reparación de palas | 0 |
 | `client` | Cliente | client (`user_profiles`) | — (no son colaboradores) | 9 |
 
 **Registros del Centro Administrativo que escribe cada sub-rol** (`private.sub_role_registry_access`):
@@ -90,7 +96,7 @@ mezcladas, y el puesto queda solo como sugerencia:
 | Concepto | Qué responde | Dónde vive | Ejemplo |
 |---|---|---|---|
 | **Tipo de cuenta** | ¿Es personal o cliente? | `staff_members` / `user_profiles`; ya son excluyentes (RN-CTA-02) | — |
-| **Rol** | ¿Qué hace esta persona? | Catálogo `role_keys` + `user_roles`; una cuenta puede tener **varios** | Almacén, Planner palas, HSE |
+| **Rol** | ¿Qué hace esta persona? | Catálogo `role_keys` + `user_roles`; por ahora **un rol por cuenta** (la tabla admite varios, RN-PER-02) | Almacén, Planner palas, HSE |
 | **Permiso** | ¿Qué puede hacer cada rol? | `role_permissions` (módulo + acción) | materiales: escribir · informes: liberar · semanal: firmar |
 | **Alcance** | ¿Sobre qué datos? | Reglas fijas en la base; **no es un rol** | El planner, su línea de servicio; el técnico, sus proyectos asignados; el cliente, su empresa y sus proyectos |
 | **Puesto** | ¿Qué rol se sugiere al dar de alta el acceso? | `job_position_roles` | Encargado de almacén → Almacén |
@@ -125,8 +131,8 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    lugar de `catalog.js`.
 3. **Cambiar la RLS tabla por tabla**, de sub-rol (`can_access_registry`, `is_admin`) a permiso, con pruebas con RLS real
    en `avances-norm-db`. Aquí se cierran las brechas B1 a B6.
-4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas, la matriz de registros,
-   `allowed_modules` y `staff_members.role_key`.
+4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
+   `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 
 Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es que se cierran los huecos.
 
@@ -139,7 +145,7 @@ Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es
 | RN-CTA-01 ✅ | Toda cuenta nueva sin invitación es **cliente**. El rol nunca se toma de lo que manda el usuario al registrarse. | BD (`handle_new_user`) |
 | RN-CTA-02 ✅ | Un usuario es cliente (`user_profiles`) **o** personal (`staff_members`), nunca ambos. | BD (`guard_single_identity`) |
 | RN-CTA-03 ✅ | Solo **RH y TI** dan de alta accesos de personal con rol fino. Contraseña inicial: 8 o más caracteres, mayúscula, minúscula y un carácter especial. | BD (`register_staff_with_key`, `register_staff_member`) |
-| RN-CTA-04 ✅ | `management` exige sub-rol y ningún otro rol lo lleva. El rol fino debe coincidir con el rol grueso y el sub-rol. **Se retira en el paso 4 de §1.4.** | BD (CHECK) |
+| RN-CTA-04 ✅ | `management` exige sub-rol y ningún otro rol lo lleva. El rol fino debe coincidir con el rol grueso y el sub-rol. **Se retira en el paso 4 de §1.4.** | BD (CHECK de sub-rol; guarda en `user_roles` desde rol_01) |
 | RN-CTA-05 ✅ | Solo el Master Dev asigna el rol `dev`. Solo un dev cambia una cuenta dev. Nadie cambia su propio rol. | BD (`update_user_role`) |
 | RN-CTA-06 ✅ | El Master Dev (por correo) siempre es `ti_lead` y nadie más lo es. Su perfil, su correo y su cuenta están protegidos. | BD |
 | RN-CTA-07 ✅ | **No existe activar o desactivar cuentas** para ningún rol. | BD + front |
@@ -219,7 +225,7 @@ correo. La tabla lo lleva al sistema: qué se queda fuera, qué hace VND y con q
 | RN-DOC-01 🆕 | Durante el servicio, el Gestor documental vigila la **vigencia de lo cargado** en la plataforma del cliente (personal y vehículo) y lo actualiza antes de que venza. | Calculado + notificaciones |
 | RN-VEH-06 🆕 | Si no hay unidad libre, antes de rentar se busca **reasignar una unidad de un proyecto por terminar**. Si no hay, se pide renta a Compras y se envía la documentación que el cliente exige para la unidad rentada. | Calculado |
 | RN-VEH-07 🆕 | Al terminar el servicio, una unidad **arrendada** lleva reporte de estado vehicular. | App + BD |
-| RN-RH-15 🆕 | Los cursos del programa anual los **autoriza Dirección**. Si no se autoriza, regresa al jefe de área. Las formaciones externas se compran con requisición a Compras (ODOO). | BD |
+| RN-RH-15 🆕 | Los cursos del programa anual los **autoriza Dirección**. Si no se autoriza, regresa al jefe de área. Las formaciones externas se compran con requisición a Compras (ODOO). Dirección autoriza **de palabra** (en reuniones con RH y supervisores) y **RH lo registra**: si quien registra no es Dirección, el comentario de cómo y cuándo autorizó es obligatorio (decisión del 16-dic-2026, per_01). | BD |
 | RN-RH-16 🆕 | El uniforme se registra **en el alta**. Al iniciar un servicio no siempre hay entrega; si la hay, también se registra (Enrique). | BD |
 | RN-DOC-02 🆕 | Si a un técnico le falta una formación que exige el cliente, el **Gestor documental la coordina con RH** (Enrique). | BD + notificaciones |
 | RN-SRV-13 🆕 | **Aprobado comercial** = OC del cliente validada y **OV generada en ODOO**. El proyecto guarda el folio de la OV, que no se repite (Enrique). | BD |
@@ -232,7 +238,7 @@ correo. La tabla lo lleva al sistema: qué se queda fuera, qué hace VND y con q
 | ID | Regla | Dónde |
 |---|---|---|
 | RN-PER-01 🆕 | El permiso es **módulo + acción** por rol (`role_permissions`). **La base y el portal leen la misma lista**: el portal ya no tiene permisos propios. Un acceso por API sin permiso devuelve 403 (QA4.3b). | BD |
-| RN-PER-02 🆕 | Una cuenta puede tener **varios roles** (`user_roles`) y ve la unión de sus permisos. Sin rol no ve nada. Un cambio de rol aplica en la siguiente solicitud. | BD |
+| RN-PER-02 🆕 | **Por ahora, un rol por cuenta** (decisión del 16-dic-2026). El rol vive en `user_roles`; asignar un rol reemplaza el anterior. La tabla ya admite varios: cuando se abran, la cuenta verá la unión de sus permisos (falta en el portal unir los permisos y la selección múltiple en Usuarios; la base no cambia). Sin rol no ve nada. Un cambio de rol aplica en la siguiente solicitud. | BD |
 | RN-PER-03 🆕 | Cotizaciones, costos y reparaciones se ocultan a roles no afines.<br>HSE no ve reparaciones hasta que el coordinador de palas las aprueba y Calidad las libera.<br>Un dato oculto no aparece en otra pantalla. | BD + front |
 | RN-PER-04 ⚠ | **Asignar roles es un permiso** (`usuarios: asignar rol`) que tienen solo **RH y TI**; ya no basta con ser `management`. Los roles de TI los asigna solo el Master Dev. Nadie cambia su propio rol. | BD |
 | RN-PER-05 🆕 | Datos personales y médicos: solo RH y Dirección. Lesiones de incidentes: solo HSE y Dirección. Cada consulta de un expediente queda registrada. | BD |
@@ -287,7 +293,7 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-RH-11 🆕 | **Vacaciones:**<br>• Las autoriza el jefe directo.<br>• Si no está, RH en conjunto con planners.<br>• Las urgentes, supervisor y RH.<br>• Sin fechas traslapadas ni más días que el saldo.<br>• Convive con el formato por correo. | BD |
 | RN-RH-12 🆕 | Asistencia: los técnicos se acreditan con el diario firmado; la oficina con BioCheck o bitácora de RH. | App + BioCheck |
 | RN-RH-13 ⛔ | **Fuera de alcance:** las incidencias de nómina se manejan en ODOO (Enrique, 15-dic). El portal no cierra quincenas ni arma ese reporte. | — |
-| RN-RH-14 🆕 | La requisición de personal exige puesto y área y la autoriza Dirección. **Los candidatos se llevan en SIGLAD**; el portal solo liga a cada contratado con la requisición que cubrió (Enrique). | BD |
+| RN-RH-14 🆕 | La requisición de personal exige puesto y área y la autoriza Dirección. **Los candidatos se llevan en SIGLAD**; el portal solo liga a cada contratado con la requisición que cubrió (Enrique). Dirección decide **de palabra** (reuniones con RH y supervisores); si da el OK, **RH registra** la decisión y sigue el proceso. Si quien registra no es Dirección, el comentario es obligatorio («Autorizó Dirección en reunión del 16-dic») (decisión del 16-dic-2026, per_01). | BD |
 
 ### 4.5 Calidad
 

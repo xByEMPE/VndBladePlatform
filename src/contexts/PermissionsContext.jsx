@@ -30,7 +30,8 @@ const resolveRoleKey = async () => {
 const PermissionsContext = createContext(null);
 
 /**
- * Rol y permisos de la UI. El rol sale de la base (`staff_members.role_key`); si ahí no existe, se deriva de rol + sub-rol.
+ * Rol y permisos de la UI. El rol sale de la base (`get_current_role_key`, que lee `user_roles`); si no llega, se deriva
+ * de rol + sub-rol.
  * `effectiveRoleKey` es el rol con el que se muestra la app (hoy el mismo que `realRoleKey`).
  */
 export const PermissionsProvider = ({ children, userId = null }) => {

@@ -38,9 +38,11 @@ describe('SideNav: hubs por departamento', () => {
   it('hr_admin: sin Catálogos; Colaboradores y Puestos viven en el hub Recursos Humanos', () => {
     renderNav('hr_admin', { registries: ['vehiculos', 'rh', 'cliente'], path: '/centro-admin/rh' });
     expect(screen.queryByRole('button', { name: /Catálogos/ })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('href', '/centro-admin/rh');
+    // desde per_01 RH también consulta Documentación, que tiene su propio «Colaboradores» (documentos del colaborador)
+    const rh = screen.getAllByRole('link', { name: 'Colaboradores' }).find((a) => a.getAttribute('href') === '/centro-admin/rh');
+    expect(rh).toBeDefined();
     // la ruta del registro marca como activo el hub de RH y abre solo
-    expect(screen.getByRole('link', { name: 'Colaboradores' })).toHaveAttribute('aria-current', 'page');
+    expect(rh).toHaveAttribute('aria-current', 'page');
   });
 
   it('supervisor: Catálogos = registros permitidos ∩ permisos (sin Materiales), en el orden del menú', () => {

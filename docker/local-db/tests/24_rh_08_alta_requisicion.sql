@@ -60,7 +60,7 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
--- T4 RH ve las requisiciones pero no las autoriza ---------------------------------------------------------------------
+-- T4 RH ve las requisiciones; registra lo que autorizó Dirección solo con comentario (RN-RH-14, per_01) ---------------
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 SELECT public.update_user_role('02943747-e646-4f85-9513-79b789b53c7b', 'management', 'hr');
@@ -70,8 +70,8 @@ SET LOCAL ROLE authenticated;
 DO $$ BEGIN
   ASSERT (SELECT count(*) FROM public.staffing_requests) = 2, 'T4 RH no ve las requisiciones';
   BEGIN UPDATE public.staffing_requests SET status = 'AUTORIZADA' WHERE id = current_setting('t.req')::uuid;
-    ASSERT false, 'T4 RH autorizó una requisición';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    ASSERT false, 'T4 RH autorizó sin decir cómo autorizó Dirección';
+  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 RESET ROLE;
 

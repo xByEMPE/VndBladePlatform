@@ -9,7 +9,9 @@ import {
   can,
 } from './catalog';
 
-// Matriz `A` de docs/mockups/2026-12-10/SideNav.dc.html (ids de rol del mockup).
+// Matriz `A` de docs/mockups/2026-12-10/SideNav.dc.html (ids de rol del mockup), con los permisos validados por
+// Operaciones y Enrique (per_01, 16-dic-2026): revisión (+reparador, −ti_dev), Documentación (+rh), Capacitación
+// (+gestor_doc, −reparador, −auxiliar), Servicios (+coord_palas) y Materiales (+planner_mtto).
 const all = ['ti_lider', 'ti_dev'];
 const opsRead = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc', 'calidad', 'hse', 'rh', 'reparador', 'auxiliar'];
 const catOps = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'];
@@ -17,17 +19,19 @@ const A = {
   proyectos: opsRead,
   gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial'],
   reportes: [...all, 'planner_palas', 'planner_mtto'],
-  revision: [...all, 'planner_palas', 'coord_palas', 'calidad', 'cliente'],
+  revision: ['ti_lider', 'planner_palas', 'coord_palas', 'calidad', 'reparador', 'cliente'],
   insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente'],
   campo: [...all, 'coord_palas', 'calidad', 'reparador', 'auxiliar'],
   aprob: [...all, 'comercial'],
-  docpend: [...all, 'gestor_doc'], docveh: [...all, 'gestor_doc', 'hse'], doccol: [...all, 'gestor_doc'], drive: [...all, 'gestor_doc'],
+  docpend: [...all, 'gestor_doc', 'rh'], docveh: [...all, 'gestor_doc', 'hse', 'rh'], doccol: [...all, 'gestor_doc', 'rh'],
+  drive: [...all, 'gestor_doc', 'rh'],
   calrep: [...all, 'calidad'], calkpi: [...all, 'calidad'], calctrl: [...all, 'calidad'], caldoc: [...all, 'calidad'], calenc: [...all, 'calidad'],
   hsecum: [...all, 'hse'], hsecal: [...all, 'hse'], hseveh: [...all, 'hse'], hseext: [...all, 'hse'], hsekit: [...all, 'hse'], hsecan: [...all, 'hse'], hsedoc: [...all, 'hse'],
-  rhcol: [...all, 'rh'], rhcap: [...all, 'rh', 'reparador', 'auxiliar'], rhveh: [...all, 'rh'],
+  rhcol: [...all, 'rh'], rhcap: [...all, 'rh', 'gestor_doc'], rhveh: [...all, 'rh'],
   parques: catOps, fabricantes: catOps, componentes: catOps,
-  clientes: [...all, 'planner_palas', 'planner_mtto', 'supervisor'], servicios: [...all, 'planner_palas', 'planner_mtto', 'supervisor'],
-  materiales: [...all, 'planner_palas', 'coord_palas', 'calidad'],
+  clientes: [...all, 'planner_palas', 'planner_mtto', 'supervisor'],
+  servicios: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'],
+  materiales: [...all, 'planner_palas', 'planner_mtto', 'coord_palas', 'calidad'],
   tickets: all, aprobaciones: ['ti_lider'], auditoria: all,
 };
 // ids de rol del mockup → claves del spec
@@ -70,10 +74,10 @@ describe('catálogo de permisos', () => {
     expect(permissionsFor('no_existe')).toEqual([]);
   });
 
-  it('ti_dev tiene los mismos permisos que ti_lead salvo changes:approve', () => {
+  it('ti_dev tiene los mismos permisos que ti_lead salvo aprobar cambios y la revisión de reparaciones (per_01)', () => {
     const lead = permissionsFor('ti_lead');
     const dev = permissionsFor('ti_dev');
-    expect(lead.filter((p) => !dev.includes(p))).toEqual(['changes:approve']);
+    expect(lead.filter((p) => !dev.includes(p))).toEqual(['repair_reviews:approve', 'repair_reviews:read_published', 'changes:approve']);
     expect(dev.filter((p) => !lead.includes(p))).toEqual([]);
   });
 

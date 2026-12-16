@@ -34,10 +34,11 @@ END $$;
 -- T2 migración del respaldo (solo conteos) -----------------------------------------------------------------------------
 DO $$
 BEGIN
-  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 191, 'T2 deben migrarse las 191 CURP válidas';
-  ASSERT (SELECT count(rfc) FROM public.collaborator_identity) = 188, 'T2 RFC válidos y sin repetir';
-  ASSERT (SELECT count(nss) FROM public.collaborator_identity) = 183, 'T2 NSS válidos y sin repetir';
-  ASSERT (SELECT count(*) FROM public.collaborator_health) = 178, 'T2 tipos de sangre normalizados';
+  -- conteos después de per_02 (16-dic: se borraron los 144 inactivos); al migrar eran 191 CURP, 188 RFC, 183 NSS y 178 tipos de sangre
+  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 83, 'T2 deben quedar las 83 CURP válidas de los activos';
+  ASSERT (SELECT count(rfc) FROM public.collaborator_identity) = 81, 'T2 RFC válidos y sin repetir';
+  ASSERT (SELECT count(nss) FROM public.collaborator_identity) = 82, 'T2 NSS válidos y sin repetir';
+  ASSERT (SELECT count(*) FROM public.collaborator_health) = 71, 'T2 tipos de sangre normalizados';
 END $$;
 SELECT count(*) AS identidades, count(rfc) AS con_rfc, count(nss) AS con_nss FROM public.collaborator_identity;
 
@@ -62,7 +63,7 @@ DECLARE r jsonb; y uuid := current_setting('t.y')::uuid; z uuid := current_setti
 BEGIN
   r := public.get_collaborator_personal_record(current_setting('t.x')::uuid);
   ASSERT r -> 'identity' ->> 'curp' IS NOT NULL, 'T4 RH no ve la CURP';
-  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 191, 'T4 RH no ve las identidades';
+  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 83, 'T4 RH no ve las identidades';
 
   BEGIN INSERT INTO public.collaborator_health VALUES (y, 'O+'); ASSERT false, 'T4 se capturó sangre sin consentimiento';
   EXCEPTION WHEN check_violation THEN NULL; END;

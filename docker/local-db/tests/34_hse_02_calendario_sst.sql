@@ -74,8 +74,11 @@ END $$;
 RESET ROLE;
 
 -- En la transición todo HSE entra como administrativo y conserva el registro de parques. FER simula el paso 4: su rol en
--- user_roles es hse y su cuenta sigue de técnico (sin registros); solo puede ligar el hospital.
+-- user_roles es hse y su cuenta sigue de técnico (sin registros); solo puede ligar el hospital. Romper la regla RN-CTA-04
+-- es justo lo que simula: se salta la guarda de user_roles (rol_01) solo para este cambio.
+SET LOCAL session_replication_role = replica;
 UPDATE public.user_roles SET role_key = 'hse' WHERE user_id = '5f4615a4-c138-49ba-9485-710f46b6fdc8';
+SET LOCAL session_replication_role = origin;
 SELECT set_config('request.jwt.claims', '{"sub":"5f4615a4-c138-49ba-9485-710f46b6fdc8","email":"fernando.vallejo@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$

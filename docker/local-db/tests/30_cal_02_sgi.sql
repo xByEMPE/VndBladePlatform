@@ -9,6 +9,10 @@
 
 BEGIN;
 
+-- Desde per_02 ANNY se quedó sin puesto (el suyo ya no existe): dentro de la prueba le toca uno vigente
+UPDATE public.collaborators SET job_position_id = (SELECT id FROM public.job_positions WHERE name = 'PLANNER DE PALAS Y VERTICALES')
+ WHERE user_id = '77443e72-4006-4a46-97b6-67c015761db9' AND job_position_id IS NULL;
+
 SELECT set_config('t.prueba', (SELECT user_id::text FROM public.staff_members WHERE email = 'prueba.nuevo@example.com'), true),
        set_config('t.puesto_anny', (SELECT job_position_id::text FROM public.collaborators WHERE user_id = '77443e72-4006-4a46-97b6-67c015761db9'), true),
        set_config('t.doc', 'bbbbbbbb-0000-5000-8000-000000000001', true),

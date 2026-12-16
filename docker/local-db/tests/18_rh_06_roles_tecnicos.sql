@@ -19,13 +19,17 @@ DO $$ BEGIN
            WHERE NOT private.is_technician_position(c.job_position_id)) = 0, 'T3 hay roles fuera del puesto técnico';
   ASSERT (SELECT count(*) FROM (SELECT collaborator_id FROM public.collaborator_technician_roles WHERE role_group = 'verticales'
            GROUP BY 1 HAVING count(*) > 1) x) = 0, 'T3 alguien quedó con dos niveles de verticales';
-  -- quien tenía Of Basic en su rol (con puesto técnico) conserva un nivel de verticales
+  -- quien tenía Of Basic en su rol (con puesto técnico) conserva un nivel de verticales (si sigue en la base: per_02
+  -- borró a los inactivos)
   ASSERT (SELECT count(*) FROM legacy_archive.collaborators_technician_role_pre_rh06 b
            WHERE legacy_archive.norm_key(b.technician_role) = legacy_archive.norm_key('Técnico de verticales Nivel Of Basic')
+             AND EXISTS (SELECT 1 FROM public.collaborators c WHERE c.id = b.id)
              AND private.is_technician_position(b.job_position_id)
              AND NOT EXISTS (SELECT 1 FROM public.collaborator_technician_roles t WHERE t.collaborator_id = b.id AND t.role_group = 'verticales')) = 0,
          'T4 se perdió algún nivel de verticales';
-  ASSERT (SELECT count(*) FROM legacy_archive.collaborators_technician_role_pre_rh06) = (SELECT count(*) FROM public.collaborators), 'T5 respaldo incompleto';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.collaborators c
+                      WHERE NOT EXISTS (SELECT 1 FROM legacy_archive.collaborators_technician_role_pre_rh06 b WHERE b.id = c.id)),
+         'T5 respaldo incompleto';
 END $$;
 
 -- Resultado de la migración (antes de que las pruebas toquen datos)
@@ -70,9 +74,11 @@ DO $$ DECLARE n int; BEGIN
   ASSERT n = 0, 'T10 el técnico borró roles';
 END $$;
 RESET ROLE;
--- T11: si un puesto deja de ser técnico, su gente queda en N/A (VISUS)
-DO $$ DECLARE visus uuid := (SELECT job_position_id FROM public.job_position_roles r JOIN public.job_positions j ON j.id = r.job_position_id
-                              WHERE r.role_key = 'repairer' AND j.company = 'VISUS' LIMIT 1);
+-- T11: si un puesto deja de ser técnico, su gente queda en N/A (un puesto técnico con gente; antes era VISUS, que ya no existe)
+DO $$ DECLARE visus uuid := (SELECT r.job_position_id FROM public.job_position_roles r
+                              WHERE r.role_key = 'repairer'
+                                AND EXISTS (SELECT 1 FROM public.collaborators c WHERE c.job_position_id = r.job_position_id)
+                              ORDER BY r.job_position_id LIMIT 1);
   persona uuid; BEGIN
   SELECT id INTO persona FROM public.collaborators WHERE job_position_id = visus LIMIT 1;
   INSERT INTO public.collaborator_technician_roles (collaborator_id, role_code) VALUES (persona, 'reparacion_palas') ON CONFLICT DO NOTHING;

@@ -55,13 +55,13 @@ BEGIN
 
   INSERT INTO storage.objects (bucket_id, name) VALUES ('certificates', f || '/DC3-0001.pdf'), ('certificates', j || '/DC3-0002.pdf');
 
-  -- plan del año siguiente: RH lo arma pero no lo autoriza
+  -- plan del año siguiente: RH lo arma; registrar la autorización exige decir cómo autorizó Dirección (RN-RH-15, per_01)
   INSERT INTO public.training_plans (plan_year) VALUES (current_setting('t.anio')::smallint);
   INSERT INTO public.training_plan_items (plan_year, course_code, collaborator_id, planned_month)
   VALUES (current_setting('t.anio')::smallint, 'trabajo_alturas', f, 2);
   BEGIN UPDATE public.training_plans SET approved_at = now() WHERE plan_year = current_setting('t.anio')::smallint;
-    ASSERT false, 'T2 RH autorizó el plan';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+    ASSERT false, 'T2 RH autorizó el plan sin comentario';
+  EXCEPTION WHEN check_violation THEN NULL; END;
 END $$;
 RESET ROLE;
 
@@ -74,12 +74,14 @@ DO $$ BEGIN
            WHERE plan_year = current_setting('t.anio')::smallint), 'T3 no se selló quién autorizó';
 END $$;
 RESET ROLE;
-SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
+-- Quien captura cursos pero no autoriza (TI) ya no cambia el plan autorizado. RH sí puede desde per_01: registra lo que
+-- Dirección decide (RN-RH-15).
+SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
   BEGIN INSERT INTO public.training_plan_items (plan_year, course_code, collaborator_id, planned_month)
         VALUES (current_setting('t.anio')::smallint, 'trabajo_alturas', current_setting('t.jose')::uuid, 3);
-    ASSERT false, 'T3 RH cambió un plan autorizado';
+    ASSERT false, 'T3 quien no autoriza cambió un plan autorizado';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;

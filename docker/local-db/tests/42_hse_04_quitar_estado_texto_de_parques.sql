@@ -33,7 +33,9 @@ END $$;
 RESET ROLE;
 
 INSERT INTO public.hospitals (id, name, address) VALUES ('abababab-0000-5000-8000-000000000001', 'HGZ de prueba', 'Calle 1');
+SET LOCAL session_replication_role = replica;  -- FER simula el paso 4 (rompe RN-CTA-04 a propósito): se salta la guarda de user_roles
 UPDATE public.user_roles SET role_key = 'hse' WHERE user_id = '5f4615a4-c138-49ba-9485-710f46b6fdc8';
+SET LOCAL session_replication_role = origin;
 SELECT set_config('request.jwt.claims', '{"sub":"5f4615a4-c138-49ba-9485-710f46b6fdc8","email":"fernando.vallejo@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$

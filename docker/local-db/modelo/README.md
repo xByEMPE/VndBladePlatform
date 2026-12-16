@@ -67,7 +67,16 @@ Con ops_02 están en Docker las 90 tablas nuevas y las 29 columnas nuevas del sp
 |---|---|---|---|
 | 1 Vehículos: 5 columnas de texto | `supabase/proposals/veh_02_quitar_columnas_de_texto.sql` | `docker/local-db/tests/41_veh_02_quitar_columnas_de_texto.sql` | Aplicado 2026-12-16 |
 | 2 `wind_farms.state` (con el front de parques) | `supabase/proposals/hse_04_quitar_estado_texto_de_parques.sql` | `docker/local-db/tests/42_hse_04_quitar_estado_texto_de_parques.sql` | Aplicado 2026-12-16 (las pruebas 21 y 34 ya usan `state_code`). Front: guarda `state_code` (lista de los 32 estados) y lee `...mx_states(state:name)` |
-| 3 `staff_members.role_key` y `allowed_modules` (= paso 4 de roles) | — | — | Pendiente |
+| 3 `staff_members.role_key` y `allowed_modules` | `supabase/proposals/rol_01_quitar_role_key_y_modulos.sql` | `docker/local-db/tests/43_rol_01_quitar_role_key_y_modulos.sql` | Aplicado 2026-12-16. El rol sale solo de `user_roles` (un rol por cuenta, RN-PER-02); una guarda en `user_roles` mantiene RN-CTA-04 y RN-CTA-06. El rol grueso y el sub-rol siguen (paso 4 de §1.4) |
+
+Las 8 columnas que se reemplazan ya no están en Docker.
+
+**Permisos y catálogos validados por Operaciones y Enrique** (Excel `docs/validacion/permisos_por_rol_2026-12-16.xlsx`):
+
+| Borrador | Prueba | Estado |
+|---|---|---|
+| `supabase/proposals/per_01_permisos_validados.sql` (permisos, `vehicles:write`, puestos y su rol, comentario obligatorio cuando RH registra lo que autoriza Dirección; `training_plans.approval_comment`) | `docker/local-db/tests/44_per_01_permisos_validados.sql` | Aplicado 2026-12-16. `catalog.js` tiene la misma lista (la prueba 19 lo compara) |
+| `supabase/proposals/per_02_borrar_puestos_e_inactivos.sql` (144 colaboradores inactivos con su historia, 24 puestos que ya no existen, VISUS) | `docker/local-db/tests/45_per_02_borrar_puestos_e_inactivos.sql` | Aplicado 2026-12-16. **Sin vuelta atrás**: 11 activos quedaron sin puesto (RH les asigna uno), 715 proyectos sin supervisor; los 25 proyectos de VISUS quedan sin contratista |
 
 La prueba 19 compara los permisos con `catalog.js` e ignora los módulos y roles que agregan los bloques posteriores
 (módulos `personal_data`, `staffing`, `leave`, `equipment`, `warehouse`; roles `direccion`, `almacen`, `hse_aux`; parámetro `inventory_overdraw_blocked`): al agregar otro, se suma a esa lista.
