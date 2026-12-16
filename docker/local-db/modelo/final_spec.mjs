@@ -255,4 +255,4 @@ export const APP_TABLES = ['downtime_reasons', 'daily_report_downtimes', 'safety
   'team_material_consumption_items'];
 export const TITLE_SCOPE = 'RH, Calidad, HSE, Operaciones, App de campo, Vehículos y Almacén';
 export const TITLE_NOTE = 'Requisitos finales de las 4 áreas, respuestas de Enrique, libro de KPI y tablas de la app de campo (2026-12-15). ' +
-  'Vista de simulación: todo como si estuviera aprobado; en Docker están aplicados rh_05, rh_06, base_01 y base_02';
+  'Vista de simulación: todo como si estuviera aprobado; en Docker están aplicados base_01 a base_03, app_01, app_02, rh_05 a rh_11 y cal_01 (2026-12-16)';

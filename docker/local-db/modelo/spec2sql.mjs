@@ -252,6 +252,109 @@ const BLOCKS = {
       },
     },
   },
+  // Calidad, parte 2: control documental del SGI (RU2) y documentos HSE (área separada). Vigente y obsoleta se calculan.
+  cal02: {
+    tables: ['sgi_processes', 'controlled_documents', 'controlled_document_versions'],
+    adjust: {
+      sgi_processes: {
+        cols: {
+          code: { check: "code ~ '^\\S+$'" }, area: { check: "area IN ('calidad', 'hse')" },
+          code_prefix: { check: "code_prefix ~ '^\\S+$'" }, approver_job_position_id: { onDelete: 'SET NULL' },
+        },
+        extra: ['UNIQUE (code, area)'],
+      },
+      controlled_documents: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, area: { check: "area IN ('calidad', 'hse')" }, process_code: { fk: false },
+          code: { check: "code ~ '^\\S+$'" },
+          kind: { check: "kind IN ('manual', 'politica', 'procedimiento', 'instructivo', 'formato', 'plan', 'programa', 'registro', 'otro')" },
+        },
+        extra: ['FOREIGN KEY (process_code, area) REFERENCES public.sgi_processes (code, area) ON UPDATE CASCADE'],
+      },
+      controlled_document_versions: {
+        cols: {
+          revision_no: { check: 'revision_no >= 0' }, file_id: { unique: true },
+          status: { default: "'BORRADOR'", check: "status IN ('BORRADOR', 'EN_REVISION', 'APROBADO', 'RECHAZADO')" },
+          approved_by: { onDelete: 'SET NULL' },
+        },
+        extra: ["CHECK ((status = 'BORRADOR') = (submitted_at IS NULL))",
+          "CHECK ((status = 'APROBADO') = (approved_at IS NOT NULL))",
+          "CHECK ((status = 'RECHAZADO') = (nullif(btrim(rejection_comment), '') IS NOT NULL))"],
+      },
+    },
+  },
+  // Calidad, parte 3: indicadores (libro de KPI), foto del mes, reporte mensual a Dirección y sus firmas.
+  cal03: {
+    tables: ['kpi_definitions', 'kpi_monthly_snapshots', 'kpi_monthly_reports', 'kpi_report_signoffs'],
+    adjust: {
+      kpi_definitions: {
+        cols: {
+          code: { check: "code ~ '^(CAL|SEG)-[0-9]{2}$'" }, area: { check: "area IN ('calidad', 'hse')" },
+          direction: { check: "direction IN ('mayor_mejor', 'menor_mejor')" }, multiplier: { check: 'multiplier > 0' },
+          capture_mode: { check: "capture_mode IN ('calculado', 'manual')" },
+        },
+        extra: ["CHECK (target IS NULL OR warning_threshold IS NULL OR CASE direction WHEN 'mayor_mejor' THEN warning_threshold <= target ELSE warning_threshold >= target END)"],
+      },
+      kpi_monthly_snapshots: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, kpi_code: { onUpdate: 'CASCADE' },
+          period_month: { check: "period_month = date_trunc('month', period_month)::date" },
+          numerator: { check: 'numerator >= 0' }, denominator: { check: 'denominator >= 0' }, multiplier: { check: 'multiplier > 0' },
+          captured_by: { onDelete: 'SET NULL' }, computed_at: { default: 'now()' },
+        },
+        extra: ['UNIQUE NULLS NOT DISTINCT (kpi_code, period_month, company_id, wind_farm_id, service_id)'],
+      },
+      kpi_monthly_reports: {
+        cols: { period_month: { check: "period_month = date_trunc('month', period_month)::date" }, created_at: { default: 'now()' } },
+      },
+      kpi_report_signoffs: {
+        cols: {
+          period_month: { onDelete: 'CASCADE' }, role: { check: "role IN ('elaboro_calidad', 'elaboro_hse', 'aprobo_direccion')" },
+          signed_at: { default: 'now()' },
+        },
+      },
+    },
+  },
+  // Calidad, parte 4: no conformidades de Calidad y HSE, causa raíz, acciones, evidencias, reprogramaciones y quejas.
+  cal04: {
+    tables: ['nonconformity_origins', 'nonconformities', 'nonconformity_causes', 'corrective_actions', 'corrective_action_files',
+      'corrective_action_reschedules', 'customer_complaints'],
+    adjust: {
+      nonconformity_origins: {
+        cols: { code: { check: "code ~ '^[a-z][a-z0-9_]*$'" }, area: { check: "area IN ('calidad', 'hse', 'ambas')" } },
+      },
+      nonconformities: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, area: { check: "area IN ('calidad', 'hse')" }, origin_code: { onUpdate: 'CASCADE' },
+          root_cause_method: { check: "root_cause_method IN ('cinco_porques', 'ishikawa')" },
+          verified_by: { onDelete: 'SET NULL' }, client_validated_by: { onDelete: 'SET NULL' }, kpi_code: { onUpdate: 'CASCADE' },
+        },
+        extra: ['UNIQUE (area, folio)', 'CHECK (closed_at IS NULL OR verified_on IS NOT NULL)',
+          'CHECK (verified_on IS NULL OR verified_on >= detected_on)',
+          'CHECK (client_validated_on IS NULL OR evidence_sent_at IS NOT NULL)',
+          'CHECK (client_validated_by IS NULL OR client_validated_on IS NOT NULL)'],
+      },
+      nonconformity_causes: {
+        cols: {
+          nonconformity_id: { onDelete: 'CASCADE' }, seq: { check: 'seq >= 1' },
+          category: { check: "category IN ('mano_de_obra', 'metodo', 'material', 'maquinaria', 'medicion', 'medio_ambiente')" },
+        },
+      },
+      corrective_actions: {
+        cols: { id: { default: 'gen_random_uuid()' } },
+      },
+      corrective_action_files: {
+        cols: { action_id: { onDelete: 'CASCADE' }, file_id: { unique: true } },
+      },
+      corrective_action_reschedules: {
+        cols: { id: { default: 'gen_random_uuid()' }, action_id: { onDelete: 'CASCADE' }, created_at: { default: 'now()' } },
+        extra: ['CHECK (new_due_on <> previous_due_on)', "CHECK (btrim(justification) <> '')"],
+      },
+      customer_complaints: {
+        cols: { id: { default: 'gen_random_uuid()' } },
+      },
+    },
+  },
   // App de campo, parte 2: las 9 tablas que escribe la app, tal cual el PDF. Los ids los genera el teléfono (sin DEFAULT).
   // Las columnas que el PDF repite (proyecto) se amarran con FK compuestas para que no se contradigan.
   app02: {

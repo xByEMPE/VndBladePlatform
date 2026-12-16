@@ -1,4 +1,4 @@
--- cal_01_informes.sql  (BORRADOR — no aplicado)
+-- cal_01_informes.sql  (APLICADO en avances-norm-db el 2026-12-16; pruebas 18 a 29 en verde)
 -- Bloque 4 (Calidad), parte 1: informes. docs/MODELO_DATOS_PORTAL.md §6.3; docs/REGLAS_DE_NEGOCIO.md RN-CAL-01, 02, 03, 07,
 -- 09, RN-SRV-08 y RN-KPI-13.
 -- SOLO Docker (ensayo en avances-norm-db). Nunca se aplica en Supabase nube.

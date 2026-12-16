@@ -28,9 +28,9 @@ node spec2sql.mjs base
 node spec_vs_db.mjs salida_prueba.txt stored_files,role_keys,user_roles,app_modules,module_actions,role_permissions,client_platforms,business_parameters staff_members.collaborator_id,companies.client_platform_code
 ```
 
-La versión en Drive («diagrama relacional V5.drawio», con las tablas del PDF de la app tal cual) lleva además el título y dos notas acomodados a
-mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs`. Lo demás es idéntico a lo que genera
-`update_unified.mjs`.
+La versión en Drive («diagrama relacional V6.drawio», con las tablas del PDF de la app tal cual y `company_contacts.user_id`) lleva además el título y dos notas acomodados a
+mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs` desde la versión anterior. Lo demás es idéntico a lo que genera
+`update_unified.mjs`. Ojo: `TITLE_NOTE` en `final_spec.mjs` dice qué bloques están aplicados; se actualiza en cada versión.
 
 ## Bloques aplicados en `avances-norm-db`
 
@@ -46,9 +46,10 @@ mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs`. Lo demás
 | 3 RH, parte 3 (capacitaciones) | `supabase/proposals/rh_09_capacitaciones.sql` | `docker/local-db/tests/26_rh_09_capacitaciones.sql` | Aplicado 2026-12-15 |
 | 3 RH, parte 4 (vacaciones) | `supabase/proposals/rh_10_vacaciones.sql` | `docker/local-db/tests/27_rh_10_vacaciones.sql` | Aplicado 2026-12-15 |
 | 3 RH, parte 5 (equipo y uniforme) | `supabase/proposals/rh_11_equipo_y_uniforme.sql` | `docker/local-db/tests/28_rh_11_equipo_y_uniforme.sql` | Aplicado 2026-12-15 |
-| 4 Calidad, parte 1 (informes) | `supabase/proposals/cal_01_informes.sql` | `docker/local-db/tests/29_cal_01_informes.sql` | **Borrador, sin aplicar** (en seco: 29 y 18–28 en verde) |
-
-`final_spec.mjs` ya trae `company_contacts.user_id` (cal_01, D8): el diagrama V6 se genera al aplicar cal_01.
+| 4 Calidad, parte 1 (informes) | `supabase/proposals/cal_01_informes.sql` | `docker/local-db/tests/29_cal_01_informes.sql` | Aplicado 2026-12-16 |
+| 4 Calidad, parte 2 (SGI y documentos HSE) | `supabase/proposals/cal_02_sgi.sql` | `docker/local-db/tests/30_cal_02_sgi.sql` | Aplicado 2026-12-16 |
+| 4 Calidad, parte 3 (indicadores) | `supabase/proposals/cal_03_indicadores.sql` | `docker/local-db/tests/31_cal_03_indicadores.sql` | Aplicado 2026-12-16 |
+| 4 Calidad, parte 4 (no conformidades) | `supabase/proposals/cal_04_no_conformidades.sql` | `docker/local-db/tests/32_cal_04_no_conformidades.sql` | Aplicado 2026-12-16 |
 
 La prueba 19 compara los permisos con `catalog.js` e ignora los módulos y roles que agregan los bloques posteriores
 (módulos `personal_data`, `staffing`, `leave`, `equipment`; roles `direccion`, `almacen`, `hse_aux`): al agregar otro, se suma a esa lista.

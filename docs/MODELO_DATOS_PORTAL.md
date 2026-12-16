@@ -14,11 +14,12 @@ anteriores. El rol y la vista de Almacén siguen en [`ROL_ALMACEN.md`](ROL_ALMAC
 (§6.7).
 
 **Diagrama relacional:**
-[diagrama relacional V5.drawio](https://app.diagrams.net/#G1n5XNtdOm9hlfgYti1KmpUSr7rB6Nx8wQ),
-en la carpeta *Normalizado* de Drive: 169 tablas y 304 relaciones, con todas las columnas. Incluye el ajuste de roles, el
+[diagrama relacional V6.drawio](https://app.diagrams.net/#G1pUci1AvxZCtt_V1Mf8OmWad-CL7IOqiH),
+en la carpeta *Normalizado* de Drive: 169 tablas y 305 relaciones, con todas las columnas. Incluye el ajuste de roles, el
 libro de KPI, las respuestas de Enrique, las definiciones del 15-dic, el Excel de Almacén 2027, el Calendario SST, el
-formato del reporte mensual, el tablero semanal de Operaciones y las **tablas de la app de campo**. Conserva el título y
-las notas que se acomodaron a mano en la V2. Se genera desde `docker/local-db/modelo/` (spec + generador).
+formato del reporte mensual, el tablero semanal de Operaciones, las **tablas de la app de campo** y, desde el 16-dic, la
+liga de la cuenta del cliente con su contacto (`company_contacts.user_id`, cal_01). Conserva el título y las notas que se
+acomodaron a mano en la V2. Se genera desde `docker/local-db/modelo/` (spec + generador). La V5 queda obsoleta.
 
 **Reglas de negocio:** [`REGLAS_DE_NEGOCIO.md`](REGLAS_DE_NEGOCIO.md) (roles, flujo del servicio, Almacén y app de campo).
 
@@ -33,7 +34,7 @@ evidencias de seguridad y el combustible de la app todavía no están definidos.
   capacitaciones, vacaciones, informes con versiones, control documental, no conformidades, accesos, vehículos, almacén y
   lo que captura la app de campo (10 tablas del PDF, §6.8).
 - **Se reutilizan más de 25 tablas existentes** (§4):
-  - **28 columnas nuevas.**
+  - **29 columnas nuevas.**
   - **2 columnas pasan a ser FK** a un catálogo.
   - **8 columnas se reemplazan** por estructuras normalizadas. `vehicles` tiene 0 registros, así que no hay nada que migrar.
 - **Las respuestas finales quitaron 9 tablas** del análisis anterior (§2; 2 de ellas eran pendientes): requisiciones y
@@ -118,7 +119,7 @@ evidencias de seguridad y el combustible de la app todavía no están definidos.
 | `user_modules` | Módulos extra por usuario | `module_code` → **FK** `app_modules` |
 | `companies` | Clientes, aseguradoras y arrendadoras | **+ `client_platform_code`** |
 | `company_roles` | Tipo de empresa | Valores nuevos: `insurer`, `vehicle_rental` (hoy: client, group, oem) |
-| `company_contacts` | Quien califica el servicio; validación del cliente en NC | — |
+| `company_contacts` | Quien califica el servicio; validación del cliente en NC; cuenta del cliente | **+ `user_id`** (UQ FK `auth.users`): liga la cuenta del cliente con su contacto y, por él, con su empresa: el cliente ve y firma los informes aceptados de los proyectos de su empresa (cal_01, 16-dic). Solo TI la cambia y solo hacia cuentas con rol cliente. `project_access` sigue siendo el acceso a los proyectos de drones (`projects`). |
 | `projects_backoffice` | Servicio: informes, NC, firmas, requisiciones, planificación, vehículos | **+ `sales_order_folio`** (UQ): folio de la OV de ODOO. **Aprobado comercial = OC validada y OV generada** (Enrique). El flujo de confirmación (RF4.6) usa su `workflow_state`. **+ `service_line`, `daily_work_minutes`, `work_weekdays`** (smallint[], ISO 1–7), **`time_zone`** (por omisión `America/Mexico_City`) y **`field_app`** (`NUEVA` marca los proyectos de la app), como los pide la app. |
 | `project_teams` | Equipo de técnicos de un proyecto: renglón del tablero semanal, material (Almacén), camioneta y nota semanal | **+ `mobilized_on`, `demobilized_on`**: fechas de movilización y desmovilización del equipo, aparte del inicio y término del servicio (Operaciones, 15-dic). `name` ya guarda «Equipo 1» o «Equipo + líder»; el líder sale de `project_technicians.is_leader`. |
 | `project_technicians` | Asignación de técnicos | **+ `access_status`, `access_status_note`, `access_requested_at`, `access_released_at`, `access_docs_complete_at_request`** (los edita el Gestor documental; las fechas miden SEG-04 y SEG-05) |
@@ -246,23 +247,23 @@ Notación: **PK** llave primaria · **FK** foránea · **UQ** única · *calcula
 | Tabla | Columnas | Notas |
 |---|---|---|
 | `service_reports` | **PK** id · project_id · repair_damage_id **UQ** · report_type · folio **UQ** · due_on · created_at | Informe de reparación, de inspección o checklist de mantenimiento (Enrique, RF5.3). **Exactamente uno** de `project_id` o `repair_damage_id` (CHECK): en reparación de palas hay **un informe por reparación** y el proyecto, el WTG y el equipo salen de `repair_damages`; en los demás servicios, uno por proyecto (Operaciones, 15-dic). Así el proyecto no se guarda dos veces. Cliente, parque y mes **por fecha del servicio** salen del proyecto. `due_on` = fecha comprometida de entrega (CAL-05). |
-| `service_report_versions` | **PK** (report_id, version_no) · status · file_id · created_by · created_at · released_by · released_at · client_signed_by · client_signed_at · client_signature_file_id | Estados (Cal P2): enviado a revisión, revisión del coordinador de palas, enviado a Calidad, revisión de Calidad, aceptado o rechazado. **Libera Calidad.** El cliente firma en la plataforma. Liberado = inmutable; una corrección crea versión nueva. |
+| `service_report_versions` | **PK** (report_id, version_no) · status · file_id · created_by · created_at · released_by · released_at · client_signed_by · client_signed_at · client_signature_file_id | Estados (Cal P2): enviado a revisión, revisión del coordinador de palas, enviado a Calidad, revisión de Calidad, aceptado o rechazado. **Libera Calidad.** El cliente firma en la plataforma con `sign_service_report` (una vez por versión aceptada). Liberado = inmutable; una corrección crea versión nueva, solo después de un rechazo. Archivos en el bucket `service-reports/{informe}/{versión}/…`. La organización por cliente, año y mes es la función `service_report_index()`. **Aplicado** en Docker (cal_01, 16-dic). |
 | `service_report_observations` | **PK** id · (report_id, version_no) · comment · raised_by · raised_at · resolved_at | Observaciones a nivel de informe. No se valida con observaciones abiertas. |
 | `service_ratings` | **PK** id · project_id · rated_by → company_contacts · score · rated_on · comment | Sección nueva del portal para la calificación del cliente. |
 | `sgi_processes` | **PK** code · name · area · code_prefix **UQ** · approver_job_position_id | La **codificación la define Calidad** (Cristalina) en el portal: configura el prefijo de cada proceso o captura el código. El sistema solo valida que no se repita y respeta los códigos existentes (Enrique, 15-dic). |
 | `controlled_documents` | **PK** id · area · process_code · code **UQ** · title · kind | Calidad y HSE en módulos separados (HSE P9). |
-| `controlled_document_versions` | **PK** (document_id, revision_no) · file_id · status · submitted_at · approved_by · approved_at · rejection_comment | «Vigente» y «obsoleta» *calculados*. Listado maestro = vista, exportable a Excel, PDF y Word. |
+| `controlled_document_versions` | **PK** (document_id, revision_no) · file_id · status · submitted_at · approved_by · approved_at · rejection_comment | Borrador → en revisión → aprobada o rechazada (con comentario). Aprueba el puesto aprobador del proceso o, sin puesto, el rol quality o hse (hse_aux no aprueba). «Vigente» y «obsoleta» *calculados* en la vista `controlled_document_revisions`; listado maestro = sus vigentes, exportable a Excel, PDF y Word. Archivos en `sgi-documents/{documento}/{revisión}/…`. **Aplicado** en Docker (cal_02, 16-dic). Tipos de documento por confirmar con Calidad. |
 | `nonconformity_origins` | **PK** code · name · area | Incluye **retrabajo**: un retrabajo cuenta negativo en la calificación (Enrique, RF5.1). |
 | `nonconformities` | **PK** id · area · folio (**UQ** con area) · origin_code · project_id · company_id · description · detected_on · reported_by · containment · root_cause_method · response_due_on · evidence_sent_at · verified_by · verified_on · client_validated_by · client_validated_on · kpi_code · closed_at | Calidad y HSE. `kpi_code` liga la NC al indicador en rojo que la originó (RN-KPI-07) y alimenta las «acciones abiertas» del reporte mensual. No se cierra sin verificación. HSE **solo registra** la validación del cliente. Se notifica el mismo día. Las tres fechas nuevas miden la NC del cliente en dos tramos: `response_due_on` + `evidence_sent_at` = plazo propio (SEG-02); `evidence_sent_at` → `client_validated_on` = días del cliente (SEG-10). |
 | `nonconformity_causes` | **PK** (nonconformity_id, seq) · category · cause_text | Formato guiado: 5 porqués (orden) e Ishikawa (categoría). |
 | `corrective_actions` | **PK** id · nonconformity_id · description · responsible_id → collaborators · due_on · completed_on | |
 | `corrective_action_files` | **PK** (action_id, file_id) | Evidencias. |
-| `corrective_action_reschedules` | **PK** id · action_id · previous_due_on · new_due_on · justification · authorized_by · created_at | Reprograma Calidad. La fecha original *se calcula*. |
-| `customer_complaints` | **PK** id · company_id · project_id · received_on · description · nonconformity_id | No toda queja abre NC. |
-| `kpi_definitions` | **PK** code · area · name · unit · direction · multiplier · capture_mode · target · warning_threshold · standard_ref | 21 indicadores del libro de KPI (15-dic-2026): CAL-01 a CAL-11 y SEG-01 a SEG-10. Todos son numerador ÷ denominador (× `multiplier`: 100 en quejas por cada 100 servicios, 200,000 h en TRIR). `direction`: mayor o menor es mejor. `capture_mode`: calculado del portal o capturado a mano. Meta = verde, umbral = límite del amarillo; los editan Calidad y HSE. Metas confirmadas el 15-dic: 100% donde más es mejor, 0 donde menos es mejor, 5 en la calificación (escala 1–5). |
+| `corrective_action_reschedules` | **PK** id · action_id · previous_due_on · new_due_on · justification · authorized_by · created_at | Reprograma la cabeza del área (Calidad en las NC de Calidad, la jefa de QHSE en las de HSE) con justificación; mueve la fecha de la acción. La fecha original *se calcula* (vista `corrective_action_status`). |
+| `customer_complaints` | **PK** id · company_id · project_id · received_on · description · nonconformity_id | No toda queja abre NC; si la abre, se liga a una NC de origen cliente del mismo cliente. **Aplicado** en Docker con todas las tablas de NC (cal_04, 16-dic): folio `NC-CAL-AAAA-NNN` / `NC-HSE-AAAA-NNN`, etapa en la vista `nonconformity_status`, aviso en la campana, evidencias en `nc-evidence`. |
+| `kpi_definitions` | **PK** code · area · name · unit · direction · multiplier · capture_mode · target · warning_threshold · standard_ref | 21 indicadores del libro de KPI (15-dic-2026): CAL-01 a CAL-11 y SEG-01 a SEG-10. Todos son numerador ÷ denominador (× `multiplier`: 100 en quejas por cada 100 servicios, 200,000 h en TRIR). `direction`: mayor o menor es mejor. `capture_mode`: calculado del portal o capturado a mano. Meta = verde, umbral = límite del amarillo; los editan Calidad y HSE. Metas confirmadas el 15-dic: 100% donde más es mejor, 0 donde menos es mejor, 5 en la calificación (escala 1–5). Los porcentajes llevan multiplicador 100 (meta y umbral como en el libro: 100 y 90). El multiplicador de SEG-03 sigue a `business_parameters.trir_base_hours`, para no guardar la base del TRIR dos veces. **Aplicado** en Docker (cal_03, 16-dic). |
 | `kpi_monthly_snapshots` | **PK** id · kpi_code · period_month · company_id · wind_farm_id · service_id · numerator · denominator · multiplier · target · warning_threshold · comment · captured_by · computed_at | **UQ** (indicador, mes, cliente, parque, servicio). Foto del mes cerrado: guarda los dos datos y la meta y el umbral de ese mes, para que el color no cambie si después se mueve la meta. El valor se calcula de la foto. Los indicadores manuales se capturan aquí. `comment` = «Comentario / acción» del reporte mensual. |
 | `kpi_monthly_reports` | **PK** period_month · key_message · relevant_facts · file_id · created_at | Reporte mensual a Dirección con el formato que mandaron (15-dic): resumen ejecutivo, tablas de Calidad y HSE, hechos relevantes, acciones abiertas y firmas. Los conteos, resultados y acumulados se calculan de las fotos; aquí solo va lo que se escribe. |
-| `kpi_report_signoffs` | **PK** (period_month, role) · signed_by · signed_at | Firmas del reporte: elaboró Calidad, elaboró HSE, revisó y aprobó Dirección (`role`). |
+| `kpi_report_signoffs` | **PK** (period_month, role) · signed_by · signed_at | Firmas del reporte: elaboró Calidad, elaboró HSE, revisó y aprobó Dirección (`role`). Dirección firma al final; con su firma el mes queda cerrado y ni las fotos ni el reporte cambian por el portal. Valor, semáforo y acumulado: vista `kpi_monthly_results`. |
 
 ### 6.4 HSE — 10
 
@@ -460,7 +461,7 @@ Las tablas del borrador anterior (`downtime_reasons`, `daily_report_downtimes`, 
 | Almacén | 10 | 3 |
 | **Total** | **90** | **22** |
 
-**Columnas en tablas existentes:** 28 nuevas, 2 pasan a FK y 8 se reemplazan.
+**Columnas en tablas existentes:** 29 nuevas, 2 pasan a FK y 8 se reemplazan.
 
 **Cambio de conteo frente al borrador anterior (65 + 3 pendientes):**
 
@@ -497,6 +498,7 @@ Las tablas del borrador anterior (`downtime_reasons`, `daily_report_downtimes`, 
 | App: ¿qué es `materials.blade_category`? Hoy `materials.category` ya distingue consumible, sustancia, herramienta y tela | Documento de la app |
 | App: ¿son 10 u 11 tipos de foto? El documento dice 10 y en Docker hay 11 (el 11 es «Bote: lote y caducidad») | Documento de la app |
 | Si Calidad rechaza un proceso de un daño ya finalizado, ¿quién reabre el daño? | Documento de la app |
+| Front: pantalla para que TI ligue la cuenta del cliente con su contacto (en Docker, 5 de 9 cuentas de cliente no se ligaron por correo) | cal_01 (D8) |
 
 ## 11. Observaciones sobre tablas existentes (ya contempladas en Normalización.xlsx)
 
@@ -518,7 +520,9 @@ restringirlo por acción.
 2. **App de campo:** lo que la app necesita para conectarse (columnas en proyectos, servicios, parques, daños y
    materiales; días no laborables; las 10 tablas del PDF, §6.8). Va antes porque el equipo de la app ya lo espera.
 3. **RH** en el orden de RH (P11): RU1 expediente → RU6 → RU2 → RU5 → RU3 → RU4.
-4. **Calidad** en su orden: informes → organización → SGI → NC → indicadores.
+4. **Calidad** en 4 borradores: cal_01 informes y su organización (**aplicado** 16-dic) → cal_02 SGI y documentos HSE
+   (**aplicado** 16-dic) → cal_03 indicadores (**aplicado** 16-dic) →
+   cal_04 NC (**aplicado** 16-dic; los indicadores van antes que NC por la FK `kpi_code`). **Bloque Calidad completo.**
 5. **HSE** (P13): RU1 accesos → RU4 NC (reusa Calidad) → RU5.
 6. **Almacén.**
 7. **Vehículos.**

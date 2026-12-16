@@ -298,7 +298,7 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-CAL-03 🆕 | Los informes se organizan por cliente, año y mes **de la fecha del servicio**, y dentro por parque y tipo de servicio. | Calculado |
 | RN-CAL-04 🆕 | Documentos del SGI: la **codificación la define Calidad** (Cristalina) en el portal, y el código no se repite ni cambia en los documentos existentes (Enrique, 15-dic). Nunca hay dos versiones vigentes. Las obsoletas se conservan. El listado maestro se exporta a Excel, PDF y Word. | BD |
 | RN-CAL-05 🆕 | **No conformidades:**<br>• Folio automático por área.<br>• Una queja abre NC solo si no se cumplió lo pactado o hay faltas graves de seguridad o de proceso.<br>• Ciclo: contención → causa raíz guiada → acción → verificación.<br>• No se cierra sin verificación. | BD |
-| RN-CAL-06 🆕 | La NC se notifica **el mismo día**. Reprogramar una fecha la autoriza Calidad, con justificación, y conserva la fecha original. | BD |
+| RN-CAL-06 🆕 | La NC se notifica **el mismo día**. Reprogramar una fecha la autoriza la cabeza del área, con justificación, y conserva la fecha original: Calidad en las NC de Calidad y la jefa de HSE en las de HSE. QHSE se divide en el portal en Calidad y HSE (16-dic). | BD |
 | RN-CAL-07 🆕 | La calificación del cliente se levanta en una sección del portal; un **retrabajo** cuenta negativo. Un mes cerrado de indicadores no cambia. | BD |
 | RN-CAL-08 🆕 | Solo Calidad modifica su información; Dirección la consulta. | BD |
 | RN-CAL-09 🆕 | En reparación de palas hay **un informe por reparación**: un WTG puede tener n daños, cada uno con su informe. En los demás servicios, uno por proyecto. Un informe pertenece a una reparación o a un proyecto, nunca a los dos (Operaciones, 15-dic). | BD |
