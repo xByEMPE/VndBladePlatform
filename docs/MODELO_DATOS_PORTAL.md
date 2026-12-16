@@ -344,10 +344,10 @@ Un solo almacén (Enrique, 15-dic).
 | `warehouse_receipt_items` | **PK** (receipt_id, material_id) · quantity | |
 | `team_material_movements` | **PK** id · kind · from_team_id · to_team_id · received_by_collaborator_id · moved_on · recorded_by · notes · created_at | `asignacion` y `adicional` (almacén → equipo), `sobrante` (equipo → equipo de otro proyecto), `devolucion` (equipo → almacén). `recorded_by` = quien entrega (Almacén) y `received_by_collaborator_id` = técnico que recibe, como «Entregado» y «Recibido» del Excel. En un equipo de 1 o 2 técnicos, las herramientas quedan a cargo de quien las recibe; con más de 2, del equipo (Enrique). |
 | `team_material_movement_items` | **PK** (movement_id, line_no) · material_id · lot_number · quantity | Herramientas y consumibles van **por cantidad** (Enrique). `lot_number` = lote del Excel («Num de serie/Lote»); el número de serie del EPP va por pieza. **UQ** (movement_id, material_id, lot_number). |
-| `team_material_movement_pieces` | **PK** (movement_id, equipment_id) | El **EPP con certificado se controla por pieza** (Enrique): qué piezas, con su número de serie, viajan en cada movimiento. Su número debe coincidir con la cantidad del renglón. Dónde está hoy cada pieza = su último movimiento (*calculado*). |
+| `team_material_movement_pieces` | **PK** (movement_id, equipment_id) | El **EPP con certificado se controla por pieza** (Enrique): qué piezas, con su número de serie, viajan en cada movimiento. Su número debe coincidir con la cantidad del renglón. Dónde está hoy cada pieza = su último movimiento (*calculado*). **Aplicado** en Docker con los movimientos y sus renglones (alm_02, 16-dic): saldos por equipo y técnico, control semanal, ubicación de piezas y pendientes de devolver en vistas; aviso del consumo excedido; parámetro `inventory_overdraw_blocked` (0 durante la carga inicial). |
 | `inventory_adjustment_reasons` | **PK** code · name **UQ** | Merma, daño, extravío, diferencia de conteo… |
 | `inventory_adjustments` | **PK** id · adjusted_on · reason_code · recorded_by · notes · created_at | **Conteo físico** con ajuste y motivo, registrado por Almacén (Enrique). |
-| `inventory_adjustment_items` | **PK** (adjustment_id, material_id) · quantity_delta (≠ 0, con signo) | |
+| `inventory_adjustment_items` | **PK** (adjustment_id, material_id) · quantity_delta (≠ 0, con signo) | No deja existencias negativas. **Aplicado** en Docker con grupos, requisiciones de ODOO, entradas y ajustes (alm_01, 16-dic): permiso nuevo `warehouse`, existencias en la vista `material_stock`. |
 
 **Calculado:**
 
@@ -527,7 +527,10 @@ restringirlo por acción.
    hse_02 Calendario SST, zonas, estados y hospitales (**aplicado** 16-dic; los 79 parques con su estado, hospitales por
    capturar) → hse_03 equipo e incidentes (**aplicado** 16-dic). **Bloque HSE completo.** Las NC y los documentos de HSE ya
    quedaron en cal_02 y cal_04.
-6. **Almacén.**
+6. **Almacén**, en 2 borradores: alm_01 catálogo, requisiciones de ODOO, entradas y ajustes (**aplicado** 16-dic) → alm_02
+   movimientos a equipos, EPP por pieza, saldos, pendientes y semanal (**aplicado** 16-dic). **Bloque Almacén completo.**
+   El consumo sale de `repair_material_consumptions`
+   (sin anuladas): las tablas de consumo del PDF aún no las define la app. Los 73 materiales siguen sin unidad.
 7. **Vehículos.**
 8. **Firma del semanal y planificación.**
 

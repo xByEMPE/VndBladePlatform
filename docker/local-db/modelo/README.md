@@ -53,8 +53,10 @@ mano en la V2 (celdas `v1`, `v2` y `v4`); se pasan con `copy_geo.mjs` desde la v
 | 5 HSE, parte 1 (accesos) | `supabase/proposals/hse_01_accesos.sql` | `docker/local-db/tests/33_hse_01_accesos.sql` | Aplicado 2026-12-16 |
 | 5 HSE, parte 2 (Calendario SST) | `supabase/proposals/hse_02_calendario_sst.sql` | `docker/local-db/tests/34_hse_02_calendario_sst.sql` | Aplicado 2026-12-16 |
 | 5 HSE, parte 3 (equipo e incidentes) | `supabase/proposals/hse_03_equipo_e_incidentes.sql` | `docker/local-db/tests/35_hse_03_equipo_e_incidentes.sql` | Aplicado 2026-12-16 |
+| 6 Almacén, parte 1 (catálogo, entradas y ajustes) | `supabase/proposals/alm_01_catalogo_entradas_y_ajustes.sql` | `docker/local-db/tests/36_alm_01_catalogo_entradas_y_ajustes.sql` | Aplicado 2026-12-16 |
+| 6 Almacén, parte 2 (movimientos a equipos) | `supabase/proposals/alm_02_movimientos_a_equipos.sql` | `docker/local-db/tests/37_alm_02_movimientos_a_equipos.sql` | Aplicado 2026-12-16 |
 
 La prueba 19 compara los permisos con `catalog.js` e ignora los módulos y roles que agregan los bloques posteriores
-(módulos `personal_data`, `staffing`, `leave`, `equipment`; roles `direccion`, `almacen`, `hse_aux`): al agregar otro, se suma a esa lista.
+(módulos `personal_data`, `staffing`, `leave`, `equipment`, `warehouse`; roles `direccion`, `almacen`, `hse_aux`; parámetro `inventory_overdraw_blocked`): al agregar otro, se suma a esa lista.
 
 Después de aplicar un bloque: `NOTIFY pgrst, 'reload schema';` para que la API vea las tablas nuevas.

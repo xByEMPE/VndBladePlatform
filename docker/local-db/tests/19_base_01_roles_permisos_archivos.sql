@@ -52,7 +52,7 @@ BEGIN
   ) AS e(role_key, perms) LOOP
     SELECT coalesce(array_agg(p ORDER BY p COLLATE "C"), '{}') INTO got
       FROM (SELECT module_code || ':' || action AS p FROM public.role_permissions
-             WHERE role_key = r.role_key AND module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment'])) x;  -- módulos de bloques posteriores (rh_07, rh_08, rh_10, rh_11)
+             WHERE role_key = r.role_key AND module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment', 'warehouse'])) x;  -- módulos de bloques posteriores (rh_07, rh_08, rh_10, rh_11, alm_01)
     ASSERT got = r.perms, format('T2 %s no coincide con catalog.js', r.role_key);
   END LOOP;
 END $$;
@@ -74,11 +74,12 @@ DO $$
 DECLARE n int;
 BEGIN
   ASSERT (SELECT count(*) FROM public.role_keys WHERE key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = 14, 'T4 el técnico no lee los roles';
-  ASSERT (SELECT count(*) FROM public.role_permissions WHERE module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment'])
+  ASSERT (SELECT count(*) FROM public.role_permissions WHERE module_code <> ALL (ARRAY['personal_data', 'staffing', 'leave', 'equipment', 'warehouse'])
                                                       AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = 177,
          'T4 el técnico no lee los permisos';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles) = ARRAY['repairer'], 'T4 el técnico ve roles ajenos o no ve el suyo';
-  ASSERT (SELECT count(*) FROM public.business_parameters) = 13, 'T4 el técnico no lee los parámetros';
+  ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked'])) = 13,
+         'T4 el técnico no lee los parámetros';  -- parámetros de bloques posteriores (alm_02)
   ASSERT (SELECT count(*) FROM public.client_platforms) = 3, 'T4 el técnico no lee las plataformas';
   BEGIN INSERT INTO public.role_permissions VALUES ('repairer', 'hr', 'write'); ASSERT false, 'T4 el técnico se dio un permiso';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;

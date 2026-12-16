@@ -437,6 +437,51 @@ const BLOCKS = {
       },
     },
   },
+  // Almacén, parte 1: catálogo, requisiciones de ODOO (las usa Almacén antes que Operaciones), entradas y conteo físico.
+  alm01: {
+    tables: ['material_groups', 'odoo_requisitions', 'warehouse_receipts', 'warehouse_receipt_items', 'inventory_adjustment_reasons',
+      'inventory_adjustments', 'inventory_adjustment_items'],
+    newColumns: { materials: ['group_code', 'commercial_presentation'] },
+    adjust: {
+      material_groups: { cols: { code: { check: "code ~ '^[a-z][a-z0-9_]*$'" } } },
+      odoo_requisitions: {
+        cols: { id: { default: 'gen_random_uuid()' }, folio: { check: "folio ~ '^\\S+$'" }, screenshot_file_id: { unique: true },
+          registered_at: { default: 'now()' } },
+      },
+      warehouse_receipts: { cols: { id: { default: 'gen_random_uuid()' }, created_at: { default: 'now()' } } },
+      warehouse_receipt_items: { cols: { receipt_id: { onDelete: 'CASCADE' }, quantity: { check: 'quantity > 0' } } },
+      inventory_adjustment_reasons: { cols: { code: { check: "code ~ '^[a-z][a-z0-9_]*$'" } } },
+      inventory_adjustments: {
+        cols: { id: { default: 'gen_random_uuid()' }, reason_code: { onUpdate: 'CASCADE' }, created_at: { default: 'now()' } },
+      },
+      inventory_adjustment_items: { cols: { adjustment_id: { onDelete: 'CASCADE' }, quantity_delta: { check: 'quantity_delta <> 0' } } },
+    },
+    newColumnAdjust: {
+      'materials.group_code': { onUpdate: 'CASCADE' },
+      'materials.commercial_presentation': {},
+    },
+  },
+  // Almacén, parte 2: movimientos a equipos (asignación, adicional, sobrante, devolución) y EPP por pieza.
+  alm02: {
+    tables: ['team_material_movements', 'team_material_movement_items', 'team_material_movement_pieces'],
+    adjust: {
+      team_material_movements: {
+        cols: {
+          id: { default: 'gen_random_uuid()' }, kind: { check: "kind IN ('asignacion', 'adicional', 'sobrante', 'devolucion')" },
+          created_at: { default: 'now()' },
+        },
+        extra: ["CHECK ((kind IN ('asignacion', 'adicional') AND from_team_id IS NULL AND to_team_id IS NOT NULL)"
+          + " OR (kind = 'sobrante' AND from_team_id IS NOT NULL AND to_team_id IS NOT NULL AND from_team_id <> to_team_id)"
+          + " OR (kind = 'devolucion' AND from_team_id IS NOT NULL AND to_team_id IS NULL))",
+          'CHECK (received_by_collaborator_id IS NOT NULL)'],
+      },
+      team_material_movement_items: {
+        cols: { movement_id: { onDelete: 'CASCADE' }, line_no: { check: 'line_no >= 1' }, quantity: { check: 'quantity > 0' } },
+        extra: ['UNIQUE NULLS NOT DISTINCT (movement_id, material_id, lot_number)'],
+      },
+      team_material_movement_pieces: { cols: { movement_id: { onDelete: 'CASCADE' } } },
+    },
+  },
   // App de campo, parte 2: las 9 tablas que escribe la app, tal cual el PDF. Los ids los genera el teléfono (sin DEFAULT).
   // Las columnas que el PDF repite (proyecto) se amarran con FK compuestas para que no se contradigan.
   app02: {
