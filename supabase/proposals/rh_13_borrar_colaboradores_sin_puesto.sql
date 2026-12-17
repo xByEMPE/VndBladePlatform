@@ -1,4 +1,4 @@
--- rh_13_borrar_colaboradores_sin_puesto.sql  (BORRADOR — no aplicado)
+-- rh_13_borrar_colaboradores_sin_puesto.sql  (APLICADO 2026-12-17 en avances-norm-db; regresión 18–75 en verde)
 -- Decisión del usuario (17-dic): «borra los que no tienen puesto», los 40 colaboradores activos sin puesto, con respaldo.
 -- SOLO Docker (ensayo en avances-norm-db). Nunca se aplica en Supabase nube.
 --

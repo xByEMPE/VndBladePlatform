@@ -1,4 +1,4 @@
--- alm_05_materiales_solo_catalogo.sql  (BORRADOR — no aplicado)
+-- alm_05_materiales_solo_catalogo.sql  (APLICADO 2026-12-17 en avances-norm-db; regresión 18–75 en verde)
 -- Decisión del usuario (17-dic): «la lista de materiales está en el Excel PROYECTO ALMACEN 2027 COPIA DANY, lo demás
 -- eliminar». Quedan solo los 71 materiales del catálogo de Almacén (con código, alm_03); las herramientas las da de alta
 -- Almacén a mano. Con respaldo.

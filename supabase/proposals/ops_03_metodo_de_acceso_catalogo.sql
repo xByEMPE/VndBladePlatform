@@ -1,4 +1,4 @@
--- ops_03_metodo_de_acceso_catalogo.sql  (BORRADOR — no aplicado)
+-- ops_03_metodo_de_acceso_catalogo.sql  (APLICADO 2026-12-17 en avances-norm-db; regresión 18–75 en verde)
 -- Decisión del usuario (17-dic): el método de acceso del proyecto se liga al catálogo access_methods (cuerdas, grua, piso,
 -- interno, canastilla) en lugar de texto libre. SEG-06 decide con él si espera cabecera (proyectos en cuerdas).
 -- SOLO Docker (ensayo en avances-norm-db). Nunca se aplica en Supabase nube.
