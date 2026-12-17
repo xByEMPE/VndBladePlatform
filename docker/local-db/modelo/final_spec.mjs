@@ -123,6 +123,8 @@ export const TABLES = [
     'photo_captured_at:timestamptz', 'recorded_by:uuid:NN FK>collaborators.id', 'recorded_at:timestamptz:NN', 'voided:boolean:NN',
     'voided_at:timestamptz', 'voided_by:uuid:FK>collaborators.id', 'source:text:NN', 'updated_at:timestamptz:NN'),
   T('app', 'service_profiles', 'service_id:uuid:PK NN FK>services.id', 'flow:text:NN'),
+  // app_03: familias del catálogo de daños («Catalogo de danos.xlsx», 17-dic)
+  T('app', 'repair_damage_families', 'code:text:PK NN', 'name:text:NN UQ', 'sort_order:integer:NN'),
 
   // ---------------- Vehículos
   T('veh', 'operating_zones', 'code:text:PK NN', 'name:text:NN UQ'),
@@ -236,6 +238,7 @@ export const NEW_COLUMNS = {
   wind_farms: ['state_code:text:FK>mx_states.code', 'nearest_hospital_id:uuid:FK>hospitals.id'],
   vehicles: ['vehicle_model_id:uuid:FK>vehicle_models.id', 'rental_company_id:uuid:FK>companies.id', 'operational_status:text'],
   notifications: ['emailed_at:timestamptz'],
+  repair_damage_types: ['family_code:text:FK>repair_damage_families.code', 'location:text'],  // app_03: familia e interno/externo
 };
 // Columnas existentes que pasan a ser FK a un catálogo (flags completos)
 export const ALTER_COLUMNS = {
@@ -247,6 +250,7 @@ export const DROP_COLUMNS = {
   vehicles: ['brand', 'model', 'insurance', 'maintenance', 'circulation_card'],
   staff_members: ['allowed_modules', 'role_key'],
   wind_farms: ['state'],
+  repair_damage_types: ['nature'],  // app_03: vacía; la reemplazan familia e interno/externo
 };
 // Tablas del modelo anterior que ya no van (para la verificación)
 export const DROPPED_TABLES = ['holidays', 'client_hour_rules', 'weekly_timesheets', 'purchase_requisitions', 'purchase_requisition_items',

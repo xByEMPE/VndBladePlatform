@@ -61,7 +61,7 @@ BEGIN
   UPDATE public.projects_backoffice SET field_app = 'NUEVA' WHERE id = p;
   BEGIN UPDATE public.materials SET unit = 'zz' WHERE id = m; ASSERT false, 'T3 aceptó una unidad fuera del catálogo';
   EXCEPTION WHEN foreign_key_violation THEN NULL; END;
-  UPDATE public.materials SET unit = 'kg', code = 'MAT-CON-0013' WHERE id = m;
+  UPDATE public.materials SET unit = 'kg', code = 'MAT-CON-9999' WHERE id = m;   -- alm_03: MAT-CON-0013 ya es la Tela UD
   BEGIN UPDATE public.materials SET code = 'mat 13' WHERE id = m; ASSERT false, 'T3 aceptó un código con otro formato';
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN INSERT INTO public.service_profiles (service_id, flow) VALUES ((SELECT id FROM public.services LIMIT 1), 'OTRO');

@@ -146,8 +146,10 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    para todo el personal; los contactos de clientes los leen quien consulta Clientes, Calidad y HSE (validación del cliente
    en NC) y el propio contacto; vehículos, quien consulta o asigna, y el técnico solo la camioneta de su equipo; registros de
    RH, los propios, el jefe (vacaciones) y quien tiene el permiso del módulo; Calendario SST, HSE y el responsable; cuentas,
-   cada quien la suya y las listas RH, TI, quien administra accesos a inspecciones o audita. Sigue per_09 (plataforma de
-   inspección con dron).
+   cada quien la suya y las listas RH, TI, quien administra accesos a inspecciones o audita. **Plataforma de dron hecha
+   (per_09, 17-dic):** ve todo el personal con «Inspecciones · Consultar»; el cliente, solo lo asignado; escribe quien tiene
+   «Crear y editar» y el personal asignado. **Paso 3 terminado:** ninguna política ni función usa `is_admin`. Quedan 20
+   políticas con `is_dev` (configuración de TI y tickets), que entran al paso 4.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
 
@@ -201,7 +203,7 @@ Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es
 
 | ID | Regla | Dónde |
 |---|---|---|
-| RN-INS-01 ✅ | **Clientes:** solo leen los proyectos de inspección que tienen asignados (`project_access`).<br>**Técnicos:** escriben en los que tienen asignados.<br>**Management y dev:** ven todo. | BD (RLS) |
+| RN-INS-01 ✅ | **Clientes:** solo leen los proyectos de inspección que tienen asignados (`project_access`), y ven la información de reparación liberada (per_07).<br>**Personal asignado:** escribe en los que tiene asignados.<br>**Con «Inspecciones · Consultar»** (coordinador y planner de palas, supervisor, Dirección y TI): ven todo; con «Crear y editar», escriben en todo, crean, borran y administran el equipo (per_09, 17-dic; antes, management y dev). | BD (RLS) |
 | RN-INS-02 ✅ | El equipo del proyecto de inspección se elige entre usuarios registrados, sin repetir. Salir del equipo quita el acceso, salvo al creador y a los roles del proyecto. | BD (`normalize_project_staff`, `sync_staff_project_access`) |
 | RN-INS-03 ✅ | Las imágenes solo se leen si se puede leer su proyecto. | BD (`can_read_image`) |
 
@@ -239,7 +241,7 @@ correo. La tabla lo lleva al sistema: qué se queda fuera, qué hace VND y con q
 | RN-SRV-10 🆕 | **Secuencia del proyecto nuevo:** Planeación → Aprobado comercial → Carga documental → Movilización → En ejecución → Concluido. La movilización es **a más tardar 15 días** después de la aprobación (plan de trabajo, §3). Salidas: Pausado (con motivo), Rechazado, Cancelado. Los legados conservan sus estados. | BD + calculado |
 | RN-SRV-11 🆕 | **Para activar el proyecto se necesita:**<br>• Accesos liberados de los técnicos que entran.<br>• Vehículo asignado para la semana.<br>• Material asignado a cada equipo.<br>Si falta algo, el sistema **advierte** y lo lista; no bloquea, igual que con la DC-3 vencida. Los uniformes no cuentan: se entregan en el alta (RN-RH-16). | Calculado |
 | RN-SRV-12 🆕 | **Para cerrar (finalizado) se necesita:**<br>• Todas las semanas firmadas por el cliente.<br>• Documentación final con conformidad del cliente, si aplica.<br>• Herramientas, EPP y EPC devueltos o traspasados (RN-ALM-09).<br>• Unidad arrendada con reporte de estado (RN-VEH-07).<br>Lo pendiente se lista. | Calculado |
-| RN-DOC-01 🆕 | Durante el servicio, el Gestor documental vigila la **vigencia de lo cargado** en la plataforma del cliente (personal y vehículo) y lo actualiza antes de que venza. | Calculado + notificaciones |
+| RN-DOC-01 🆕 | Durante el servicio, el Gestor documental vigila la **vigencia de lo cargado** en la plataforma del cliente (personal y vehículo) y lo actualiza antes de que venza. También vigila los **cursos de cada técnico** (validación 17-dic). | Calculado + notificaciones |
 | RN-VEH-06 🆕 | Si no hay unidad libre, antes de rentar se busca **reasignar una unidad de un proyecto por terminar**. Si no hay, se pide renta a Compras y se envía la documentación que el cliente exige para la unidad rentada. | Calculado |
 | RN-VEH-07 🆕 | Al terminar el servicio, una unidad **arrendada** lleva reporte de estado vehicular. | App + BD |
 | RN-RH-15 🆕 | Los cursos del programa anual los **autoriza Dirección**. Si no se autoriza, regresa al jefe de área. Las formaciones externas se compran con requisición a Compras (ODOO). Dirección autoriza **de palabra** (en reuniones con RH y supervisores) y **RH lo registra**: si quien registra no es Dirección, el comentario de cómo y cuándo autorizó es obligatorio (decisión del 16-dic-2026, per_01). | BD |
@@ -292,10 +294,10 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-HRS-01 🆕 | **Jornada de 9.36 h.** Las horas se clasifican en efectivas, stand by y extra; la comida no cuenta como efectiva. Las reglas están en la app. | App |
 | RN-HRS-02 🆕 | Las extras se calculan **por día** y se suman en la semana. Un festivo (librería, país MX) solo da extras ese día; si la actividad cruza la medianoche, el día siguiente corre la jornada normal. | App |
 | RN-HRS-03 🆕 | Los tiempos muertos se capturan en tiempo real con motivo de catálogo y se ligan después al diario. Stand by por cliente y por clima son tramos distintos. Los tramos no se traslapan ni superan la jornada. | App |
-| RN-HRS-04 🆕 | El **técnico líder** carga las horas del equipo; las **planners** copian y corrigen en el portal. | App + portal |
+| RN-HRS-04 🆕 | El **técnico líder o cualquier integrante del equipo** carga el diario, y una vez cargado se refleja a los demás integrantes (validación 17-dic); las **planners** copian y corrigen en el portal. | App + portal |
 | RN-HRS-05 🆕 | **Ajuste de horas:**<br>• Lo hacen roles autorizados (supervisor, planners).<br>• **No sobrescribe** el dato de la app.<br>• Exige valor nuevo, motivo de catálogo y justificación.<br>• Queda en la bitácora. | BD |
 | RN-HRS-06 🆕 | El reporte diario lo firma en la app el encargado del parque o un responsable del cliente (canvas). | App |
-| RN-HRS-07 🆕 | **El semanal lo firma el cliente desde el portal, con su cuenta** (decisión 2026-12-15).<br>• Semana de lunes a domingo, control por número de semana.<br>• No se arma si falta un diario firmado; se lista cuál falta.<br>• Firmado = no editable; un cambio pide firma nueva.<br>• Si el cliente **no da Vo.Bo.**, las planners corrigen y el semanal **vuelve a firma del cliente** (Enrique).<br>• Facturación solo procesa semanas firmadas. Con la semana firmada se avisa al **gestor comercial**, que junta lo necesario para facturar; facturar y cobrar es de Finanzas, **fuera de VND** (Enrique). | BD |
+| RN-HRS-07 🆕 | **El semanal lo firma el cliente desde el portal, con su cuenta** (decisión 2026-12-15).<br>• Semana de lunes a domingo, control por número de semana.<br>• No se arma si falta un diario firmado; se lista cuál falta.<br>• ⚠ **Ajuste (decisión 17-dic):** las planners pueden editar el diario y el semanal ya firmados y **la firma se conserva**; el cambio queda en la auditoría. Antes: firmado = no editable y un cambio pedía firma nueva. Falta ajustar la base, que hoy lo impide.<br>• Si el cliente **no da Vo.Bo.**, las planners corrigen y el semanal **vuelve a firma del cliente** (Enrique).<br>• Facturación solo procesa semanas firmadas. Con la semana firmada se avisa al **gestor comercial**, que junta lo necesario para facturar; facturar y cobrar es de Finanzas, **fuera de VND** (Enrique). | BD |
 | RN-HRS-08 🆕 | El concentrado semanal no sustituye al Drive: el portal lo genera para descargarlo y subirlo. Nóminas, RH, Finanzas y Ventas lo consultan sin editarlo. | Calculado |
 | RN-HRS-09 🆕 | Las reglas de cálculo se aplican al capturar; cambiar una regla no toca el histórico. La carga en plataformas de clientes (Vestas) sigue fuera de VND. | App |
 
@@ -333,7 +335,7 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-HSE-01 🆕 | La activación de un servicio se notifica a HSE en la plataforma, **sin sustituir el correo**. La anticipación mínima es de 7 días (RN-SRV-03). | BD |
 | RN-HSE-02 🆕 | Cada cliente exige sus documentos y cursos, y varía por servicio. El técnico es apto o no apto **por cliente** según el expediente y sus DC-3. | Calculado |
 | RN-HSE-03 🆕 | Los reemplazos los analizan planners y supervisor (a veces gerencia) y los **autoriza el supervisor**. Un reemplazo con documentos incompletos no se libera. | BD |
-| RN-HSE-04 🆕 | **Evidencias diarias** por proyecto y día, con corte a las **5 pm**:<br>• RS (reunión de inicio de jornada).<br>• PT (permiso de trabajo).<br>• JSA o AST (análisis de seguridad).<br>• SV (signos vitales).<br>Cada una vale 1, 0 o NA. Recordatorio al técnico y un solo aviso al coordinador con todos sus pendientes.<br>Las cuatro aplican a todo servicio. **LOTO** y el **listado de maniobras y control de energía** solo se piden en trabajos con energía o izaje (elevadores, motores, canastilla) (Enrique, 15-dic).<br>La columna «DV» del control mensual se **excluye**: no cuenta para el cumplimiento (15-dic). | App + calculado |
+| RN-HSE-04 🆕 | **Evidencias diarias** por proyecto y día, con corte a las **5 pm**:<br>• RS (reunión de inicio de jornada).<br>• PT (permiso de trabajo).<br>• JSA o AST (análisis de seguridad).<br>• SV (signos vitales).<br>Cada una vale 1, 0 o NA. Recordatorio al técnico y un solo aviso al coordinador con todos sus pendientes.<br>Las cuatro aplican a todo servicio. **LOTO** y el **listado de maniobras y control de energía** solo se piden en trabajos con energía o izaje (elevadores, motores, canastilla) (Enrique, 15-dic). En trabajo de **verticales colgado en cuerdas** también se pide el documento **Cabecera**, que se agregó hace poco (validación 17-dic).<br>La columna «DV» del control mensual se **excluye**: no cuenta para el cumplimiento (15-dic). | App + calculado |
 | RN-HSE-05 🆕 | **Checklists:**<br>• Los de EPP, botiquín y extintor se entregan **del 1 al 6** de cada mes y al activarse un servicio; el día 7 ya es tarde. El del vehículo va en la misma ventana mensual (RN-HSE-16).<br>• La entrega tardía genera llamada de atención, que se comparte con RH. | App + BD |
 | RN-HSE-06 🆕 | **Equipo no conforme:** se reemplaza o se pausa según la severidad, tratando de no detener la actividad. Caducidad o recarga vencida = no conforme aunque el técnico lo marque bien. | App + calculado |
 | RN-HSE-07 🆕 | La caducidad y la recarga se avisan **7 días** antes. | Calculado |
@@ -343,8 +345,8 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-HSE-11 🆕 | **Bandas del cumplimiento mensual** por proyecto (Calendario SST):<br>• **94–100%:** reconocimiento.<br>• **71–93%:** llamada de atención verbal; a la **tercera** reincidencia, acta administrativa.<br>• **0–70%:** llamada de atención verbal; a la **segunda** reincidencia, acta administrativa.<br>Los días en stand by (viento, clima) o con el proyecto en pausa no cuentan.<br>Siguen vigentes (Enrique, 15-dic). El portal calcula la banda de cada proyecto y **propone** la llamada de atención o el acta que corresponde; HSE la emite. | Calculado + BD |
 | RN-HSE-12 🆕 | **Equipo con código interno** (VND-001, BOT-VND-001, T-VND-001, C-001…). Un kit de salud o una canastilla tienen componentes, cada uno con su código. Cada revisión, servicio o verificación queda registrada con su resultado. La próxima fecha sale del intervalo de su tipo, y el estado actual es el de su última revisión. | BD + calculado |
 | RN-HSE-13 🆕 | Extintores, botiquines y kits se asignan a un **proyecto con su responsable** (o a un vehículo). Una pieza no está asignada dos veces a la vez. Sin asignar = disponible. | BD |
-| RN-HSE-14 🆕 | **Calendario SST anual** (GS-F05-PLN-SST-02): simulacros, visitas a proyectos por zona (**Norte** o **Sur**; las visitas que el calendario actual marca en «Istmo» quedan en Sur), recorridos de comisión mixta, inspección y mantenimiento de extintores, cursos, reuniones y reporte trimestral, cada uno con su fecha. Cumplimiento = realizadas ÷ programadas. | BD + calculado |
-| RN-HSE-15 🆕 | Cada parque tiene su **hospital IMSS más cercano**, con dirección y mapa, y se muestra en el proyecto como información de emergencia. | BD |
+| RN-HSE-14 🆕 | **Calendario SST anual** (GS-F05-PLN-SST-02): simulacros, visitas a proyectos por zona (**Norte** o **Sur**; las visitas que el calendario actual marca en «Istmo» quedan en Sur; **Jalisco, Querétaro y Guanajuato son Norte**, usuario 16-dic), recorridos de comisión mixta, inspección y mantenimiento de extintores, cursos, reuniones y reporte trimestral, cada uno con su fecha. Cumplimiento = realizadas ÷ programadas. | BD + calculado |
+| RN-HSE-15 ⛔ | ~~Cada parque tiene su hospital IMSS más cercano~~. **No se maneja** (usuario, 16-dic). Falta quitar de Docker la tabla `hospitals` y `wind_farms.nearest_hospital_id` (hoy sin datos y sin uso en el front). | — |
 | RN-HSE-16 🆕 | La **inspección vehicular es mensual**, del 1 al 6 de cada mes junto con los demás checklists, con formato y evidencia. El Calendario SST la marcaba semanal, pero HSE la captura cada mes (Enrique, 15-dic). | App |
 | RN-HSE-17 🆕 | Los **near miss** se registran como incidente de tipo «near miss». **No cuentan en el TRIR** (SEG-03) (Enrique, 15-dic). | BD + calculado |
 
@@ -417,9 +419,9 @@ Fuente: «Tablas que usa la app de campo» (Enrique, 15-dic) y sus respuestas de
 | ID | Regla | Dónde |
 |---|---|---|
 | RN-APP-01 🆕 | La app trabaja **sin señal**. El teléfono genera los ids (UUID) y todo envío es un **upsert** por la llave de su tabla: reenviar no duplica. Por eso esas llaves y sus índices únicos deben existir. | BD |
-| RN-APP-02 🆕 | **Los ids no cambian.** La normalización y la migración de Clever conservan los ids de proyectos, equipos, colaboradores, torres, palas, daños y materiales, y los de los catálogos fijos (procesos 1 a 12 y tipos de foto). Si se reasignan, lo capturado sin señal deja de encajar. | BD (migración) |
+| RN-APP-02 ⛔ | **No aplica** (validación 17-dic): la app ya no migra nada de Clever. Texto original: **Los ids no cambian.** La normalización y la migración de Clever conservan los ids de proyectos, equipos, colaboradores, torres, palas, daños y materiales, y los de los catálogos fijos (procesos 1 a 12 y tipos de foto). Si se reasignan, lo capturado sin señal deja de encajar. | BD (migración) |
 | RN-APP-03 🆕 | La cuenta se liga a la persona por **una sola vía**: `collaborators.user_id`. La app toma de ahí al colaborador que inició sesión. | BD |
-| RN-APP-04 🆕 | **Daño finalizado:** lo marca el **técnico reparador desde la app**; queda quién y cuándo. Un daño finalizado **no admite cambios**: lo decide el servidor y la app descarga el estado. | App + BD (trigger) |
+| RN-APP-04 🆕 | **Daño finalizado:** lo marca el **técnico reparador desde la app**; queda quién y cuándo. Un daño finalizado **no admite cambios**: lo decide el servidor y la app descarga el estado. El mismo técnico define cuándo termina el daño que inició desde la app (validación 17-dic). Si Calidad rechaza un proceso de un daño finalizado, lo reabre el **coordinador de palas** (per_07). | App + BD (trigger) |
 | RN-APP-05 🆕 | La app baja solo lo del técnico que entró: proyectos marcados para la app nueva donde está en un equipo activo; palas, daños y procesos solo si tiene un proyecto de palas; materiales con código y unidad. | BD (RLS) |
 | RN-APP-06 🆕 | **Reporte diario:** uno por equipo y fecha. La jornada se **congela** al abrirlo. El reporte se envía antes que sus integrantes, hitos, horas y fotos. Lo firma el técnico líder o el encargado del parque; lo que faltaba enviar al firmar queda contado. | App + BD |
 | RN-APP-07 🆕 | **Horas:** los hitos que registra el **Ayudante** no cuentan para las horas. Los renglones y totales se guardan como **foto del reporte firmado**: no cambian si después cambian el proyecto, la persona o las reglas de horas. | App + calculado |
@@ -463,7 +465,7 @@ Fuente: «Tablas que usa la app de campo» (Enrique, 15-dic) y sus respuestas de
 | ID | Regla | Dónde |
 |---|---|---|
 | RN-ALM-01 🆕 | **Permisos:**<br>• Solo **Almacén** (y dev) registra entradas y movimientos.<br>• Planners, supervisor y coordinador de palas consultan.<br>• El Gestor documental consulta el EPP de los equipos.<br>• Los técnicos solo capturan el consumo de **su** equipo en la app. | BD (RLS) |
-| RN-ALM-02 🆕 | El **catálogo de Almacén es el maestro**: cada material tiene código interno (MAT-CON-0013, HER-MAN-0183…), grupo, unidad y presentación comercial. Toda cantidad va en su **unidad de control**. Un material sin unidad no se recibe ni se asigna. | BD |
+| RN-ALM-02 🆕 | El **catálogo de Almacén es el maestro**: cada material tiene código interno (MAT-CON-0013, HER-MAN-0183…), grupo, unidad y presentación comercial. Toda cantidad va en su **unidad de control**. Un material sin unidad no se recibe ni se asigna.<br>**Fuente:** hoja CATALOGO de «PROYECTO ALMACEN 2027»: 71 materiales, todos con unidad (pza, kg, m, caja, rollos, lts) y presentación; las telas traen gramaje (UD 1200, Biaxial 600 y Triaxial 900 g/m²). **Se usa lo que trae el Excel** (usuario, 17-dic): materiales, unidades, presentaciones y gramajes; lo que no está ahí (p. ej. Biaxial 450, Triaxial 1200, la tela «Mat») deja de ofrecerse. **En Docker (alm_03, 17-dic):** los 71 materiales del catálogo con su código tal como viene; los 73 de la app conservan su historia: 31 apuntan a su material del catálogo (`merged_into_id`), 17 sin pareja dejan de ofrecerse y las 25 herramientas siguen igual. **Pendiente:** catálogo de herramientas con código y unidad, y confirmar con Almacén las 4 parejas dudosas (FILLER (7800 U 800), TUBO DE VACIO, GUANTES NITRILO, DISCOS DE BELCRO PARA RADIAL). | BD |
 | RN-ALM-03 🆕 | **Existencias** = entradas − entregado a equipos + devoluciones ± ajustes (calculado), en **un solo almacén**. El inventario inicial se carga como una entrada. Mientras se carga, entregar más de lo que hay **se advierte**; al cerrar la carga inicial, **se bloquea** (Enrique; parámetro de negocio). | BD (trigger) |
 | RN-ALM-04 🆕 | El material se asigna al **equipo del proyecto** (`project_teams`), no a una persona. La asignación puede completarse en varias entregas. | BD |
 | RN-ALM-05 🆕 | Si falta material o equipo, **las planners gestionan la requisición en ODOO** y en VND solo registran su folio (único) con captura (Enrique). La entrada puede ligarse a esa requisición. | BD |
@@ -528,11 +530,11 @@ asignación puede llegar en partes (paso 4).
 |---|---|
 | Control de revisión de informes que lleva hoy Calidad | Cal P5 |
 | Documentación de Joveline (evidencias por cliente, formatos de checklist) | HSE RF2.1 |
-| App: si Calidad rechaza un proceso de un daño ya finalizado, quién reabre el daño (RN-APP-04) | Documento de la app |
-| App: si lee `blades` (app de drones) o `wind_turbine_blades` (palas de las torres del proyecto) | PDF de la app |
-| App: columnas del rol del día (`role_assignments`) y de los campos de cada proceso (`process_form_fields`; ¿son los de `repair_parameters`?) | Documento de la app |
-| App: si el reporte lo firman el técnico líder **y** el encargado del parque, o solo uno (RN-APP-06) | Documento de la app |
-| App: si los totales de horas son por reporte o por técnico, y si son la suma de los renglones (RN-APP-07) | Documento de la app |
+| App: columnas del rol del día (`role_assignments`) y de los campos de cada proceso (`process_form_fields`; ¿son los de `repair_parameters`?) | Validación de la app, pregunta 2 (sin respuesta) |
+| App: si los totales de horas son por reporte o por técnico, y si son la suma de los renglones (RN-APP-07) | Validación de la app, pregunta 4 (sin respuesta) |
+| App: qué es `materials.blade_category` | Validación de la app, pregunta 6 (sin respuesta) |
+| Ajustar la base para que las planners editen el diario y el semanal firmados sin perder la firma (RN-HRS-07, decidido el 17-dic) | Validación de reglas, 17-dic |
+| Evidencias diarias de HSE (RS, PT, JSA, SV, LOTO, Cabecera; RN-HSE-04): las define el equipo de la app y entrega las tablas | Usuario, 17-dic |
 
 ### 6.1 Diferencias entre el mapa y lo decidido: resueltas con Enrique (15-dic-2026)
 
@@ -557,7 +559,7 @@ Los ocho puntos quedaron respondidos; el 5 («DV») llegó después.
 | P1 | Registro del consumo | **Por reparación**, extraído de la app de campo; sin hoja diaria aparte. | RN-ALM-06 |
 | P2 | Saldo de material | **Por equipo**, con el detalle por técnico como consulta. | RN-ALM-19 |
 | P3 | Inspección vehicular | **Mensual**: HSE la captura del 1 al 6 de cada mes, no semanal. | RN-HSE-05, RN-HSE-16 |
-| P4 | Zonas | **Norte y Sur**. Las visitas que el Calendario SST marca en «Istmo» quedan en Sur. | RN-VEH-01, RN-HSE-14 |
+| P4 | Zonas | **Norte y Sur**. Las visitas que el Calendario SST marca en «Istmo» quedan en Sur. Jalisco, Querétaro y Guanajuato son Norte (usuario, 16-dic; en Docker siguen en Sur hasta el borrador). | RN-VEH-01, RN-HSE-14 |
 | P5 | Columna «DV» | Se excluye: no cuenta para el cumplimiento. | RN-HSE-04 |
 | P6 | Bandas de cumplimiento | Siguen vigentes; el portal calcula la banda y propone la llamada de atención. | RN-HSE-11 |
 | P7 | Evidencias diarias | RS, PT, JSA y SV en todo servicio; LOTO y maniobras solo en trabajos con energía o izaje. | RN-HSE-04 |
@@ -581,3 +583,24 @@ Los ocho puntos quedaron respondidos; el 5 («DV») llegó después.
 | D1 | Quién marca un daño como finalizado, y cuándo | El técnico reparador, desde la app | RN-APP-04 |
 | D2 | Tres columnas para datos que la app ya registra | Se agregan: comentario y encendidos del teléfono en la foto, hora de la foto del consumo | RN-APP-08, RN-APP-10 |
 | D3 | Si las firmas van en un bucket propio | Sí, `signatures`, aparte de `field-photos`; falta crearlo en Supabase | RN-APP-08 |
+
+### 6.5 Validaciones en Drive: completas (17-dic-2026)
+
+**Reglas del portal:** las 151 están revisadas; 150 son correctas y 1 no aplica (RN-HSE-15, hospital IMSS). **App de campo:** las 10
+reglas están revisadas; 9 son correctas y 1 no aplica (RN-APP-02); hay 5 de 8 preguntas respondidas.
+
+| Fuente | Comentario o respuesta | Regla |
+|---|---|---|
+| Reglas | El cliente también ve la información de reparación | RN-INS-01, RN-PER-03 (per_07) |
+| Reglas | El Gestor documental también vigila los cursos de cada técnico | RN-DOC-01 |
+| Reglas | Cualquier integrante del equipo carga el diario y se refleja a los demás | RN-HRS-04 |
+| Reglas | Las planners piden editar el diario y el semanal ya firmados. Decisión del usuario: se puede y la firma se conserva | RN-HRS-07 ⚠ |
+| Reglas | En verticales con cuerdas se pide también el documento Cabecera | RN-HSE-04 |
+| Reglas | Hospital IMSS: no aplica, la información falta o cambia con el tiempo | RN-HSE-15 ⛔ |
+| App | La app ya no migra nada de Clever | RN-APP-02 ⛔ |
+| App | El mismo técnico define cuándo termina el daño | RN-APP-04 |
+| App, P1 | La app apunta a sus propias torres (`blades`) | Modelo §8 |
+| App, P3 | La foto HELPER_ASSIST puede ligarse a todo (daño, hito u otro), según el caso | RN-APP-08 |
+| App, P5 | Firma solo uno; los campos de técnico líder y encargado del parque le dicen al técnico quién le puede firmar | RN-APP-06 |
+| App, P7 | Son 11 tipos de foto, como en Docker | RN-APP-08 |
+| App, P8 | Reabre el daño el coordinador de palas | RN-APP-04 (per_07) |

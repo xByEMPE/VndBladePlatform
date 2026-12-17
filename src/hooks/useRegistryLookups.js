@@ -39,7 +39,7 @@ export const useRelationOptions = (form) => {
 };
 
 /**
- * Cuántas filas tiene una lista (para mostrarlo en su pestaña sin abrirla). Respeta `source.isNull`.
+ * Cuántas filas tiene una lista (para mostrarlo en su pestaña sin abrirla). Respeta `source.isNull` y `source.match`.
  * @param {import('@/config/adminRegistries').RegistrySource | undefined} source
  * @param {boolean} enabled
  * @returns {[number | null, (n: number) => void]} [conteo, fijarConteo]; el conteo es null mientras carga o si falla,
@@ -52,7 +52,8 @@ export const useRowCount = (source, enabled) => {
     if (!enabled || !source) return undefined;
     let cancelled = false;
     const base = supabase.from(source.table).select('id', { count: 'exact', head: true });
-    (source.isNull ? base.is(source.isNull, null) : base).then(({ count: n, error }) => {
+    const scoped = source.isNull ? base.is(source.isNull, null) : base;
+    (source.match ? scoped.match(source.match) : scoped).then(({ count: n, error }) => {
       if (!cancelled && !error && typeof n === 'number') setCount(n);
     });
     return () => {

@@ -54,15 +54,16 @@ const DEFAULT_COLUMNS = [
  * `manufacturer_models(count)`); `map` aplana cada fila a las claves de `columns` (así la búsqueda y el orden de la
  * plantilla trabajan sobre valores simples). Sin `source`, el registro sigue en estado vacío.
  * Tipos de columna: 'text' (por defecto), 'number', 'date' y 'enum' (con `options`: valor -> etiqueta en español).
- * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente).
- * @typedef {{ table: string, select: string, order: string | string[], isNull?: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
+ * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente); `match` a las filas con esos valores
+ * (p. ej. solo materiales activos).
+ * @typedef {{ table: string, select: string, order: string | string[], isNull?: string, match?: Record<string, string | number | boolean>, map?: (row: any) => Record<string, unknown> }} RegistrySource
  */
 
 /** Categorías de `materials.category` (CHECK de la base) y su etiqueta en español. */
-const MATERIAL_CATEGORIES = Object.freeze({ consumable: 'Consumible', tool: 'Herramienta', substance: 'Sustancia' });
+const MATERIAL_CATEGORIES = Object.freeze({ consumable: 'Consumible', tool: 'Herramienta', substance: 'Sustancia', fabric: 'Tela' });
 
 /** Color de la píldora de cada categoría (estados de lib/status: no se inventan colores nuevos). */
-const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress', substance: 'review' });
+const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress', substance: 'review', fabric: 'pending' });
 
 /** Estado activo/inactivo de clientes y contactos (columna booleana `is_active`): valor -> etiqueta y color de la píldora. */
 const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
@@ -405,14 +406,28 @@ export const ADMIN_REGISTRIES = Object.freeze([
     label: 'Materiales',
     icon: Package,
     description: 'Consulta el catálogo de consumibles, herramientas y sustancias para reparación.',
+    // alm_03: el catálogo de Almacén es el maestro (RN-ALM-02): código, grupo, unidad y presentación. Solo los activos; los
+    // materiales de la app que se ligaron al catálogo o dejaron de ofrecerse quedan con su historia, fuera de la lista.
     columns: [
+      { key: 'code', label: 'Código' },
       { key: 'category', label: 'Categoría', type: 'enum', options: MATERIAL_CATEGORIES, tones: MATERIAL_TONES },
       { key: 'name', label: 'Nombre' },
+      { key: 'group_name', label: 'Grupo' },
+      { key: 'unit_name', label: 'Unidad' },
+      { key: 'commercial_presentation', label: 'Presentación comercial' },
       { key: 'description', label: 'Descripción' },
       { key: 'brands', label: 'Marcas' },
+      { key: 'group_code', label: 'Grupo', searchable: false },
+      { key: 'unit', label: 'Unidad', searchable: false },
     ],
-    filters: [{ key: 'category' }],
-    card: { title: 'name', badge: 'category', fields: [{ key: 'description', span: 2 }, { key: 'brands', span: 2 }] },
+    filters: [{ key: 'category' }, { key: 'group_name' }],
+    card: {
+      title: 'name', badge: 'category',
+      fields: [
+        { key: 'code' }, { key: 'unit_name' }, { key: 'group_name', span: 2 }, { key: 'commercial_presentation', span: 2 },
+        { key: 'description', span: 2 }, { key: 'brands', span: 2 },
+      ],
+    },
     form: {
       texts: {
         new: 'Nuevo material', newHint: 'Da de alta un consumible, herramienta o sustancia.', save: 'Guardar material',
@@ -420,13 +435,25 @@ export const ADMIN_REGISTRIES = Object.freeze([
       },
       defaults: { category: 'consumable' },
       fields: [
+        { key: 'code' },
         { key: 'category', input: 'select', required: true },
         { key: 'name', required: true },
+        { key: 'group_code', input: 'relation', relation: { table: 'material_groups', value: 'code', label: 'name', order: 'name', empty: 'Sin grupo' } },
+        { key: 'unit', input: 'relation', relation: { table: 'measurement_units', value: 'code', label: 'name', order: 'name', empty: 'Sin unidad' } },
+        { key: 'commercial_presentation' },
         { key: 'description', input: 'textarea' },
         { key: 'brands' },
       ],
     },
-    source: { table: 'materials', select: 'id, category, name, description, brands', order: 'name' },
+    source: {
+      table: 'materials',
+      select: 'id, code, category, name, description, brands, unit, group_code, commercial_presentation, material_groups(name), measurement_units(name)',
+      order: 'name',
+      match: { is_active: true },
+      map: ({ material_groups, measurement_units, ...row }) => ({
+        ...row, group_name: material_groups?.name ?? null, unit_name: measurement_units?.name ?? null,
+      }),
+    },
   },
   {
     id: 'rh',

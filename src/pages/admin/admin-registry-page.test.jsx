@@ -50,6 +50,13 @@ vi.mock('@/lib/supabase', () => ({
           };
           return response;
         },
+        // Lista filtrada por valores (materiales activos, alm_03): se anota con su filtro y se ordena
+        match: (filter) => ({
+          order: (col) => {
+            mocks.calls.push({ table, cols, col, match: filter });
+            return Promise.resolve(mocks.byTable[table] ?? mocks.result);
+          },
+        }),
         // Consulta de hijos: se filtra por el padre y luego se ordena
         eq: (column, value) => ({
           order: (col) => {
@@ -152,6 +159,21 @@ describe('AdminRegistryPage: lectura (solo tarjetas)', () => {
     expect(within(card).getByText('Herramienta')).toHaveAttribute('data-status', 'progress');
   });
 
+  it('materiales: solo los activos, con código, grupo, unidad y presentación del catálogo de Almacén (alm_03)', async () => {
+    mocks.result = {
+      error: null,
+      data: [{
+        id: '1', code: 'MAT-QUÍ-0020', category: 'substance', name: 'Thinner', description: null, brands: null, unit: 'kg',
+        group_code: 'solventes_limpiadores', commercial_presentation: 'Galón',
+        material_groups: { name: 'Solventes y limpiadores' }, measurement_units: { name: 'Kilogramo' },
+      }],
+    };
+    renderAt('materiales');
+    const card = await cardOf('Thinner');
+    expect(mocks.calls.find((c) => c.table === 'materials').match).toEqual({ is_active: true });
+    for (const text of ['MAT-QUÍ-0020', 'Kilogramo', 'Solventes y limpiadores', 'Galón']) expect(within(card).getByText(text)).toBeInTheDocument();
+  });
+
   it('busca solo en las columnas visibles (no en el id) y muestra el vacío si no hay coincidencias', async () => {
     mocks.result = {
       error: null,
@@ -211,13 +233,13 @@ describe('AdminRegistryPage: alta', () => {
     expect(screen.queryByRole('button', { name: 'Guardar fabricante' })).toBeNull(); // el panel se cierra
   });
 
-  it('materiales: la categoría arranca en «Consumible» y es un select con las tres opciones', async () => {
+  it('materiales: la categoría arranca en «Consumible» y es un select con las cuatro opciones (tela incluida)', async () => {
     renderAt('materiales');
     await screen.findByText('No hay registros para mostrar');
     fireEvent.click(screen.getByRole('button', { name: /Nuevo material/ }));
     const select = field('Categoría');
     expect(select).toHaveValue('consumable');
-    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Consumible', 'Herramienta', 'Sustancia']);
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Consumible', 'Herramienta', 'Sustancia', 'Tela']);
   });
 
   it('exige los campos obligatorios y no escribe en la base', async () => {

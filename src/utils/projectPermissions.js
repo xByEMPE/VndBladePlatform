@@ -118,35 +118,18 @@ export const fetchUserProjects = async (user, role) => {
 };
 
 /**
- * Verifica si un usuario puede editar un proyecto específico
- * @param {Object} user - Usuario actual de Supabase
- * @param {string} role - Rol del usuario
- * @param {Object} project - Proyecto a verificar
- * @returns {boolean} - True si puede editar
+ * Crear, editar y borrar proyectos de inspección: «Inspecciones · Crear y editar» (per_09, RN-INS-01), lo mismo que
+ * decide la base. `can` es el de usePermissions().
+ * @param {(permission: string) => boolean} can
+ * @returns {boolean}
  */
-export const canEditProject = (user, role, project) => {
-  return isAdminLike(role);
-};
+export const canEditProject = (can) => can('inspections:write');
 
-/**
- * Verifica si un usuario puede eliminar un proyecto específico
- * @param {Object} user - Usuario actual de Supabase
- * @param {string} role - Rol del usuario
- * @param {Object} project - Proyecto a verificar
- * @returns {boolean} - True si puede eliminar
- */
-export const canDeleteProject = (user, role, project) => {
-  return isAdminLike(role);
-};
+/** @param {(permission: string) => boolean} can @returns {boolean} */
+export const canDeleteProject = (can) => can('inspections:write');
 
-/**
- * Verifica si un usuario puede crear nuevos proyectos
- * @param {string} role - Rol del usuario
- * @returns {boolean} - True si puede crear
- */
-export const canCreateProject = (role) => {
-  return isAdminLike(role);
-};
+/** @param {(permission: string) => boolean} can @returns {boolean} */
+export const canCreateProject = (can) => can('inspections:write');
 
 export default {
   hasProjectAccess,

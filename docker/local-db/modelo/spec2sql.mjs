@@ -58,7 +58,8 @@ const BLOCKS = {
     },
     newColumnAdjust: {
       'materials.unit': { onUpdate: 'CASCADE' },
-      'materials.code': { check: "code ~ '^[A-Z]{3}-[A-Z]{3}-[0-9]{4}$'" },
+      // alm_03: los códigos de Almacén van como vienen (MAT-QUÍ-0009, MAT-CON-01232, MAT-001, HER-MAN-0183)
+      'materials.code': { check: "code ~ '^[A-Z]{3}-([A-ZÁÉÍÓÚ]{3}-)?[0-9]{3,5}$'" },
       'projects_backoffice.service_line': { check: "service_line IN ('MANTENIMIENTO', 'PALAS')" },
       'projects_backoffice.daily_work_minutes': { check: 'daily_work_minutes BETWEEN 1 AND 1440' },
       'projects_backoffice.work_weekdays': { check: "work_weekdays <@ ARRAY[1, 2, 3, 4, 5, 6, 7]::smallint[]" },

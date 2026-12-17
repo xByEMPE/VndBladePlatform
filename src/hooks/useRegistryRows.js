@@ -28,7 +28,8 @@ export const useRegistryRows = (source, scope) => {
     let cancelled = false;
     setState((s) => ({ rows: s.error ? [] : s.rows, loading: s.rows.length === 0 || Boolean(s.error), error: null }));
     const base = supabase.from(source.table).select(source.select);
-    const filtered = scopeColumn ? base.eq(scopeColumn, scopeValue) : source.isNull ? base.is(source.isNull, null) : base;
+    const scoped = scopeColumn ? base.eq(scopeColumn, scopeValue) : source.isNull ? base.is(source.isNull, null) : base;
+    const filtered = source.match ? scoped.match(source.match) : scoped;
     // `source.order`: una columna o varias (la segunda desempata: orden manual y luego nombre)
     [].concat(source.order)
       .reduce((query, column) => query.order(column), filtered)

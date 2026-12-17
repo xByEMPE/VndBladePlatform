@@ -25,6 +25,7 @@ import PageGuard from "@/components/PageGuard";
 import DeleteProjectDialog from "@/components/DeleteProjectDialog";
 import { deleteProjectCascade } from "@/utils/deleteProjectCascade";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { canCreateProject, canEditProject } from "@/utils/projectPermissions";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import PageHeader from "@/components/layout/PageHeader";
@@ -207,6 +208,7 @@ const ProjectCard = ({ project, canEdit, onEdit }) => {
 const ProjectsPage = () => {
   const { t } = useTranslation("common");
   const { role, isAdmin } = useRolePermissions();
+  const { can } = usePermissions(); // per_09: crear y editar inspecciones es «Inspecciones · Crear y editar»
   const [currentUser, setCurrentUser] = useState(null);
   const [isUserAdmin, setIsUserAdmin] = useState(false);
   const [startDate, setStartDate] = useState();
@@ -801,7 +803,7 @@ const ProjectsPage = () => {
             </Reveal>
 
             {/* Creación de proyecto */}
-            {canCreateProject(role) && (
+            {canCreateProject(can) && (
               <BentoCard
                 as={motion.section}
                 flat
@@ -941,7 +943,7 @@ const ProjectsPage = () => {
                       <ProjectCard
                         key={project.id}
                         project={project}
-                        canEdit={canEditProject(currentUser, role, project)}
+                        canEdit={canEditProject(can)}
                         onEdit={() => openEditModal(project)}
                       />
                     ))}
