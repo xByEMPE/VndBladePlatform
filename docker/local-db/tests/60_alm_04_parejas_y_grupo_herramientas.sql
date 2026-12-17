@@ -8,13 +8,13 @@
 BEGIN;
 
 DO $$ BEGIN
-  ASSERT (SELECT t.code FROM public.materials m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'TUBO DE VACIO') = 'MAT-CON-0057',
+  ASSERT (SELECT t.code FROM legacy_archive.materials_pre_alm05 m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'TUBO DE VACIO') = 'MAT-CON-0057',
          'T1 TUBO DE VACIO no apunta a la Sonda de vacío';
-  ASSERT (SELECT t.code FROM public.materials m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'DISCOS DE BELCRO PARA RADIAL') = 'MAT-CON-0044',
+  ASSERT (SELECT t.code FROM legacy_archive.materials_pre_alm05 m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'DISCOS DE BELCRO PARA RADIAL') = 'MAT-CON-0044',
          'T1 DISCOS DE BELCRO no apunta al Disco de goma con Velcro';
-  ASSERT (SELECT merged_into_id IS NULL AND NOT is_active FROM public.materials WHERE name = 'FILLER (7800 U 800)'),
+  ASSERT (SELECT merged_into_id IS NULL AND NOT is_active FROM legacy_archive.materials_pre_alm05 WHERE name = 'FILLER (7800 U 800)'),
          'T1 FILLER (7800 U 800) mezcla dos productos y debía quedar sin pareja';
-  ASSERT (SELECT merged_into_id IS NULL AND NOT is_active FROM public.materials WHERE name = 'GUANTES NITRILO'),
+  ASSERT (SELECT merged_into_id IS NULL AND NOT is_active FROM legacy_archive.materials_pre_alm05 WHERE name = 'GUANTES NITRILO'),
          'T1 GUANTES NITRILO no dice talla y debía quedar sin pareja';
   ASSERT EXISTS (SELECT 1 FROM public.material_groups WHERE code = 'herramientas'), 'T2 falta el grupo Herramientas';
 END $$;
@@ -29,7 +29,8 @@ SET LOCAL ROLE authenticated;
 DO $$
 DECLARE n int;
 BEGIN
-  UPDATE public.materials SET code = 'HER-MAN-0999', unit = 'pza', group_code = 'herramientas' WHERE name = 'BASCULA' AND category = 'tool';
+  -- alm_05 borró las herramientas viejas: Almacén da de alta una nueva con código, unidad y grupo
+  INSERT INTO public.materials (code, name, category, unit, group_code) VALUES ('HER-MAN-0999', 'Báscula de prueba', 'tool', 'pza', 'herramientas');
   GET DIAGNOSTICS n = ROW_COUNT;
   ASSERT n = 1, 'T3 Almacén no pudo darle código, unidad y grupo a una herramienta';
 END $$;

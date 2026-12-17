@@ -10,7 +10,7 @@ BEGIN;
 -- T1 ya no hay inactivos ni puestos que ya no existen; de VISUS no queda ni el puesto ni su gente ---------------------------
 DO $$ BEGIN
   ASSERT NOT EXISTS (SELECT 1 FROM public.collaborators WHERE NOT is_active), 'T1 quedan colaboradores inactivos';
-  ASSERT (SELECT count(*) FROM public.collaborators) = 117, 'T1 se borró a alguien activo (deben quedar los 117 activos)';
+  ASSERT (SELECT count(*) FROM public.collaborators) + (SELECT count(*) FROM legacy_archive.collaborators_pre_rh13) = 117, 'T1 se borró a alguien activo (deben quedar los 117 activos)';
   ASSERT NOT EXISTS (SELECT 1 FROM public.job_positions WHERE company ILIKE '%visus%' OR name ILIKE '%visus%'), 'T1 quedó un puesto de VISUS';
   ASSERT NOT EXISTS (SELECT 1 FROM public.job_positions
                       WHERE upper(trim(name)) IN ('CONTROL DE CALIDAD', 'COORDINADOR DE CALIDAD', 'COORDINADOR DEL SISTEMA DE GESTIÓN',
@@ -23,7 +23,7 @@ END $$;
 DO $$ BEGIN
   ASSERT EXISTS (SELECT 1 FROM public.job_positions WHERE name = 'TECNICO DE MANTENIMIENTO'), 'T2 se borró un puesto vigente';
   ASSERT EXISTS (SELECT 1 FROM public.job_positions WHERE name = 'SUPERVISOR DE OPERACIONES'), 'T2 se borró un puesto vigente';
-  ASSERT (SELECT count(*) FROM public.collaborators WHERE job_position_id IS NULL) >= 11,
+  ASSERT (SELECT count(*) FROM legacy_archive.collaborators_pre_rh13) >= 11,  -- rh_13 los borró con respaldo
          'T2 los 11 activos de puestos borrados deberían quedar sin puesto';
   ASSERT NOT EXISTS (SELECT 1 FROM public.staff_members s WHERE NOT EXISTS (SELECT 1 FROM public.collaborators c WHERE c.user_id = s.user_id)
                        AND EXISTS (SELECT 1 FROM public.collaborators c2 WHERE c2.work_email = s.email AND NOT c2.is_active)),

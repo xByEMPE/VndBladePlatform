@@ -32,21 +32,21 @@ DO $$ BEGIN
        = ARRAY['MAT-CON-0013:1200', 'MAT-QUÍ-0009:900', 'MAT-QUÍ-0010:600'], 'T2 los gramajes no son los del Excel';
 END $$;
 
--- T3 los materiales de la app conservan su historia y apuntan al catálogo ------------------------------------------------------
+-- T3 los materiales de la app apuntaban al catálogo (alm_05 los borró: se leen de su respaldo) ------------------------------------------------------
 DO $$ BEGIN
-  ASSERT (SELECT t.code FROM public.materials m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'TINNER') = 'MAT-QUÍ-0020',
+  ASSERT (SELECT t.code FROM legacy_archive.materials_pre_alm05 m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'TINNER') = 'MAT-QUÍ-0020',
          'T3 TINNER no apunta al Thinner del catálogo';
-  ASSERT (SELECT t.code FROM public.materials m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'BIAX') = 'MAT-QUÍ-0010',
+  ASSERT (SELECT t.code FROM legacy_archive.materials_pre_alm05 m JOIN public.materials t ON t.id = m.merged_into_id WHERE m.name = 'BIAX') = 'MAT-QUÍ-0010',
          'T3 BIAX no apunta directo a la Tela Biaxial';
-  ASSERT (SELECT NOT is_active AND merged_into_id IS NULL FROM public.materials WHERE name = 'KIT RESINA'),
+  ASSERT (SELECT NOT is_active AND merged_into_id IS NULL FROM legacy_archive.materials_pre_alm05 WHERE name = 'KIT RESINA'),
          'T3 KIT RESINA (varios productos en el Excel) debía quedar inactivo y sin pareja';
   ASSERT (SELECT count(*) FROM public.materials WHERE code IS NULL AND category <> 'tool' AND is_active) = 0,
          'T3 se sigue ofreciendo un consumible de la app sin código';
-  ASSERT (SELECT count(*) FROM public.materials WHERE code IS NULL AND category = 'tool' AND is_active) = 25,
+  ASSERT (SELECT count(*) FROM legacy_archive.materials_pre_alm05 WHERE category = 'tool' AND is_active) = 25,
          'T3 cambiaron las herramientas';
-  ASSERT (SELECT count(*) FROM public.repair_material_usage u JOIN public.materials m ON m.id = u.material_id WHERE m.code IS NULL) > 0
-     AND NOT EXISTS (SELECT 1 FROM public.repair_material_usage u JOIN public.materials m ON m.id = u.material_id WHERE m.code IS NOT NULL),
-         'T3 la historia de la app se movió';
+  ASSERT (SELECT count(*) FROM public.repair_material_usage) > 0
+     AND NOT EXISTS (SELECT 1 FROM public.repair_material_usage u JOIN legacy_archive.materials_pre_alm05 m ON m.id = u.material_id),
+         'T3 la historia apunta a un material borrado';
 END $$;
 
 -- T4 la regla del código sigue rechazando lo que no es un código de Almacén --------------------------------------------------------

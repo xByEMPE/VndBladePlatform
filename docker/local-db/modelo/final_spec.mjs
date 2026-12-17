@@ -270,7 +270,7 @@ export const NEW_COLUMNS = {
     'requires_lockout:boolean:NN', 'involves_loads:boolean:NN', 'has_branded_elevator:boolean:NN'],  // kpi_01: condiciones (SEG-08)
   repair_damages: ['finalized_by:uuid:FK>collaborators.id', 'finalized_at:timestamptz'],
   project_teams: ['mobilized_on:date', 'demobilized_on:date'],
-  materials: ['unit:text:FK>measurement_units.code', 'code:text:UQ', 'blade_category:text', 'group_code:text:FK>material_groups.code', 'commercial_presentation:text'],
+  materials: ['unit:text:FK>measurement_units.code', 'code:text:NN UQ',  // alm_05: código obligatorio 'blade_category:text', 'group_code:text:FK>material_groups.code', 'commercial_presentation:text'],
   companies: ['client_platform_code:text:FK>client_platforms.code'],
   wind_farms: ['state_code:text:FK>mx_states.code'],  // hse_05: sin hospital (RN-HSE-15 fuera de alcance)
   vehicles: ['vehicle_model_id:uuid:FK>vehicle_models.id', 'rental_company_id:uuid:FK>companies.id', 'operational_status:text'],
@@ -282,6 +282,7 @@ export const NEW_COLUMNS = {
 export const ALTER_COLUMNS = {
   job_position_roles: { role_key: 'NN FK>role_keys.key' },
   user_modules: { module_code: 'PK NN FK>app_modules.code' },
+  projects_backoffice: { access_method: 'FK>access_methods.code' },  // ops_03: método de acceso del catálogo
 };
 // Columnas existentes que se reemplazan por la estructura nueva
 export const DROP_COLUMNS = {

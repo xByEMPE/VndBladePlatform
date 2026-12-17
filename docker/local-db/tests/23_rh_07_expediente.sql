@@ -13,7 +13,8 @@ SELECT set_config('t.x', (SELECT collaborator_id::text FROM public.collaborator_
        set_config('t.y', (SELECT c.id::text FROM public.collaborators c WHERE c.is_active
                             AND NOT EXISTS (SELECT 1 FROM public.collaborator_health h WHERE h.collaborator_id = c.id) ORDER BY c.id LIMIT 1), true),
        set_config('t.z', (SELECT c.id::text FROM public.collaborators c WHERE c.is_active
-                            AND NOT EXISTS (SELECT 1 FROM public.collaborator_health h WHERE h.collaborator_id = c.id) ORDER BY c.id DESC LIMIT 1), true);
+                            AND NOT EXISTS (SELECT 1 FROM public.collaborator_health h WHERE h.collaborator_id = c.id) ORDER BY c.id DESC LIMIT 1), true),
+       set_config('t.n_ident', (SELECT count(*) FROM public.collaborator_identity)::text, true);  -- todas las que hay (RH debe verlas)
 
 -- T1 estructura y privilegios ------------------------------------------------------------------------------------------
 DO $$
@@ -34,11 +35,11 @@ END $$;
 -- T2 migración del respaldo (solo conteos) -----------------------------------------------------------------------------
 DO $$
 BEGIN
-  -- conteos después de per_02 (16-dic: se borraron los 144 inactivos); al migrar eran 191 CURP, 188 RFC, 183 NSS y 178 tipos de sangre
-  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 83, 'T2 deben quedar las 83 CURP válidas de los activos';
-  ASSERT (SELECT count(rfc) FROM public.collaborator_identity) = 81, 'T2 RFC válidos y sin repetir';
-  ASSERT (SELECT count(nss) FROM public.collaborator_identity) = 82, 'T2 NSS válidos y sin repetir';
-  ASSERT (SELECT count(*) FROM public.collaborator_health) = 71, 'T2 tipos de sangre normalizados';
+  -- conteos después de per_02 (más lo que rh_13 respaldó al borrar a los activos sin puesto) (16-dic: se borraron los 144 inactivos); al migrar eran 191 CURP, 188 RFC, 183 NSS y 178 tipos de sangre
+  ASSERT (SELECT count(*) FROM public.collaborator_identity) + (SELECT count(*) FROM legacy_archive.collaborator_identity_pre_rh13) = 83, 'T2 deben quedar las 83 CURP válidas de los activos';
+  ASSERT (SELECT count(rfc) FROM public.collaborator_identity) + (SELECT count(rfc) FROM legacy_archive.collaborator_identity_pre_rh13) = 81, 'T2 RFC válidos y sin repetir';
+  ASSERT (SELECT count(nss) FROM public.collaborator_identity) + (SELECT count(nss) FROM legacy_archive.collaborator_identity_pre_rh13) = 82, 'T2 NSS válidos y sin repetir';
+  ASSERT (SELECT count(*) FROM public.collaborator_health) + (SELECT count(*) FROM legacy_archive.collaborator_health_pre_rh13) = 71, 'T2 tipos de sangre normalizados';
 END $$;
 SELECT count(*) AS identidades, count(rfc) AS con_rfc, count(nss) AS con_nss FROM public.collaborator_identity;
 
@@ -63,7 +64,7 @@ DECLARE r jsonb; y uuid := current_setting('t.y')::uuid; z uuid := current_setti
 BEGIN
   r := public.get_collaborator_personal_record(current_setting('t.x')::uuid);
   ASSERT r -> 'identity' ->> 'curp' IS NOT NULL, 'T4 RH no ve la CURP';
-  ASSERT (SELECT count(*) FROM public.collaborator_identity) = 83, 'T4 RH no ve las identidades';
+  ASSERT (SELECT count(*) FROM public.collaborator_identity) = current_setting('t.n_ident')::int, 'T4 RH no ve las identidades';
 
   BEGIN INSERT INTO public.collaborator_health VALUES (y, 'O+'); ASSERT false, 'T4 se capturó sangre sin consentimiento';
   EXCEPTION WHEN check_violation THEN NULL; END;

@@ -26,7 +26,9 @@ END $$;
 -- T2 las 8 ligas pasaron y todas son de cuentas de personal con su mismo correo -----------------------------------------
 DO $$
 BEGIN
-  ASSERT (SELECT count(*) FROM public.collaborators WHERE user_id IS NOT NULL) = 8, 'T2 deben quedar 8 ligas';
+  -- rh_13 borró 2 fichas ligadas (con respaldo): lo que queda más lo respaldado son las 8 ligas
+  ASSERT (SELECT count(*) FROM public.collaborators WHERE user_id IS NOT NULL)
+       + (SELECT count(*) FROM legacy_archive.collaborators_pre_rh13 WHERE user_id IS NOT NULL) = 8, 'T2 deben quedar 8 ligas';
   ASSERT NOT EXISTS (SELECT 1 FROM public.collaborators c
                       WHERE c.user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff_members s WHERE s.user_id = c.user_id)),
          'T2 una liga apunta a una cuenta que no es de personal';
@@ -41,6 +43,15 @@ DO $$ DECLARE n int; BEGIN
   ASSERT n = 0, 'T3 el técnico cambió su liga';
 END $$;
 RESET ROLE;
+
+-- rh_13 (17-dic) borró la ficha de colaborador de ANNY (su cuenta sigue): la prueba la restaura del respaldo para T4 y T5
+INSERT INTO public.collaborators (id, first_name, last_name, second_last_name, job_position_id, hire_date, work_email, is_active,
+                                  department_code, user_id)
+SELECT b.id, b.first_name, b.last_name, b.second_last_name, b.job_position_id, b.hire_date, b.work_email, b.is_active,
+       b.department_code, b.user_id
+  FROM legacy_archive.collaborators_pre_rh13 b
+ WHERE b.user_id = '77443e72-4006-4a46-97b6-67c015761db9'
+   AND NOT EXISTS (SELECT 1 FROM public.collaborators c WHERE c.user_id = b.user_id);
 
 -- T4 RH edita al colaborador pero no su liga ----------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
