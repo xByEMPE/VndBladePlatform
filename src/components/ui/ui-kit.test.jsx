@@ -10,9 +10,9 @@ import RadialGauge from './RadialGauge';
 import UserProfile from '../layout/UserProfile';
 import { gaugeGeometry, clampPercent, percentOf, formatPercent } from '@/lib/gauge';
 import { getStatus } from '@/lib/status';
+import { getRoleLabel } from '@/lib/roleLabel';
 
 vi.mock('@/contexts/PermissionsContext', () => ({ useOptionalPermissions: () => null }));
-import { getRoleLabel } from '@/lib/roleLabel';
 
 describe('StatusBadge', () => {
   it.each([
