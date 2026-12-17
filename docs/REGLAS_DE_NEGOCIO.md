@@ -320,7 +320,7 @@ Capturan la app y el portal; las tablas de la app se agregan después.
 | RN-RH-07 🆕 | El expediente exige acta de nacimiento, CURP, RFC, INE, comprobante de domicilio, contrato firmado y estudios médicos antes de iniciar labores. Faltante o vencido se marca. Un empleado con pendientes no aparece como asignable. | BD + calculado |
 | RN-RH-08 🆕 | Sin consentimiento registrado no se sube un estudio médico. | BD |
 | RN-RH-09 🆕 | **Equipo de trabajo:** un equipo no está con dos personas a la vez. El equipo se devuelve y en la baja se listan los pendientes. | BD |
-| RN-RH-10 🆕 | **DC-3:** se avisa **30 días** antes del vencimiento (revisión diaria, avi_01: a RH, al Gestor documental y a la persona). Al asignar un técnico vencido el sistema **advierte**, no bloquea. La misma constancia no se carga dos veces. | BD + calculado |
+| RN-RH-10 🆕 | **DC-3:** se avisa **7 días** antes del vencimiento (P-19 del documento de indicadores; avi_02, 17-dic; antes 30; RH lo cambia en parámetros) (revisión diaria, avi_01: a RH, al Gestor documental y a la persona). Al asignar un técnico vencido el sistema **advierte**, no bloquea. La misma constancia no se carga dos veces.<br>**Decisión del usuario (17-dic):** la **matriz de capacitaciones por zona y puesto (P-04, P-05, P-14) no se trabaja por ahora**. En su lugar, un apartado donde se sube el documento de la constancia con el **nombre de la capacitación** y su **vigencia (N/A si no tiene)**. Mientras no haya matriz, SEG-08 queda sin calcular. | BD + calculado |
 | RN-RH-11 🆕 | **Vacaciones:**<br>• Las autoriza el jefe directo.<br>• Si no está, RH en conjunto con planners.<br>• Las urgentes, supervisor y RH.<br>• Sin fechas traslapadas ni más días que el saldo.<br>• Convive con el formato por correo. | BD |
 | RN-RH-12 🆕 | Asistencia: los técnicos se acreditan con el diario firmado; la oficina con BioCheck o bitácora de RH. | App + BioCheck |
 | RN-RH-13 ⛔ | **Fuera de alcance:** las incidencias de nómina se manejan en ODOO (Enrique, 15-dic). El portal no cierra quincenas ni arma ese reporte. | — |
@@ -542,7 +542,7 @@ asignación puede llegar en partes (paso 4).
 |---|---|
 | Control de revisión de informes que lleva hoy Calidad | Cal P5 |
 | Documentación de Joveline (evidencias por cliente, formatos de checklist) | HSE RF2.1 |
-| App: columnas del rol del día (`role_assignments`) y de los campos de cada proceso (`process_form_fields`; ¿son los de `repair_parameters`?) | Validación de la app, pregunta 2 (sin respuesta) |
+| ~~App: columnas del rol del día (`role_assignments`) y de los campos de cada proceso (`process_form_fields`; ¿son los de `repair_parameters`?)~~ Respondida 17-dic: columnas y reglas en el borrador app_05. `process_form_fields` empieza vacía: la app pasa sus campos (los de `repair_parameters` usan otras claves). Títulos de Vehículo y Reemplazo de EPP: quedan como están, sin código oficial | Validación de la app, pregunta 2 (respondida) |
 | ~~App: si los totales de horas son por reporte o por técnico, y si son la suma de los renglones (RN-APP-07)~~ Respondida 17-dic: totales por reporte; total = traslado + trabajo + stand by + extra + stand by fuera de jornada, sin doble conteo; horas-hombre = × technician_count | Validación de la app, pregunta 4 (respondida) |
 | App: qué es `materials.blade_category` | Validación de la app, pregunta 6 (sin respuesta) |
 | Ajuste de horas (RN-HRS-05): hecho en Docker (hrs_01, 17-dic). Falta que Operaciones cargue la lista de motivos en el catálogo | Revisión del 17-dic (RN-HRS-07 ya funciona) |

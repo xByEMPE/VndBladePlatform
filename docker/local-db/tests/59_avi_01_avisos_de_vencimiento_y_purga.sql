@@ -25,7 +25,7 @@ DELETE FROM private.alert_log;
 SELECT pg_temp.como_kevin('gestor_doc');
 INSERT INTO public.courses (code, name) VALUES ('curso_prb_059', 'Curso de prueba 059');
 INSERT INTO public.collaborator_trainings (collaborator_id, course_code, completed_on, expires_on)
-VALUES ('2db846e5-9b47-4b67-9db7-6fdd2ad13715', 'curso_prb_059', current_date - 300, current_date + 10);
+VALUES ('2db846e5-9b47-4b67-9db7-6fdd2ad13715', 'curso_prb_059', current_date - 300, current_date + 5);
 INSERT INTO public.vehicles (license_plate, year) VALUES ('PRB-059', 2024);
 INSERT INTO public.vehicle_insurance_policies (vehicle_id, insurer_company_id, policy_number, starts_on, expires_on)
 SELECT v.id, (SELECT id FROM public.companies ORDER BY id LIMIT 1), 'POL-059', current_date - 360, current_date + 5

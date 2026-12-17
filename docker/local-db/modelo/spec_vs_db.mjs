@@ -9,7 +9,7 @@ const m = txt.match(/SPEC_DB_JSON\s*\n([\s\S]*?)\n\s*FIN_SPEC_DB_JSON/);
 if (!m) throw new Error('No encontré el JSON de la prueba');
 const db = JSON.parse(m[1].trim());
 const TYPE = { uuid: 'uuid', text: 'text', timestamptz: 'timestamptz', bigint: 'int8', numeric: 'numeric', boolean: 'bool',
-  date: 'date', smallint: 'int2', integer: 'int4', jsonb: 'jsonb', float8: 'float8', 'smallint[]': '_int2' };
+  date: 'date', smallint: 'int2', integer: 'int4', jsonb: 'jsonb', float8: 'float8', 'smallint[]': '_int2', time: 'time', 'text[]': '_text' };
 const parse = (s) => {
   const [name, type, flags = ''] = s.split(':');
   return { name, type, pk: /\bPK\b/.test(flags), nn: /\bNN\b/.test(flags), fk: (flags.match(/FK>(\S+)/) || [])[1] };

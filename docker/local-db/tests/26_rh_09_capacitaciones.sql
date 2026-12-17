@@ -38,11 +38,11 @@ DO $$
 DECLARE f uuid := current_setting('t.fer')::uuid; j uuid := current_setting('t.jose')::uuid; o uuid := current_setting('t.otro')::uuid;
 BEGIN
   INSERT INTO public.courses (code, name, is_height_work, default_validity_months) VALUES ('trabajo_alturas', 'Trabajo en alturas', true, 12);
-  -- vencida (hace 13 meses), vigente (hace 1 mes) y por vencer (vence en 10 días)
+  -- vencida (hace 13 meses), vigente (hace 1 mes) y por vencer (vence en 5 días)
   INSERT INTO public.collaborator_trainings (collaborator_id, course_code, completed_on, dc3_folio)
   VALUES (f, 'trabajo_alturas', current_date - interval '13 months', 'DC3-0001'),
          (j, 'trabajo_alturas', current_date - interval '1 month', 'DC3-0002'),
-         (o, 'trabajo_alturas', current_date - interval '1 year' + interval '10 days', 'DC3-0003');
+         (o, 'trabajo_alturas', current_date - interval '1 year' + interval '5 days', 'DC3-0003');
   ASSERT (SELECT expires_on = (completed_on + interval '12 months')::date FROM public.collaborator_trainings WHERE collaborator_id = j),
          'T2 el vencimiento no salió de la vigencia del curso';
   BEGIN INSERT INTO public.collaborator_trainings (collaborator_id, course_code, completed_on)
@@ -51,7 +51,7 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN NULL; END;
   ASSERT (SELECT status FROM public.collaborator_training_status WHERE collaborator_id = f) = 'vencida', 'T2 no marca la vencida';
   ASSERT (SELECT status FROM public.collaborator_training_status WHERE collaborator_id = j) = 'vigente', 'T2 no marca la vigente';
-  ASSERT (SELECT status FROM public.collaborator_training_status WHERE collaborator_id = o) = 'por_vencer', 'T2 no avisa la que vence en 10 días';
+  ASSERT (SELECT status FROM public.collaborator_training_status WHERE collaborator_id = o) = 'por_vencer', 'T2 no avisa la que vence en 5 días';
 
   INSERT INTO storage.objects (bucket_id, name) VALUES ('certificates', f || '/DC3-0001.pdf'), ('certificates', j || '/DC3-0002.pdf');
 

@@ -675,6 +675,30 @@ const BLOCKS = {
       },
     },
   },
+  // App de campo, parte 5: rol del día (PRINCIPAL / AYUDANTE) y campos de cada proceso de reparación.
+  app05: {
+    tables: ['role_assignments', 'process_form_fields'],
+    adjust: {
+      role_assignments: {
+        cols: {
+          role: { check: "role IN ('PRINCIPAL', 'AYUDANTE')" },
+          release_reason: { check: "release_reason IN ('CAMBIO_ROL', 'ADMIN', 'PROYECTO_CERRADO')" },
+          created_at: { default: 'now()' },
+        },
+        extra: ['CHECK (released_at IS NULL OR released_at >= assumed_at)',
+          'CHECK ((release_reason IS NULL) = (released_at IS NULL))',
+          'FOREIGN KEY (team_id, project_id) REFERENCES public.project_teams (id, project_id)'],
+      },
+      process_form_fields: {
+        cols: {
+          field_key: { check: "field_key ~ '^[a-z][a-z0-9_]*$'" },
+          data_type: { check: "data_type IN ('text', 'number', 'date', 'textarea')" },
+          is_required: { default: 'false' },
+        },
+        extra: ["CHECK (unit IS NULL OR data_type = 'number')"],
+      },
+    },
+  },
   // App de campo, parte 4: avance diario de cada daño. Un renglón por daño y reporte; el id es UUIDv5(damage_id, report_id)
   // y lo genera el teléfono. Si cambia la foto, el renglón conserva su id y queda la última.
   app04: {

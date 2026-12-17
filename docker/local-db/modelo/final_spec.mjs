@@ -8,7 +8,7 @@ export const ZONES = [
   Z('veh', 'Vehículos', '#EEEFF9', '#5C6BC0', '#C5CAE9', 2, ''),
   Z('alm', 'Almacén', '#F5F0EB', '#8D6E63', '#D7CCC8', 3, ''),
   Z('calidad', 'Calidad', '#F7EEF9', '#9C27B0', '#E1BEE7', 4, ''),
-  Z('hse', 'HSE', '#FFF6EC', '#FB8C00', '#FFE0B2', 3, ''),
+  Z('hse', 'HSE', '#FFF6EC', '#FB8C00', '#FFE0B2', 5, ''),
   Z('app', 'App de campo', '#EDF7EE', '#43A047', '#C8E6C9', 3, ''),
 ];
 export const BAND = ['ops', 'app', 'veh', 'alm', 'calidad', 'hse'];
@@ -16,9 +16,9 @@ export const UNIFIED_SUB = {
   ops: 'Requisiciones: solo folio de ODOO y captura de pantalla. Firma del semanal por proyecto y semana. Nota semanal por equipo (planner); si detiene el trabajo avisa al supervisor. Planificación: borrador único y versiones (3 meses). Calendario del proyecto: días de trabajo (ISO) y días no laborables; los lee la app. Calculado: semanal, avance, tablero.',
   veh: 'Asignación semanal por equipo: cada equipo lleva su camioneta, sin compartir (zona = estado del parque), pólizas, servicios y documentos. Aseguradoras y arrendadoras = companies. Calculado: próximo servicio (km o meses, lo que ocurra primero), póliza vencida, disponibilidad.',
   alm: 'Un solo almacén. Entradas, asignación por equipo, adicional, sobrante a otro proyecto, devoluciones y ajustes por conteo físico. Herramientas y consumibles por cantidad; EPP con certificado por pieza. Calculado: existencias, saldo por equipo, semanal (corte domingo), excedidos, pendientes de devolver. El consumo lo manda la app por reparación (repair_material_consumptions).',
-  app: 'Tablas del PDF «Tablas que usa la app de campo», tal cual (decisión 15-dic). Lo que captura el teléfono sin señal y envía como upsert (ids UUID del teléfono): reporte diario por equipo y fecha, integrantes del día, hitos con foto, renglones y totales de horas, firma (bucket signatures), procesos de reparación, fotos (bucket field-photos) y consumo de material; perfil de flujo por servicio. Faltan role_assignments y process_form_fields (sin columnas en el PDF).',
+  app: 'Tablas del PDF «Tablas que usa la app de campo», tal cual (decisión 15-dic). Lo que captura el teléfono sin señal y envía como upsert (ids UUID del teléfono): reporte diario por equipo y fecha, integrantes del día, hitos con foto, renglones y totales de horas, firma (bucket signatures), procesos de reparación, fotos (bucket field-photos) y consumo de material; perfil de flujo por servicio; avance diario de cada daño; rol del día (Principal / Ayudante) y campos de cada proceso. Las horas se ajustan aparte (daily_report_adjustments), sin tocar lo de la app. Los registros HSE de la app están en la zona HSE.',
   calidad: 'Informes con versiones y firma del cliente, control documental (Calidad y HSE), no conformidades e indicadores. Calculado: versión vigente, mes del informe (fecha del servicio), fecha original de una acción.',
-  hse: 'Requisitos de acceso por cliente, reemplazos, llamadas de atención (verbal o acta), incidentes, revisiones de equipo, Calendario SST (el hospital por parque quedó fuera de alcance, hse_05). Reutiliza NC, documentos e indicadores de Calidad y el equipo de RH. Calculado: apto / no apto, próxima revisión, cumplimiento y bandas.',
+  hse: 'Requisitos de acceso por cliente, reemplazos, llamadas de atención (verbal o acta), incidentes, revisiones de equipo, Calendario SST (el hospital por parque quedó fuera de alcance, hse_05). Reutiliza NC, documentos e indicadores de Calidad y el equipo de RH. Control HSE (tablas hse_*): los registros que manda la app (signos vitales, plática RS, PT, JSA/AST, cabecera, LOTO, checklists mensuales y reemplazo de EPP); la base calcula retardo, duplicados y reloj sospechoso; los artículos se ligan al inventario (equipment, vehicles). Calculado: apto / no apto, próxima revisión, cumplimiento y bandas.',
 };
 
 const T = (zone, name, ...cols) => ({ zone, name, cols });
@@ -58,7 +58,8 @@ export const TABLES = [
     'quantity:smallint:NN', 'delivered_on:date:NN'),
   T('rh', 'courses', 'code:text:PK NN', 'name:text:NN', 'is_height_work:boolean:NN', 'default_validity_months:smallint'),
   T('rh', 'collaborator_trainings', 'id:uuid:PK NN', 'collaborator_id:uuid:NN FK>collaborators.id', 'course_code:text:NN FK>courses.code',
-    'completed_on:date:NN', 'expires_on:date', 'dc3_folio:text', 'file_id:uuid:FK>stored_files.id'),
+    'completed_on:date', 'expires_on:date', 'dc3_folio:text', 'file_id:uuid:FK>stored_files.id',
+    'no_expiry:boolean:NN'),  // rh_12 (17-dic): fecha de emisión opcional y vigencia N/A explícita
   T('rh', 'training_plans', 'plan_year:smallint:PK NN', 'approved_by:uuid:FK>staff_members.user_id', 'approved_at:timestamptz',
     'approval_comment:text'),
   T('rh', 'training_plan_items', 'id:uuid:PK NN', 'plan_year:smallint:NN FK>training_plans.plan_year', 'course_code:text:NN FK>courses.code',
@@ -127,6 +128,12 @@ export const TABLES = [
     'quantity:numeric:NN', 'unit:text:NN', 'lot_serial:text', 'comment:text', 'photo_id:uuid', 'photo_storage_path:text',
     'photo_captured_at:timestamptz', 'recorded_by:uuid:NN FK>collaborators.id', 'recorded_at:timestamptz:NN', 'voided:boolean:NN',
     'voided_at:timestamptz', 'voided_by:uuid:FK>collaborators.id', 'source:text:NN', 'updated_at:timestamptz:NN'),
+  // app_05: rol del día y campos de cada proceso (columnas que pasó el equipo de la app, 17-dic)
+  T('app', 'role_assignments', 'id:uuid:PK NN', 'project_id:uuid:NN FK>projects_backoffice.id', 'team_id:uuid:NN FK>project_teams.id',
+    'role:text:NN', 'collaborator_id:uuid:NN FK>collaborators.id', 'assumed_at:timestamptz:NN', 'released_at:timestamptz',
+    'release_reason:text', 'released_by:uuid:FK>collaborators.id', 'device_id:text', 'app_version:text', 'created_at:timestamptz:NN'),
+  T('app', 'process_form_fields', 'process_id:smallint:PK NN FK>repair_processes.id', 'field_key:text:PK NN', 'label:text:NN',
+    'data_type:text:NN', 'unit:text', 'is_required:boolean:NN', 'sort_order:smallint:NN'),
   // app_04: avance diario de cada daño de palas («Tablas que usa la app de campo», versión del 17-dic)
   T('app', 'damage_day_progress', 'id:uuid:PK NN', 'project_id:uuid:NN FK>projects_backoffice.id',
     'turbine_id:uuid:NN FK>wind_turbines.id', 'damage_id:uuid:NN FK>repair_damages.id', 'report_id:uuid:NN FK>daily_reports.id',
@@ -233,6 +240,22 @@ export const TABLES = [
   T('hse', 'safety_incident_people', 'incident_id:uuid:PK NN FK>safety_incidents.id', 'collaborator_id:uuid:PK NN FK>collaborators.id', 'involvement:text:NN'),
   T('hse', 'safety_incident_injuries', 'incident_id:uuid:PK NN FK>safety_incidents.id', 'collaborator_id:uuid:PK NN FK>collaborators.id',
     'injury_description:text:NN', 'medical_attention:text', 'days_lost:smallint'),
+  // hse_06 y hse_07 (17-dic): Control HSE de la app de campo (rama feat/hse-base), generado de avances-norm-db
+T('hse', 'hse_form_templates', 'id:uuid:PK NN', 'code:text:NN', 'version:text:NN', 'official_code:text', 'title:text:NN', 'frequency:text:NN', 'scope:text:NN', 'due_day:smallint', 'due_time:time', 'active:boolean:NN', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_checklist_items', 'id:uuid:PK NN', 'template_id:uuid:NN FK>hse_form_templates.id', 'section:text', 'position:integer:NN', 'item_code:text:NN', 'label:text:NN', 'answer_kind:text:NN', 'options:jsonb', 'asks_quantity:boolean:NN', 'asks_expiry:boolean:NN', 'asks_serial:boolean:NN', 'asks_dates:boolean:NN', 'asks_validity:boolean:NN', 'non_negotiable:boolean:NN', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_assets', 'id:uuid:PK NN', 'kind:text:NN', 'vehicle_id:uuid:FK>vehicles.id', 'code:text:NN', 'code_normalized:text', 'description:text', 'active:boolean:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'equipment_id:uuid:FK>equipment.id'),
+  T('hse', 'hse_team_assets', 'id:uuid:PK NN', 'team_id:uuid:NN FK>project_teams.id', 'asset_id:uuid:NN FK>hse_assets.id', 'valid_from:date', 'valid_to:date', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_submissions', 'id:uuid:PK NN', 'template_id:uuid:NN FK>hse_form_templates.id', 'project_id:uuid:NN FK>projects_backoffice.id', 'team_id:uuid:FK>project_teams.id', 'collaborator_id:uuid:FK>collaborators.id', 'report_id:uuid', 'report_date:date', 'turbine_id:uuid', 'period:date', 'asset_id:uuid:FK>hse_assets.id', 'reason:text', 'comments:text', 'verdict:text', 'not_applicable:boolean:NN', 'coverage:text', 'valid_until:date', 'submitted_by:uuid:NN', 'signer_name:text:NN', 'signature_path:text', 'captured_at:timestamptz:NN', 'capture_elapsed_ms:bigint:NN', 'capture_boot_count:integer:NN', 'is_late:boolean:NN', 'clock_suspect:boolean:NN', 'status:text:NN', 'verified_by:uuid', 'verified_at:timestamptz', 'dedupe_key:text', 'created_by:uuid', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_checklist_answers', 'id:uuid:PK NN', 'submission_id:uuid:NN FK>hse_submissions.id', 'item_id:uuid:NN FK>hse_checklist_items.id', 'state:text', 'choice:text[]', 'text_value:text', 'quantity:numeric', 'expiry_date:date', 'validity_date:date', 'serial_number:text', 'delivery_date:date', 'manufacture_date:date', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid'),
+  T('hse', 'hse_vital_signs', 'id:uuid:PK NN', 'submission_id:uuid:NN FK>hse_submissions.id', 'collaborator_id:uuid:FK>collaborators.id', 'person_name:text:NN', 'company:text', 'age:smallint', 'systolic:smallint', 'diastolic:smallint', 'heart_rate:smallint', 'temperature_c:numeric', 'spo2:smallint', 'out_of_range:boolean:NN', 'signature_path:text', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid'),
+  T('hse', 'hse_safety_talks', 'submission_id:uuid:PK NN FK>hse_submissions.id', 'instructor_name:text:NN', 'topic:text:NN', 'event_type:text:NN', 'work_center:text', 'duration_min:integer', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_safety_talk_attendees', 'id:uuid:PK NN', 'submission_id:uuid:NN FK>hse_submissions.id', 'collaborator_id:uuid:FK>collaborators.id', 'full_name:text:NN', 'position:text', 'company:text', 'signature_path:text', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid'),
+  T('hse', 'hse_anchor_installations', 'submission_id:uuid:PK NN FK>hse_submissions.id', 'client:text', 'project_activity:text', 'turbine_height_m:numeric', 'vertical_technician_id:uuid:FK>collaborators.id', 'rope_model:text', 'rope_serial:text', 'rope_year:smallint', 'carabiner_model:text', 'carabiner_serial:text', 'carabiner_year:smallint', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_vehicle_inspections', 'submission_id:uuid:PK NN FK>hse_submissions.id', 'vehicle_id:uuid:FK>vehicles.id', 'brand_model_year:text', 'plates:text', 'odometer_km:integer', 'fuel_level:text', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_extinguisher_inspections', 'submission_id:uuid:PK NN FK>hse_submissions.id', 'extinguisher_code:text', 'area:text', 'capacity:text', 'agent:text', 'current_service:date', 'next_service:date', 'hydro_last:date', 'hydro_next:date', 'anomalies:text', 'corrective_actions:text', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_rope_inspections', 'submission_id:uuid:PK NN FK>hse_submissions.id', 'model:text', 'serial_number:text', 'manufacture_year:smallint', 'purchase_date:date', 'first_use_date:date', 'manufacturer:text', 'next_review_date:date', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN'),
+  T('hse', 'hse_ppe_replacement_items', 'id:uuid:PK NN', 'submission_id:uuid:NN FK>hse_submissions.id', 'equipment:text:NN', 'size:text', 'reason:text:NN', 'reason_other:text', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid'),
+  T('hse', 'hse_submission_photos', 'id:uuid:PK NN', 'submission_id:uuid:NN FK>hse_submissions.id', 'photo_id:uuid:NN', 'position:integer:NN', 'created_at:timestamptz:NN', 'updated_at:timestamptz:NN', 'voided:boolean:NN', 'voided_at:timestamptz', 'voided_by:uuid'),
 ];
 
 // Columnas nuevas en tablas que ya existen
@@ -277,5 +300,5 @@ export const APP_TABLES = ['downtime_reasons', 'daily_report_downtimes', 'safety
   'checklist_templates', 'checklist_template_items', 'checklist_submissions', 'checklist_answers', 'team_material_consumptions',
   'team_material_consumption_items'];
 export const TITLE_SCOPE = 'RH, Calidad, HSE, Operaciones, App de campo, Vehículos y Almacén';
-export const TITLE_NOTE = 'Requisitos finales de las 4 áreas, respuestas de Enrique, libro de KPI y tablas de la app de campo (2026-12-15). ' +
-  'Vista de simulación: todo como si estuviera aprobado; en Docker están aplicados base_01 a base_03, app_01, app_02, rh_05 a rh_11 y cal_01 (2026-12-16)';
+export const TITLE_NOTE = 'Requisitos finales de las 4 áreas, respuestas de Enrique, libro de KPI y tablas de la app de campo (versión del 17-dic con Control HSE). ' +
+  'Todo lo dibujado está aplicado en Docker (avances-norm-db) al 2026-12-17: modelo completo, permisos por rol, catálogos, ajuste de horas, indicadores y Control HSE';
