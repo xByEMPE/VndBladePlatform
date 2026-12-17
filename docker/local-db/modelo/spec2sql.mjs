@@ -614,6 +614,7 @@ const BLOCKS = {
           standby_reason: { check: "standby_reason IN ('CLIMA', 'CLIENTE', 'MATERIAL', 'OTRO')" },
           minutes: { check: 'minutes >= 0' },
           bucket: { check: "bucket IN ('ORDINARIA', 'HORAS_EXTRAS', 'STANDBY_FUERA_JORNADA', 'NO_COMPUTABLE')" },
+          is_rework: { default: 'false' },  // kpi_01 (CAL-08)
         },
         extra: ['CHECK (ended_at >= started_at)'],
       },
@@ -647,6 +648,52 @@ const BLOCKS = {
         },
         extra: ['CHECK (NOT voided OR voided_at IS NOT NULL)',
           'FOREIGN KEY (damage_id, project_id) REFERENCES public.repair_damages (id, project_id)'],
+      },
+    },
+  },
+  // Ajuste de horas (RN-HRS-05, P-16): catálogo de motivos y bitácora de ajustes que solo agrega renglones. Se ajustan
+  // renglones de daily_report_segments; los totales del día se recalculan solos en la vista.
+  hrs01: {
+    tables: ['hour_adjustment_reasons', 'daily_report_adjustments'],
+    adjust: {
+      hour_adjustment_reasons: {
+        cols: {
+          code: { check: "code ~ '^[a-z][a-z0-9_]*$'" },
+          name: { check: 'char_length(btrim(name)) >= 3' },
+          is_active: { default: 'true' },
+          sort_order: { default: '0' },
+        },
+      },
+      daily_report_adjustments: {
+        cols: {
+          id: { default: 'gen_random_uuid()' },
+          field: { check: "field IN ('minutes', 'is_rework', 'kind')" },  // la clasificación sale de las reglas de la app
+          justification: { check: 'char_length(btrim(justification)) >= 10' },
+          adjusted_at: { default: 'clock_timestamp()' },
+        },
+        extra: ['FOREIGN KEY (report_id, seq) REFERENCES public.daily_report_segments (report_id, seq)'],
+      },
+    },
+  },
+  // App de campo, parte 4: avance diario de cada daño. Un renglón por daño y reporte; el id es UUIDv5(damage_id, report_id)
+  // y lo genera el teléfono. Si cambia la foto, el renglón conserva su id y queda la última.
+  app04: {
+    tables: ['damage_day_progress'],
+    adjust: {
+      damage_day_progress: {
+        cols: {
+          done_count_at_close: { check: 'done_count_at_close BETWEEN 0 AND 12' },
+          state: { check: "state IN ('EN_CURSO', 'ESPERANDO_CURADO', 'DETENIDO_CLIMA', 'DETENIDO_MATERIAL', 'OTRO', 'CONCLUIDO')" },
+          no_photo_reason: { check: 'char_length(btrim(no_photo_reason)) >= 10' },
+          photo_sha256: { check: "photo_sha256 ~ '^[0-9a-f]{64}$'" },
+          updated_at: { default: 'now()' },
+        },
+        extra: ['UNIQUE (damage_id, report_id)',
+          "CHECK (state <> 'OTRO' OR char_length(btrim(coalesce(comment, ''))) > 0)",
+          "CHECK (state <> 'CONCLUIDO' OR process_id_at_close IS NULL)",
+          "CHECK (state = 'CONCLUIDO' OR no_photo_reason IS NOT NULL OR (photo_id IS NOT NULL AND photo_sha256 IS NOT NULL AND storage_path IS NOT NULL))",
+          'FOREIGN KEY (damage_id, project_id) REFERENCES public.repair_damages (id, project_id)',
+          'FOREIGN KEY (report_id, project_id) REFERENCES public.daily_reports (id, project_id)'],
       },
     },
   },

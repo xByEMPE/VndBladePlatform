@@ -46,8 +46,8 @@ BEGIN
     ('comercial', ARRAY['planning:read', 'projects:approve_commercial', 'projects:read', 'projects:write', 'tickets:report']::text[]),
     ('gestor_doc', ARRAY['courses:read', 'documents:read', 'documents:write', 'projects:read', 'tickets:report', 'vehicles:read', 'vehicles:write']::text[]),
     ('quality', ARRAY['catalogs:materiales:read', 'projects:read', 'quality:read', 'quality:write', 'repair_reviews:approve', 'repairs:capture', 'tickets:report']::text[]),
-    ('hse', ARRAY['hse:read', 'hse:write', 'projects:read', 'repair_reviews:read_published', 'tickets:report', 'vehicles:read']::text[]),
-    ('hse_aux', ARRAY['hse:read', 'hse:write', 'projects:read', 'repair_reviews:read_published', 'tickets:report', 'vehicles:read']::text[]),
+    ('hse', ARRAY['hse:read', 'hse:read_health', 'hse:write', 'projects:read', 'repair_reviews:read_published', 'tickets:report', 'vehicles:read']::text[]),
+    ('hse_aux', ARRAY['hse:read', 'hse:read_health', 'hse:write', 'projects:read', 'repair_reviews:read_published', 'tickets:report', 'vehicles:read']::text[]),
     ('almacen', ARRAY['catalogs:materiales:read', 'catalogs:materiales:write', 'projects:read', 'tickets:report']::text[]),
     ('hr_admin', ARRAY['courses:approve', 'courses:read', 'courses:write', 'documents:read', 'hr:read', 'hr:write', 'projects:read', 'system:configure', 'tickets:report', 'users:assign_role', 'users:change_email', 'users:create', 'users:delete', 'vehicles:read']::text[]),
     ('repairer', ARRAY['projects:read', 'repair_reviews:read_published', 'repairs:capture', 'tickets:report']::text[]),
@@ -85,7 +85,7 @@ BEGIN
                                                       AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = current_setting('t.permisos')::int,
          'T4 el técnico no lee los permisos';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles) = ARRAY['repairer'], 'T4 el técnico ve roles ajenos o no ve el suyo';
-  ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked', 'insurance_notice_repeat_days', 'document_expiry_notice_days'])) = 13,
+  ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked', 'insurance_notice_repeat_days', 'document_expiry_notice_days', 'access_docs_same_day_on_time'])) = 13,
          'T4 el técnico no lee los parámetros';  -- parámetros de bloques posteriores (alm_02, avi_01)
   ASSERT (SELECT count(*) FROM public.client_platforms) = 3, 'T4 el técnico no lee las plataformas';
   BEGIN INSERT INTO public.role_permissions VALUES ('repairer', 'hr', 'write'); ASSERT false, 'T4 el técnico se dio un permiso';

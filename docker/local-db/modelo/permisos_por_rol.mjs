@@ -42,13 +42,13 @@ export const BASE_PERMISSIONS = Object.freeze({
   comercial: [...rw('projects'), 'planning:read', 'projects:approve_commercial'],
   gestor_doc: ['projects:read', ...rw('documents'), ...rw('vehicles'), 'courses:read'],
   quality: ['projects:read', 'repair_reviews:approve', 'repairs:capture', ...rw('quality'), ...catalogs(['materiales'], false)],
-  hse: ['projects:read', ...rw('hse'), 'vehicles:read', 'repair_reviews:read_published'], // RN-PER-03: lo liberado
+  hse: ['projects:read', ...rw('hse'), 'hse:read_health', 'vehicles:read', 'repair_reviews:read_published'], // RN-PER-03: lo liberado; hse_06: signos vitales
   // Roles de base_03: van sin los módulos que solo existen en el modelo nuevo (almacén, requisición, etc.)
   direccion: [
     'projects:read', 'planning:read', 'field_reports:read', 'inspections:read', 'documents:read', 'vehicles:read',
     'quality:read', 'hse:read', 'hr:read', 'courses:read', 'courses:approve',
   ],
-  hse_aux: ['projects:read', ...rw('hse'), 'vehicles:read', 'repair_reviews:read_published'],
+  hse_aux: ['projects:read', ...rw('hse'), 'hse:read_health', 'vehicles:read', 'repair_reviews:read_published'],
   almacen: ['projects:read', ...catalogs(['materiales'])],
   hr_admin: [
     'projects:read', ...rw('hr'), ...rw('courses'), 'courses:approve', 'vehicles:read', 'documents:read',

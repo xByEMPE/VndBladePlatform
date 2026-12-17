@@ -79,6 +79,11 @@ export const TABLES = [
     'screenshot_file_id:uuid:NN FK>stored_files.id', 'registered_by:uuid:NN FK>staff_members.user_id', 'registered_at:timestamptz:NN'),
   T('ops', 'weekly_report_signoffs', 'project_id:uuid:PK NN FK>projects_backoffice.id', 'week_start:date:PK NN', 'signer_name:text:NN',
     'signed_by:uuid:FK>auth.users.id', 'signature_file_id:uuid:FK>stored_files.id', 'signed_at:timestamptz:NN'),
+  // hrs_01: ajuste de horas con control de cambios (RN-HRS-05, P-16). No sobrescribe el dato de la app.
+  T('ops', 'hour_adjustment_reasons', 'code:text:PK NN', 'name:text:NN UQ', 'is_active:boolean:NN', 'sort_order:integer:NN'),
+  T('ops', 'daily_report_adjustments', 'id:uuid:PK NN', 'report_id:uuid:NN FK>daily_reports.id', 'seq:smallint:NN', 'field:text:NN',
+    'old_value:text', 'new_value:text:NN', 'reason_code:text:NN FK>hour_adjustment_reasons.code', 'justification:text:NN',
+    'adjusted_by:uuid:NN FK>staff_members.user_id', 'adjusted_at:timestamptz:NN'),
   T('ops', 'planning_drafts', 'project_id:uuid:PK NN FK>projects_backoffice.id', 'snapshot:jsonb:NN', 'saved_by:uuid:NN FK>staff_members.user_id',
     'saved_at:timestamptz:NN'),
   T('ops', 'planning_versions', 'project_id:uuid:PK NN FK>projects_backoffice.id', 'version_no:integer:PK NN', 'snapshot:jsonb:NN',
@@ -107,7 +112,7 @@ export const TABLES = [
     'recorded_by:uuid:NN FK>collaborators.id', 'counts_for_hours:boolean:NN', 'wtg_concluded:boolean'),
   T('app', 'daily_report_segments', 'report_id:uuid:PK NN FK>daily_reports.id', 'seq:smallint:PK NN', 'pdf_row:integer:NN', 'kind:text:NN',
     'detail:text', 'activity_label:text', 'turbine_id:uuid:FK>wind_turbines.id', 'standby_reason:text', 'started_at:timestamptz:NN',
-    'ended_at:timestamptz:NN', 'minutes:integer:NN', 'bucket:text:NN'),
+    'ended_at:timestamptz:NN', 'minutes:integer:NN', 'bucket:text:NN', 'is_rework:boolean:NN'),  // is_rework: kpi_01 (CAL-08)
   T('app', 'daily_report_time_totals', 'report_id:uuid:PK NN FK>daily_reports.id', 'base_minutes:integer:NN', 'travel_minutes:integer:NN',
     'work_minutes:integer:NN', 'standby_minutes:integer:NN', 'overtime_minutes:integer:NN', 'offworkday_standby_minutes:integer:NN',
     'non_computable_minutes:integer:NN', 'total_minutes:integer:NN', 'start_at:timestamptz:NN', 'ordinary_end_at:timestamptz:NN',
@@ -122,6 +127,14 @@ export const TABLES = [
     'quantity:numeric:NN', 'unit:text:NN', 'lot_serial:text', 'comment:text', 'photo_id:uuid', 'photo_storage_path:text',
     'photo_captured_at:timestamptz', 'recorded_by:uuid:NN FK>collaborators.id', 'recorded_at:timestamptz:NN', 'voided:boolean:NN',
     'voided_at:timestamptz', 'voided_by:uuid:FK>collaborators.id', 'source:text:NN', 'updated_at:timestamptz:NN'),
+  // app_04: avance diario de cada daño de palas («Tablas que usa la app de campo», versión del 17-dic)
+  T('app', 'damage_day_progress', 'id:uuid:PK NN', 'project_id:uuid:NN FK>projects_backoffice.id',
+    'turbine_id:uuid:NN FK>wind_turbines.id', 'damage_id:uuid:NN FK>repair_damages.id', 'report_id:uuid:NN FK>daily_reports.id',
+    'report_date:date:NN', 'process_id_at_close:integer:FK>repair_processes.id', 'done_count_at_close:integer:NN', 'state:text:NN',
+    'comment:text', 'no_photo_reason:text', 'photo_id:uuid', 'photo_sha256:text', 'storage_path:text', 'photo_captured_at:timestamptz',
+    'photo_capture_elapsed_ms:bigint', 'photo_capture_boot_count:integer', 'photo_watermark_text:text', 'gps_lat:float8',
+    'gps_lon:float8', 'gps_accuracy_m:float8', 'recorded_by:uuid:NN FK>collaborators.id', 'recorded_at:timestamptz:NN',
+    'updated_at:timestamptz:NN'),
   T('app', 'service_profiles', 'service_id:uuid:PK NN FK>services.id', 'flow:text:NN'),
   // app_03: familias del catálogo de daños («Catalogo de danos.xlsx», 17-dic)
   T('app', 'repair_damage_families', 'code:text:PK NN', 'name:text:NN UQ', 'sort_order:integer:NN'),
@@ -227,9 +240,11 @@ export const NEW_COLUMNS = {
   collaborators: ['user_id:uuid:UQ FK>auth.users.id'],
   company_contacts: ['user_id:uuid:UQ FK>auth.users.id'],  // cuenta del cliente (cal_01, D8)
   project_technicians: ['access_status:text', 'access_status_note:text', 'access_requested_at:timestamptz', 'access_released_at:timestamptz',
-    'access_docs_complete_at_request:boolean'],
+    'access_docs_complete_at_request:boolean',
+    'client_docs_due_on:date', 'is_assigned_driver:boolean:NN'],  // kpi_01: fecha límite del cliente (SEG-04) y conductor (SEG-08)
   projects_backoffice: ['sales_order_folio:text:UQ', 'service_line:text', 'daily_work_minutes:integer', 'work_weekdays:smallint[]',
-    'time_zone:text:NN', 'field_app:text'],
+    'time_zone:text:NN', 'field_app:text',
+    'requires_lockout:boolean:NN', 'involves_loads:boolean:NN', 'has_branded_elevator:boolean:NN'],  // kpi_01: condiciones (SEG-08)
   repair_damages: ['finalized_by:uuid:FK>collaborators.id', 'finalized_at:timestamptz'],
   project_teams: ['mobilized_on:date', 'demobilized_on:date'],
   materials: ['unit:text:FK>measurement_units.code', 'code:text:UQ', 'blade_category:text', 'group_code:text:FK>material_groups.code', 'commercial_presentation:text'],
