@@ -18,7 +18,7 @@ export const UNIFIED_SUB = {
   alm: 'Un solo almacén. Entradas, asignación por equipo, adicional, sobrante a otro proyecto, devoluciones y ajustes por conteo físico. Herramientas y consumibles por cantidad; EPP con certificado por pieza. Calculado: existencias, saldo por equipo, semanal (corte domingo), excedidos, pendientes de devolver. El consumo lo manda la app por reparación (repair_material_consumptions).',
   app: 'Tablas del PDF «Tablas que usa la app de campo», tal cual (decisión 15-dic). Lo que captura el teléfono sin señal y envía como upsert (ids UUID del teléfono): reporte diario por equipo y fecha, integrantes del día, hitos con foto, renglones y totales de horas, firma (bucket signatures), procesos de reparación, fotos (bucket field-photos) y consumo de material; perfil de flujo por servicio. Faltan role_assignments y process_form_fields (sin columnas en el PDF).',
   calidad: 'Informes con versiones y firma del cliente, control documental (Calidad y HSE), no conformidades e indicadores. Calculado: versión vigente, mes del informe (fecha del servicio), fecha original de una acción.',
-  hse: 'Requisitos de acceso por cliente, reemplazos, llamadas de atención (verbal o acta), incidentes, revisiones de equipo, Calendario SST y hospital por parque. Reutiliza NC, documentos e indicadores de Calidad y el equipo de RH. Calculado: apto / no apto, próxima revisión, cumplimiento y bandas.',
+  hse: 'Requisitos de acceso por cliente, reemplazos, llamadas de atención (verbal o acta), incidentes, revisiones de equipo, Calendario SST (el hospital por parque quedó fuera de alcance, hse_05). Reutiliza NC, documentos e indicadores de Calidad y el equipo de RH. Calculado: apto / no apto, próxima revisión, cumplimiento y bandas.',
 };
 
 const T = (zone, name, ...cols) => ({ zone, name, cols });
@@ -215,7 +215,6 @@ export const TABLES = [
   T('hse', 'sst_calendar_events', 'id:uuid:PK NN', 'activity_type_code:text:NN FK>sst_activity_types.code', 'planned_on:date:NN',
     'zone_code:text:FK>operating_zones.code', 'project_id:uuid:FK>projects_backoffice.id', 'responsible_id:uuid:FK>collaborators.id',
     'completed_on:date', 'notes:text'),
-  T('hse', 'hospitals', 'id:uuid:PK NN', 'name:text:NN', 'address:text:NN', 'maps_url:text'),
   T('hse', 'safety_incidents', 'id:uuid:PK NN', 'folio:text:NN UQ', 'kind:text:NN', 'occurred_at:timestamptz:NN', 'project_id:uuid:FK>projects_backoffice.id',
     'facility_id:uuid:FK>facilities.id', 'description:text:NN', 'nonconformity_id:uuid:FK>nonconformities.id'),
   T('hse', 'safety_incident_people', 'incident_id:uuid:PK NN FK>safety_incidents.id', 'collaborator_id:uuid:PK NN FK>collaborators.id', 'involvement:text:NN'),
@@ -235,7 +234,7 @@ export const NEW_COLUMNS = {
   project_teams: ['mobilized_on:date', 'demobilized_on:date'],
   materials: ['unit:text:FK>measurement_units.code', 'code:text:UQ', 'blade_category:text', 'group_code:text:FK>material_groups.code', 'commercial_presentation:text'],
   companies: ['client_platform_code:text:FK>client_platforms.code'],
-  wind_farms: ['state_code:text:FK>mx_states.code', 'nearest_hospital_id:uuid:FK>hospitals.id'],
+  wind_farms: ['state_code:text:FK>mx_states.code'],  // hse_05: sin hospital (RN-HSE-15 fuera de alcance)
   vehicles: ['vehicle_model_id:uuid:FK>vehicle_models.id', 'rental_company_id:uuid:FK>companies.id', 'operational_status:text'],
   notifications: ['emailed_at:timestamptz'],
   repair_damage_types: ['family_code:text:FK>repair_damage_families.code', 'location:text'],  // app_03: familia e interno/externo

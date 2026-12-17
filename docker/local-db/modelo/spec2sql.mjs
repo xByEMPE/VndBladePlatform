@@ -388,14 +388,14 @@ const BLOCKS = {
       'project_technicians.access_docs_complete_at_request': {},
     },
   },
-  // HSE, parte 2: Calendario SST (RN-HSE-14), zonas y estados (también los usa Vehículos), hospitales (RN-HSE-15).
+  // HSE, parte 2: Calendario SST (RN-HSE-14), zonas y estados (también los usa Vehículos). Los hospitales (RN-HSE-15) se
+  // quitaron en hse_05: quedaron fuera de alcance.
   hse02: {
-    tables: ['operating_zones', 'mx_states', 'hospitals', 'sst_activity_types', 'sst_calendar_events'],
-    newColumns: { wind_farms: ['state_code', 'nearest_hospital_id'] },
+    tables: ['operating_zones', 'mx_states', 'sst_activity_types', 'sst_calendar_events'],
+    newColumns: { wind_farms: ['state_code'] },
     adjust: {
       operating_zones: { cols: { code: { check: "code ~ '^[a-z]+$'" } } },
       mx_states: { cols: { code: { check: "code ~ '^[A-Z]{3}$'" }, zone_code: { onUpdate: 'CASCADE' } } },
-      hospitals: { cols: { id: { default: 'gen_random_uuid()' }, maps_url: { check: "maps_url ~ '^https://'" } } },
       sst_activity_types: { cols: { code: { check: "code ~ '^[a-z][a-z0-9_]*$'" } } },
       sst_calendar_events: {
         cols: {
@@ -406,7 +406,6 @@ const BLOCKS = {
     },
     newColumnAdjust: {
       'wind_farms.state_code': { onUpdate: 'CASCADE' },
-      'wind_farms.nearest_hospital_id': { onDelete: 'SET NULL' },
     },
   },
   // HSE, parte 3: revisiones del equipo (RN-HSE-06, 07, 12), incidentes (RN-HSE-17) y llamadas de atención (RN-HSE-11).

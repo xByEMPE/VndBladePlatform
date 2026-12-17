@@ -24,7 +24,7 @@ RESET ROLE;
 DO $$
 DECLARE t text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['operating_zones', 'mx_states', 'hospitals', 'sst_activity_types', 'sst_calendar_events'] LOOP
+  FOREACH t IN ARRAY ARRAY['operating_zones', 'mx_states', 'sst_activity_types', 'sst_calendar_events'] LOOP
     ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.' || t)::regclass), format('T1 %s sin RLS', t);
     ASSERT NOT has_table_privilege('anon', 'public.' || t, 'select'), format('T1 anon lee %s', t);
     ASSERT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = ('public.' || t)::regclass AND tgname = 'audit_capture_row_changes'),
@@ -57,49 +57,15 @@ RESET ROLE;
 UPDATE public.wind_farms SET state_code = (SELECT code FROM public.mx_states WHERE zone_code = current_setting('t.zona') ORDER BY code LIMIT 1)
  WHERE id = current_setting('t.parque')::uuid;
 
--- T3 hospitales: HSE los captura y liga el parque; todo el personal los ve -----------------------------------------------------
+-- T3 la jefa de HSE mueve un estado de zona (hse_05 quitó los hospitales: RN-HSE-15 fuera de alcance) -------------------
 SELECT set_config('request.jwt.claims', json_build_object('sub', current_setting('t.prueba'), 'email', 'prueba.nuevo@example.com', 'role', 'authenticated')::text, true);
 SET LOCAL ROLE authenticated;
 DO $$
-DECLARE h uuid; w uuid := current_setting('t.parque')::uuid;
+DECLARE n int;
 BEGIN
-  INSERT INTO public.hospitals (name, address, maps_url) VALUES ('HGZ IMSS de prueba', 'Av. Principal 1', 'https://maps.example.com/x') RETURNING id INTO h;
-  BEGIN INSERT INTO public.hospitals (name, address, maps_url) VALUES ('Otro', 'x', 'http://inseguro');
-    ASSERT false, 'T3 un mapa sin https';
-  EXCEPTION WHEN check_violation THEN NULL; END;
-  PERFORM set_config('t.hospital', h::text, false);
-  UPDATE public.mx_states SET zone_code = 'norte' WHERE code = 'JAL';
-  ASSERT (SELECT zone_code FROM public.mx_states WHERE code = 'JAL') = 'norte', 'T3 la jefa de HSE no pudo mover un estado de zona';
-END $$;
-RESET ROLE;
-
--- En la transición todo HSE entra como administrativo y conserva el registro de parques. FER simula el paso 4: su rol en
--- user_roles es hse y su cuenta sigue de técnico (sin registros); solo puede ligar el hospital. Romper la regla RN-CTA-04
--- es justo lo que simula: se salta la guarda de user_roles (rol_01) solo para este cambio.
-SET LOCAL session_replication_role = replica;
-UPDATE public.user_roles SET role_key = 'hse' WHERE user_id = '5f4615a4-c138-49ba-9485-710f46b6fdc8';
-SET LOCAL session_replication_role = origin;
-SELECT set_config('request.jwt.claims', '{"sub":"5f4615a4-c138-49ba-9485-710f46b6fdc8","email":"fernando.vallejo@vindgroup.com.mx","role":"authenticated"}', true);
-SET LOCAL ROLE authenticated;
-DO $$
-DECLARE w uuid := current_setting('t.parque')::uuid; h uuid := current_setting('t.hospital')::uuid;
-BEGIN
-  ASSERT NOT private.can_access_registry('pe'), 'T3 la simulación del paso 4 no quitó el registro de parques';
-  UPDATE public.wind_farms SET nearest_hospital_id = h WHERE id = w;
-  ASSERT (SELECT nearest_hospital_id FROM public.wind_farms WHERE id = w) = h, 'T3 HSE no pudo ligar el hospital del parque';
-  BEGIN UPDATE public.wind_farms SET name = 'Otro nombre' WHERE id = w;
-    ASSERT false, 'T3 HSE cambió otro dato del parque';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-END $$;
-RESET ROLE;
-
-SELECT set_config('request.jwt.claims', '{"sub":"c0738b61-0f7f-45a7-b57f-d643bfa2fd64","email":"jose.santiago@vindgroup.com.mx","role":"authenticated"}', true);
-SET LOCAL ROLE authenticated;
-DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.hospitals) >= 1, 'T3 un técnico no ve los hospitales (información de emergencia)';
-  BEGIN INSERT INTO public.hospitals (name, address) VALUES ('x', 'x');
-    ASSERT false, 'T3 un técnico capturó un hospital';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  UPDATE public.mx_states SET zone_code = zone_code WHERE code = 'JAL';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 1, 'T3 la jefa de HSE no pudo mover un estado de zona';
 END $$;
 RESET ROLE;
 
@@ -156,12 +122,12 @@ DO $$ BEGIN
 END $$;
 RESET ROLE;
 
--- T5 el cliente no ve catálogos, hospitales ni calendario --------------------------------------------------------------------
+-- T5 el cliente no ve catálogos ni calendario --------------------------------------------------------------------
 SELECT set_config('request.jwt.claims', '{"sub":"ffaf29ed-4ad2-47ae-8caf-9b7009ded6c6","email":"demo@vindgroup.com","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN
-  ASSERT (SELECT count(*) FROM public.mx_states) + (SELECT count(*) FROM public.hospitals) + (SELECT count(*) FROM public.sst_calendar_events) = 0,
-         'T5 el cliente ve estados, hospitales o el calendario';
+  ASSERT (SELECT count(*) FROM public.mx_states) + (SELECT count(*) FROM public.sst_calendar_events) = 0,
+         'T5 el cliente ve estados o el calendario';
 END $$;
 RESET ROLE;
 
@@ -174,9 +140,9 @@ SELECT 'OK: todas las pruebas de hse_02 (calendario SST) pasaron' AS resultado;
 SELECT json_build_object(
   'cols', (SELECT json_agg(json_build_object('t', c.table_name, 'c', c.column_name, 'type', c.udt_name, 'nn', c.is_nullable = 'NO'))
              FROM information_schema.columns c
-            WHERE c.table_schema = 'public' AND (c.table_name IN ('operating_zones', 'mx_states', 'hospitals', 'sst_activity_types',
+            WHERE c.table_schema = 'public' AND (c.table_name IN ('operating_zones', 'mx_states', 'sst_activity_types',
                                                                   'sst_calendar_events')
-                                                 OR (c.table_name = 'wind_farms' AND c.column_name IN ('state_code', 'nearest_hospital_id')))),
+                                                 OR (c.table_name = 'wind_farms' AND c.column_name IN ('state_code')))),
   'cons', (SELECT json_agg(json_build_object('t', con.conrelid::regclass::text, 'type', con.contype,
                     'cols', (SELECT json_agg(a.attname ORDER BY k.o) FROM unnest(con.conkey) WITH ORDINALITY k(n, o)
                                JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.n),
@@ -185,9 +151,9 @@ SELECT json_build_object(
                                   JOIN pg_attribute a ON a.attrelid = con.confrelid AND a.attnum = k.n)))
              FROM pg_constraint con
             WHERE con.contype IN ('p', 'f')
-              AND (con.conrelid IN ('public.operating_zones'::regclass, 'public.mx_states'::regclass, 'public.hospitals'::regclass,
+              AND (con.conrelid IN ('public.operating_zones'::regclass, 'public.mx_states'::regclass,
                                     'public.sst_activity_types'::regclass, 'public.sst_calendar_events'::regclass)
-                   OR (con.conrelid = 'public.wind_farms'::regclass AND con.confrelid IN ('public.mx_states'::regclass, 'public.hospitals'::regclass)))));
+                   OR (con.conrelid = 'public.wind_farms'::regclass AND con.confrelid IN ('public.mx_states'::regclass)))));
 \echo FIN_SPEC_DB_JSON
 
 ROLLBACK;

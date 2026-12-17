@@ -37,7 +37,8 @@ BEGIN
     ASSERT NOT has_table_privilege('authenticated', 'public.' || t, 'update')
        AND NOT has_table_privilege('authenticated', 'public.' || t, 'delete'), format('T1 se puede editar o borrar en %s', t);
   END LOOP;
-  ASSERT (SELECT count(*) FROM public.material_groups) = 9 AND (SELECT count(*) FROM public.inventory_adjustment_reasons) = 6,
+  ASSERT (SELECT count(*) FROM public.material_groups WHERE code <> 'herramientas') = 9 AND  -- herramientas: alm_04
+         (SELECT count(*) FROM public.inventory_adjustment_reasons) = 6,
          'T1 faltan grupos o motivos de ajuste';
   ASSERT (SELECT string_agg(role_key || ':' || action, ',' ORDER BY role_key, action) FROM public.role_permissions
            WHERE module_code = 'warehouse' AND action = 'write') = 'almacen:write,ti_dev:write,ti_lead:write',

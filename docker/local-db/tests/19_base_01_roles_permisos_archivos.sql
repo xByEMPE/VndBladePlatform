@@ -85,8 +85,8 @@ BEGIN
                                                       AND role_key <> ALL (ARRAY['direccion', 'almacen', 'hse_aux'])) = current_setting('t.permisos')::int,
          'T4 el técnico no lee los permisos';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles) = ARRAY['repairer'], 'T4 el técnico ve roles ajenos o no ve el suyo';
-  ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked'])) = 13,
-         'T4 el técnico no lee los parámetros';  -- parámetros de bloques posteriores (alm_02)
+  ASSERT (SELECT count(*) FROM public.business_parameters WHERE code <> ALL (ARRAY['inventory_overdraw_blocked', 'insurance_notice_repeat_days', 'document_expiry_notice_days'])) = 13,
+         'T4 el técnico no lee los parámetros';  -- parámetros de bloques posteriores (alm_02, avi_01)
   ASSERT (SELECT count(*) FROM public.client_platforms) = 3, 'T4 el técnico no lee las plataformas';
   BEGIN INSERT INTO public.role_permissions VALUES ('repairer', 'hr', 'write'); ASSERT false, 'T4 el técnico se dio un permiso';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
