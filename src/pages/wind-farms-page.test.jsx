@@ -52,7 +52,6 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 vi.mock('./shared/data', () => ({ fetchWindFarms: () => Promise.resolve({ data: mocks.farms, error: null }) }));
-vi.mock('@/components/PageGuard', () => ({ default: ({ children }) => <>{children}</> }));
 vi.mock('@/components/windFarms/WindFarmsMap', () => ({ default: () => <div data-testid="mapa" /> }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: mocks.toast }));
 vi.mock('@/i18n/tx', () => ({

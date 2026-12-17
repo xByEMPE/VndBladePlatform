@@ -256,9 +256,8 @@ const SetupPasswordPage = () => {
         if (!profile) {
           const { error: insertError } = await supabase
             .from("user_profiles")
-            .insert({
+            .insert({ // rol_04: ser cliente es tener perfil de cliente; su rol «client» lo pone la base
               id: user.id,
-              role: "client",
               full_name: user.email || "",
             });
 

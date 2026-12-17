@@ -2,10 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { Toaster } from '@/components/ui/toaster';
-import { supabase, fetchCurrentUserRole } from '@/lib/supabase';
+import { supabase, signOutIfUserGone } from '@/lib/supabase';
 import { notifyRoleChange } from '@/utils/userManagement';
 import { clearImageUrlCache } from '@/lib/storageUrls';
-import RoleGuard from '@/components/RoleGuard';
 import RegistryGuard from '@/components/RegistryGuard';
 import { useTranslation } from 'react-i18next';
 import LoginPage from '@/pages/LoginPage';
@@ -47,15 +46,21 @@ const AdminRegistryRoute = () => {
   );
 };
 
+// Con la sesión ya lista, el contexto de permisos vuelve a pedir rol, permisos y registros (si arrancó antes, el menú
+// quedaba solo con «Mi panel» hasta recargar). Antes, si la sesión guardada es de un usuario que ya no existe, se cierra.
+const refreshRoleWhenSessionReady = () => {
+  setTimeout(async () => {
+    if (await signOutIfUserGone()) return;
+    notifyRoleChange();
+  }, 1000);
+};
+
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [role, setRole] = useState(null);
   const [menuCollapsed, setMenuCollapsed] = useState(false);
   const knownUserIdRef = useRef(null);
-  const roleRef = useRef(null);
-  roleRef.current = role;
   const location = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation('common');
@@ -89,18 +94,7 @@ const App = () => {
           knownUserIdRef.current = session.user.id;
           setUser(session.user);
           setIsAuthenticated(true);
-          setTimeout(async () => {
-            try {
-              const r = await fetchCurrentUserRole();
-              setRole(r || 'client');
-              notifyRoleChange();
-            } catch (e) {
-              console.error('Error obteniendo rol:', e);
-              setRole('client');
-            }
-          }, 1000);
-        } else {
-          setRole(null);
+          refreshRoleWhenSessionReady();
         }
       } catch (error) {
         console.error('Error verificando sesión:', error);
@@ -114,11 +108,8 @@ const App = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (session?.user) {
-          if (
-            (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') &&
-            knownUserIdRef.current === session.user.id &&
-            roleRef.current
-          ) {
+          // Mismo usuario que ya conocemos (token renovado o evento repetido): no hay nada que volver a pedir
+          if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && knownUserIdRef.current === session.user.id) {
             setLoading(false);
             return;
           }
@@ -126,24 +117,12 @@ const App = () => {
           knownUserIdRef.current = session.user.id;
           setUser(session.user);
           setIsAuthenticated(true);
-          setTimeout(async () => {
-            try {
-              const r = await fetchCurrentUserRole();
-              const keep = r === 'client' && roleRef.current && roleRef.current !== 'client';
-              if (!keep) setRole(r || 'client');
-              // Con la sesión ya lista, el menú vuelve a pedir su rol (si arrancó antes, quedaba solo «Mi panel» hasta recargar)
-              notifyRoleChange();
-            } catch (e) {
-              console.error('Error obteniendo rol (auth change):', e);
-              if (!roleRef.current) setRole('client');
-            }
-          }, 1000);
+          refreshRoleWhenSessionReady();
         } else {
           clearImageUrlCache();
           knownUserIdRef.current = null;
           setUser(null);
           setIsAuthenticated(false);
-          setRole(null);
           setMenuCollapsed(false); // al volver a ingresar, el menú arranca abierto
         }
         
@@ -218,115 +197,115 @@ const App = () => {
             element={!isAuthenticated ? <LoginPage onLogin={handleLogin} /> : <Navigate to="/" />} 
           />
           
-          {/* Perfil: accesible para TODOS los usuarios autenticados */}
-          <Route 
-            path="/profile" 
+          {/* Rutas con sesión iniciada: todas pasan por PermissionGuard (permiso de la base y/o «solo personal»). La RLS
+              decide además qué filas ve cada cuenta. */}
+          {/* Perfil y Mi panel: cualquier cuenta con sesión */}
+          <Route
+            path="/profile"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard>
                 <ProfilePage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
+          />
+          <Route
+            path="/"
+            element={isAuthenticated ? (
+              <PermissionGuard>
+                <MyPanelPage />
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
 
           {/* Rutas operativas */}
           <Route
-            path="/"
-            element={isAuthenticated ? (
-              <RoleGuard role={role}>
-                <MyPanelPage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />}
-          />
-          <Route
             path="/avances"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard permission="projects:read">
                 <ProjectProgressPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
           <Route
             path="/centro-admin/:registryId"
-            element={isAuthenticated ? (
-              <RoleGuard role={role}>
-                <AdminRegistryRoute />
-              </RoleGuard>
-            ) : <Navigate to="/login" />}
+            element={isAuthenticated ? <AdminRegistryRoute /> : <Navigate to="/login" />}
           />
-          <Route 
-            path="/projects" 
+          <Route
+            path="/projects"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard permission="inspections:read" staff>
                 <ProjectsPage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
           <Route
             path="/progress"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard>
                 <GeneralProgressPage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
-          <Route 
-            path="/capture" 
+          {/* Captura LPS y editor de reportes: cualquier cuenta de personal (los técnicos asignados trabajan ahí y la base
+              filtra lo que ven) */}
+          <Route
+            path="/capture"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard staff>
                 <DataCapturePage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
-          <Route 
-            path="/reports-portal" 
+          <Route
+            path="/reports-portal"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard>
                 <ReportsPortalPage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
-          <Route 
-            path="/report-editor/:projectId/:turbineId" 
+          <Route
+            path="/report-editor/:projectId/:turbineId"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard staff>
                 <ReportEditorPage />
-              </RoleGuard>
-            ) : <Navigate to="/login" />} 
+              </PermissionGuard>
+            ) : <Navigate to="/login" />}
           />
           <Route
             path="/report-viewer/:projectId/:turbineName"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
-                <ReportViewerPage role={role} />
-              </RoleGuard>
+              <PermissionGuard>
+                <ReportViewerPage />
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
           <Route
             path="/damage-editor"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard>
                 <DamageEditorPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
           <Route
             path="/wtg-generator"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="management">
+              <PermissionGuard permission="inspections:write">
                 <WtgGeneratorPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
           <Route
             path="/image-viewer"
             element={isAuthenticated ? (
-              <RoleGuard role={role}>
+              <PermissionGuard>
                 <ImageViewerPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
 
-          {/* Gestión de Usuarios: quien tenga algún permiso de usuarios (RH y TI, RN-PER-04). Auditoría: EXCLUSIVO para rol 'dev' */}
+          {/* Gestión de Usuarios: quien tenga algún permiso de usuarios (RH y TI, RN-PER-04). Auditoría: «audit:read» (TI) */}
           <Route
             path="/settings"
             element={isAuthenticated ? (
@@ -338,12 +317,12 @@ const App = () => {
           <Route
             path="/dev/auditoria"
             element={isAuthenticated ? (
-              <RoleGuard role={role} requiredRole="dev">
+              <PermissionGuard permission="audit:read">
                 <AuditLogsPage />
-              </RoleGuard>
+              </PermissionGuard>
             ) : <Navigate to="/login" />}
           />
-          {/* Rutas del front-end por rol: protegidas por permiso (no por RoleGuard); «En desarrollo» hasta tener pantalla */}
+          {/* Rutas del front-end por rol: protegidas por permiso; «En desarrollo» hasta tener pantalla */}
           {APP_ROUTES.map(({ path, permission, title, description, element }) => (
             <Route
               key={path}
@@ -356,7 +335,7 @@ const App = () => {
             />
           ))}
 
-          {/* Redirección de la ruta legacy /admin hacia /settings (protegida por RoleGuard) */}
+          {/* Redirección de la ruta legacy /admin hacia /settings (protegida por PermissionGuard) */}
           <Route
             path="/admin"
             element={<Navigate to="/settings" replace />}

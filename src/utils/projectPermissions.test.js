@@ -1,9 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-
-vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-vi.mock('@/utils/people', () => ({ fetchPeopleByIds: vi.fn() }));
-
-const { canCreateProject, canEditProject, canDeleteProject } = await import('./projectPermissions');
+import { canCreateProject, canEditProject, canDeleteProject } from './projectPermissions';
 
 describe('proyectos de inspección: crear, editar y borrar por permiso (per_09, RN-INS-01)', () => {
   it('con «Inspecciones · Crear y editar» se puede; sin él, no (ya no cuenta el rol grueso)', () => {

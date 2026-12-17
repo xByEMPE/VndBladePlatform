@@ -37,7 +37,7 @@ describe('appRoutes', () => {
   });
 
   const renderRoute = (route, can) => {
-    mocks.ctx = { loading: false, effectiveRoleKey: 'hse', legacyRole: 'management', previewRoleKey: null, can };
+    mocks.ctx = { loading: false, effectiveRoleKey: 'hse', isClient: false, previewRoleKey: null, can };
     const path = route.path.replace(':id', 'abc').replace(':tab', 'info').replace(':damageId', 'd1');
     return render(
       <MemoryRouter initialEntries={[path]}>

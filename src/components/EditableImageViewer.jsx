@@ -17,7 +17,9 @@ const EditableImageViewer = ({
   onDeleteDetection,
   onUpdateDetection,
   translations = {},
-  userRole = "client",
+  // Cuenta de cliente (solo lectura) y quien crea y edita inspecciones (puede añadir daños). Por defecto, solo lectura.
+  isClient = true,
+  isAdmin = false,
   // Legacy props (kept for now just in case, but unused for new ruler logic mostly)
   bladeLength,
   allImages = [],
@@ -183,7 +185,7 @@ const EditableImageViewer = ({
 
   // Manejador de clics en el canvas para evitar el colapso (crasheo)
   const handleCanvasClick = (e) => {
-    if (userRole === "client" || !isCreatingDetection) return;
+    if (isClient || !isCreatingDetection) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -226,8 +228,8 @@ const EditableImageViewer = ({
                   📏 {t("imageViewer.ruler")}
                 </ToolBtn>
 
-                {/* Add Damage Button (Admin Only) */}
-                {(userRole === "management" || userRole === "dev") && (
+                {/* Añadir daño: solo quien crea y edita inspecciones (inspections:write) */}
+                {isAdmin && (
                   <ToolBtn
                     tone="info"
                     icon={<Plus className="w-4 h-4" />}

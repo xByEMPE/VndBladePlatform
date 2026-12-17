@@ -5,14 +5,11 @@ import { ChevronDown, LayoutDashboard } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { getVisibleHubs } from '@/config/navigation';
-import { useRolePermissions } from '@/hooks/useRolePermissions';
 import { usePermissions } from '@/contexts/PermissionsContext';
+import { TI_ROLE_KEYS } from '@/lib/permissions/catalog';
 import { LifeBuoy } from 'lucide-react';
 import { FOCUS_RING } from '@/lib/classes';
 import { cn } from '@/lib/utils';
-
-// El equipo de TI atiende los tickets: no ve el Portal de soporte (es para quien reporta)
-const TI_ROLES = ['ti_lead', 'ti_dev'];
 
 const itemClass =({ isActive }) =>
   cn(
@@ -70,20 +67,18 @@ const ItemList = ({ items, id }) => (
 const SideNav = ({ collapsed = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
   const { pathname } = useLocation();
-  const { permissions, legacyRole, effectiveRoleKey, can } = usePermissions();
   // Registros del Centro Administrativo permitidos por la base (my_registry_access); mientras se consulta, ninguno.
-  const { registries, registriesLoading } = useRolePermissions();
+  const { permissions, effectiveRoleKey, can, registries, registriesLoading } = usePermissions();
   const [toggled, setToggled] = useState({});
 
   const hubs = useMemo(
     () =>
       getVisibleHubs({
         permissions,
-        legacyRole,
         roleKey: effectiveRoleKey,
-        registryIds: registriesLoading ? [] : registries,
+        registryIds: registriesLoading ? [] : registries ?? [],
       }),
-    [permissions, legacyRole, effectiveRoleKey, registries, registriesLoading],
+    [permissions, effectiveRoleKey, registries, registriesLoading],
   );
   const flat = hubs.length === 1;
   const activeHubId = hubs.find((hub) => hub.items.some((item) => isActivePath(pathname, item.to)))?.id;
@@ -121,7 +116,8 @@ const SideNav = ({ collapsed = false }) => {
         );
       })}
 
-      {can('tickets:report') && !TI_ROLES.includes(effectiveRoleKey) ? (
+      {/* El equipo de TI atiende los tickets: no ve el Portal de soporte (es para quien reporta) */}
+      {can('tickets:report') && !TI_ROLE_KEYS.includes(effectiveRoleKey) ? (
         <div className="mt-auto pt-2">
           <NavLink to="/soporte" className={itemClass}>
             <LifeBuoy size={16} aria-hidden="true" className="shrink-0" />

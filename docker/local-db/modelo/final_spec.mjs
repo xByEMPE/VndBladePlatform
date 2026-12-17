@@ -239,6 +239,7 @@ export const NEW_COLUMNS = {
   vehicles: ['vehicle_model_id:uuid:FK>vehicle_models.id', 'rental_company_id:uuid:FK>companies.id', 'operational_status:text'],
   notifications: ['emailed_at:timestamptz'],
   repair_damage_types: ['family_code:text:FK>repair_damage_families.code', 'location:text'],  // app_03: familia e interno/externo
+  staff_invitations: ['role_key:text:NN FK>role_keys.key'],  // rol_03: la invitación lleva el rol fino
 };
 // Columnas existentes que pasan a ser FK a un catálogo (flags completos)
 export const ALTER_COLUMNS = {
@@ -248,7 +249,10 @@ export const ALTER_COLUMNS = {
 // Columnas existentes que se reemplazan por la estructura nueva
 export const DROP_COLUMNS = {
   vehicles: ['brand', 'model', 'insurance', 'maintenance', 'circulation_card'],
-  staff_members: ['allowed_modules', 'role_key'],
+  staff_members: ['allowed_modules', 'role_key', 'role', 'sub_role'],  // rol_04: sin rol grueso ni sub-rol
+  user_profiles: ['role', 'sub_role'],  // rol_04
+  staff_invitations: ['role', 'sub_role'],  // rol_04
+  project_access: ['role'],  // rol_04: era una copia del rol grueso
   wind_farms: ['state'],
   repair_damage_types: ['nature'],  // app_03: vacía; la reemplazan familia e interno/externo
 };

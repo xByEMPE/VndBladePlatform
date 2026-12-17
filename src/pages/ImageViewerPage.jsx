@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { useToast } from "@/components/ui/use-toast"; // Assuming use-toast exists, or use generic toast
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useExifData } from "@/hooks/useExifData";
@@ -20,7 +20,9 @@ const ImageViewerPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { role: userRole } = useRolePermissions();
+  // Calibrar la regla: el personal (cualquier rol que no sea cliente). Añadir daños: quien crea y edita inspecciones.
+  const { effectiveRoleKey, can } = usePermissions();
+  const canAddDamage = can("inspections:write");
 
   // ----- STATE -----
   const [editingDetection, setEditingDetection] = useState(null);
@@ -94,7 +96,7 @@ const ImageViewerPage = () => {
   const {
     canCalibrate, savedCalib, stitchedRuler, handleCalibrationClick, startCalibration, commitCalibLength, clearCalibration, calibMarkers,
   } = useCalibration({
-    isStitched, userRole, currentImage, calibLength,
+    isStitched, roleKey: effectiveRoleKey, currentImage, calibLength,
     calibrations, stitchedTurbineId, retryAuth, bladeLength,
     calibStep, calibTipTemp, showRuler, toast,
     setCalibrations, setCalibLength, setCalibStep, setCalibTipTemp,
@@ -130,7 +132,7 @@ const ImageViewerPage = () => {
       <ViewerTopBar
         t={t}
         toast={toast}
-        userRole={userRole}
+        canAddDamage={canAddDamage}
         setEditingDetection={setEditingDetection}
         setNewDetection={setNewDetection}
         isCreatingDetection={isCreatingDetection}

@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { getVisibleHubs } from '@/config/navigation';
-import { permissionsFor, legacyRoleFor } from '@/lib/permissions/catalog';
+import { USERS_PERMISSIONS, can } from '@/lib/permissions/catalog';
+// Permisos validados de cada rol (la misma lista que la base entrega con my_permissions())
+import { permissionsFor } from '../../docker/local-db/modelo/permisos_por_rol.mjs';
 import { areaForRoute, areaValues, buildAreaOptions } from './supportAreas';
 
+// Igual que SupportNewTicketPage: las secciones del menú del rol y «Gestión de usuarios» si tiene algún permiso de usuarios
 const optionsFor = (roleKey, registryIds = []) =>
   buildAreaOptions(
-    getVisibleHubs({ permissions: permissionsFor(roleKey), legacyRole: legacyRoleFor(roleKey), roleKey, registryIds }),
-    { canManageUsers: ['dev', 'management'].includes(legacyRoleFor(roleKey)) },
+    getVisibleHubs({ permissions: permissionsFor(roleKey), roleKey, registryIds }),
+    { canManageUsers: can(permissionsFor(roleKey), USERS_PERMISSIONS) },
   );
 
 describe('buildAreaOptions: solo lo que cada rol ve en su menú', () => {
@@ -33,8 +36,9 @@ describe('buildAreaOptions: solo lo que cada rol ve en su menú', () => {
     expect(optionsFor('ti_lead').groups.length).toBeGreaterThan(optionsFor('repairer').groups.length);
   });
 
-  it('«Gestión de usuarios» solo para gerencia y dev (no HSE ni Calidad)', () => {
-    expect(areaValues(optionsFor('supervisor'))).toContain('Gestión de usuarios');
+  it('«Gestión de usuarios» solo para quien tiene permisos de usuarios: RH y TI (RN-PER-04), no HSE, Calidad ni supervisor', () => {
+    expect(areaValues(optionsFor('hr_admin'))).toContain('Gestión de usuarios');
+    expect(areaValues(optionsFor('supervisor'))).not.toContain('Gestión de usuarios');
     expect(areaValues(optionsFor('hse'))).not.toContain('Gestión de usuarios');
     expect(areaValues(optionsFor('quality'))).not.toContain('Gestión de usuarios');
     expect(areaValues(optionsFor('ti_lead'))).toContain('Gestión de usuarios');

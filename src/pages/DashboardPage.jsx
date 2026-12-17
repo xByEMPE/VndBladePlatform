@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { MotionConfig } from "framer-motion";
 import { LayoutDashboard } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import PageHeader from "@/components/layout/PageHeader";
@@ -55,12 +55,11 @@ const buildProjectPositions = (projects, turbines, farms = []) => {
 };
 
 // `embedded`: se incrusta dentro de «Mi panel» (sin su propio encabezado ni altura de página completa).
-const DashboardPage = ({ role: propRole, embedded = false }) => {
+const DashboardPage = ({ embedded = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
-  const { role: hookRole, isAdmin } = useRolePermissions();
-
-  const effectiveRole = propRole || hookRole;
-  const isUserAdmin = effectiveRole === "management" || (typeof isAdmin === "function" ? isAdmin() : false);
+  // «Panel principal» (en vez de «Panel de Cliente») para quien crea y edita inspecciones; la base decide qué proyectos ve
+  const { can } = usePermissions();
+  const isUserAdmin = can("inspections:write");
 
   const [loading, setLoading] = useState(true);
   const [allProjects, setAllProjects] = useState([]);
@@ -76,8 +75,8 @@ const DashboardPage = ({ role: propRole, embedded = false }) => {
         setLoading(true);
         const { data: { user } } = await supabase.auth.getUser();
 
-        if (user && effectiveRole) {
-          const filteredProjects = await fetchFilteredProjects(user, effectiveRole);
+        if (user) {
+          const filteredProjects = await fetchFilteredProjects(user);
           setAllProjects(filteredProjects);
 
           // Extraer años únicos para el filtro
@@ -120,7 +119,7 @@ const DashboardPage = ({ role: propRole, embedded = false }) => {
     };
 
     initDashboard();
-  }, [effectiveRole]);
+  }, []);
 
   // Cálculos reactivos basados en el filtro de año
   const dashboardData = useMemo(() => {

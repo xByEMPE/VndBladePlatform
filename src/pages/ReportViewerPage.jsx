@@ -66,7 +66,7 @@ import EditableImageViewer from "@/components/EditableImageViewer";
 import TurbineIdImageViewer from "@/components/TurbineIdImageViewer";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n/i18n";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import HeightNavigation from "../components/HeightNavigation";
 import LanguagePdfDialog from "@/components/LanguagePdfDialog";
 import ImageCarousel from "@/components/reportViewer/ImageCarousel";
@@ -414,7 +414,7 @@ const sortImagesBySection = (images, section) => {
   return sorted;
 };
 
-export default function ReportViewerPage({ role }) {
+export default function ReportViewerPage() {
   const navigate = useNavigate();
   const { projectId, turbineName } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -424,18 +424,10 @@ export default function ReportViewerPage({ role }) {
   useEffect(() => {
     warmUpTranslationService();
   }, []);
-  const {
-    isClient: isClientFn,
-    isAdmin: isAdminFn,
-    hasPermission,
-    role: userRole,
-  } = useRolePermissions();
-  const isClient = isClientFn();
-  const isAdmin = isAdminFn();
-
-  // Debug log para verificar roles
-  useEffect(() => {
-  }, [userRole, isClient, isAdmin]);
+  // Cliente: solo lectura de lo aprobado. «Admin» de inspecciones (aprobar, editar, exportar selección): quien crea y
+  // edita inspecciones (inspections:write).
+  const { isClient, can } = usePermissions();
+  const isAdmin = can("inspections:write");
 
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedBlade, setSelectedBlade] = useState("Blade A");
@@ -1193,7 +1185,7 @@ export default function ReportViewerPage({ role }) {
           <CardContent className="p-0">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <ReportTabsBar
-                role={role}
+                isAdmin={isAdmin}
                 t={t}
                 isClient={isClient}
                 turbine={turbine}
@@ -1324,7 +1316,8 @@ export default function ReportViewerPage({ role }) {
           onSaveDetection={handleSaveDetection}
           onDeleteDetection={handleDeleteDetection}
           onUpdateDetection={handleUpdateDetection}
-          userRole={userRole}
+          isClient={isClient}
+          isAdmin={isAdmin}
           // Props para la regleta
           bladeLength={(() => {
             // Intentar obtener blade_length desde las imágenes del modal

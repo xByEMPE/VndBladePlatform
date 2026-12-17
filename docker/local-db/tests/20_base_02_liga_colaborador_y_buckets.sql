@@ -45,7 +45,7 @@ RESET ROLE;
 -- T4 RH edita al colaborador pero no su liga ----------------------------------------------------------------------------
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-SELECT public.update_user_role('02943747-e646-4f85-9513-79b789b53c7b', 'management', 'hr');
+SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'hr_admin');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
@@ -53,11 +53,10 @@ DO $$ DECLARE n int; v uuid; BEGIN
   SELECT id INTO v FROM public.collaborators WHERE user_id IS NULL ORDER BY id LIMIT 1;
   UPDATE public.collaborators SET hire_date = hire_date WHERE id = v; GET DIAGNOSTICS n = ROW_COUNT;
   ASSERT n = 1, 'T4 RH ya no puede editar colaboradores';
-  BEGIN UPDATE public.collaborators SET user_id = (SELECT auth.uid()) WHERE id = v; ASSERT false, 'T4 RH ligó su cuenta a otra persona';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  BEGIN UPDATE public.collaborators SET user_id = NULL WHERE lower(work_email) = 'anny.martinez@bo.vindgroup.com.mx';
-    ASSERT false, 'T4 RH quitó una liga';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  -- rol_02 (17-dic): las ligas cuenta↔colaborador las cambian TI y RH («Sistema · Configurar»); antes, solo TI
+  UPDATE public.collaborators SET user_id = NULL WHERE lower(work_email) = 'anny.martinez@bo.vindgroup.com.mx';
+  GET DIAGNOSTICS n = ROW_COUNT;
+  ASSERT n = 1, 'T4 RH no pudo quitar una liga (rol_02: TI y RH)';
 END $$;
 RESET ROLE;
 

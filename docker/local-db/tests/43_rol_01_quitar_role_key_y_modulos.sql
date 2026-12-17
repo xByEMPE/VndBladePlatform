@@ -71,18 +71,9 @@ DO $$ BEGIN
          'T3 la cuenta no quedó solo con su rol nuevo';
   ASSERT (SELECT assigned_by FROM public.user_roles WHERE user_id = current_setting('t.kevin')::uuid) = current_setting('t.dev')::uuid,
          'T3 no quedó quién asignó el rol';
-  ASSERT (SELECT role::text || '/' || sub_role::text FROM public.staff_members WHERE user_id = current_setting('t.kevin')::uuid)
-       = 'management/quality', 'T3 el rol grueso y sub-rol no siguieron al rol fino (RN-CTA-04)';
 END $$;
 
--- T4 el camino viejo (update_user_role) deja el rol por defecto del rol grueso -------------------------------------------
-SET LOCAL ROLE authenticated;
-DO $$ BEGIN PERFORM public.update_user_role(current_setting('t.kevin')::uuid, 'technician', NULL); END $$;
-RESET ROLE;
-DO $$ BEGIN
-  ASSERT (SELECT array_agg(role_key) FROM public.user_roles WHERE user_id = current_setting('t.kevin')::uuid) = ARRAY['repairer'],
-         'T4 el camino viejo no dejó el rol por defecto';
-END $$;
+-- T4 (camino viejo update_user_role): retirado en rol_04
 
 -- T5 alta con rol fino: solo RH y TI (RN-CTA-03) ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
@@ -98,8 +89,6 @@ DO $$ BEGIN
          'T5 el alta no quedó con su rol';
   ASSERT (SELECT assigned_by FROM public.user_roles WHERE user_id = current_setting('t.nuevo')::uuid) = current_setting('t.dev')::uuid,
          'T5 no quedó quién dio el alta';
-  ASSERT (SELECT role::text || '/' || sub_role::text FROM public.staff_members WHERE user_id = current_setting('t.nuevo')::uuid)
-       = 'management/administrative', 'T5 rol grueso del alta';
 END $$;
 SELECT set_config('request.jwt.claims', '{"sub":"5f4615a4-c138-49ba-9485-710f46b6fdc8","email":"fernando.vallejo@vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
@@ -112,8 +101,9 @@ RESET ROLE;
 
 -- T6 la guarda de user_roles: RN-CTA-04 (rol coherente) y RN-CTA-06 (ti_lead solo el Master), por cualquier camino ---------
 DO $$ BEGIN
-  BEGIN UPDATE public.user_roles SET role_key = 'hse' WHERE user_id = current_setting('t.fer')::uuid;
-    ASSERT false, 'T6 un técnico quedó con rol de gerencia';
+  -- rol_03: RN-CTA-04 (rol fino = rol grueso + sub-rol) se retiró en el paso 4; sigue que el personal no es «client»
+  BEGIN UPDATE public.user_roles SET role_key = 'client' WHERE user_id = current_setting('t.fer')::uuid;
+    ASSERT false, 'T6 un técnico quedó como cliente';
   EXCEPTION WHEN check_violation THEN NULL; END;
   BEGIN UPDATE public.user_roles SET role_key = 'ti_lead' WHERE user_id = current_setting('t.dev')::uuid;
     ASSERT false, 'T6 otro dev quedó como DEV master';

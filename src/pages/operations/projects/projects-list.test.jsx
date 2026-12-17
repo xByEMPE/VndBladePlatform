@@ -26,7 +26,7 @@ const byGroup = {
   concluidos: [mk({ id: 'p4', code: 'SLV-2024-117', name: 'Inspección visual', isLegacy: true, lifecycle: life('concluidos', 'Cerrado', 'pending', 'legado') })],
 };
 const roleCtx = (roleKey, can = true) => ({
-  loading: false, effectiveRoleKey: roleKey, legacyRole: 'management', previewRoleKey: null,
+  loading: false, effectiveRoleKey: roleKey, isClient: roleKey === 'client', previewRoleKey: null,
   can: (p) => (typeof can === 'function' ? can(p) : can),
 });
 

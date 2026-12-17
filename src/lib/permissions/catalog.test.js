@@ -1,13 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import {
-  ROLE_KEYS,
-  ROLE_LABELS,
-  SECTION_PERMISSIONS,
-  roleKeyFor,
-  permissionsFor,
-  legacyRoleFor,
-  can,
-} from './catalog';
+import * as catalog from './catalog';
+import { ROLE_KEYS, ROLE_LABELS, SECTION_PERMISSIONS, TI_ROLE_KEYS, can, roleCategoryFor } from './catalog';
+// Los permisos por rol ya no viven en la app (los da la base con my_permissions()): la lista validada está junto a las
+// semillas de la base y aquí solo sirve para comprobar que el menú abre lo que la matriz del mockup espera.
+import { permissionsFor } from '../../../docker/local-db/modelo/permisos_por_rol.mjs';
 
 // Matriz `A` de docs/mockups/2026-12-10/SideNav.dc.html (ids de rol del mockup), con los permisos validados por
 // Operaciones y Enrique (per_01, 16-dic-2026): revisión (+reparador, −ti_dev), Documentación (+rh), Capacitación
@@ -19,12 +15,17 @@ const opsRead = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_p
 const dir = 'direccion';
 const hseRoles = ['hse', 'hse_aux', dir];
 const catOps = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'];
+const inspRead = [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente', dir];
 const A = {
   proyectos: opsRead,
   gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', dir],
   reportes: [...all, 'planner_palas', 'planner_mtto', dir],
   revision: ['ti_lider', 'planner_palas', 'coord_palas', 'calidad', 'reparador', 'cliente', 'hse', 'hse_aux'], // HSE: lo liberado (per_07)
-  insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente', dir],
+  insp: inspRead,
+  // Inspecciones LPS: el mismo permiso que las inspecciones (el menú, además, se la oculta al cliente: staffOnly)
+  capture: inspRead,
+  // Generador WTG: quien crea y edita inspecciones
+  wtg: [...all, 'planner_palas', 'supervisor', 'coord_palas'],
   campo: [...all, 'coord_palas', 'calidad', 'reparador', 'auxiliar'],
   aprob: [...all, 'comercial'],
   docpend: [...all, 'gestor_doc', 'rh', dir], docveh: [...all, 'gestor_doc', 'hse', 'rh', 'hse_aux', dir], doccol: [...all, 'gestor_doc', 'rh', dir],
@@ -44,13 +45,13 @@ const A = {
 const MOCK_TO_KEY = { ti_lider: 'ti_lead', calidad: 'quality', rh: 'hr_admin', reparador: 'repairer', cliente: 'client' };
 const keyOf = (mockRole) => MOCK_TO_KEY[mockRole] ?? mockRole;
 
-describe('catálogo de permisos', () => {
+describe('catálogo de roles y secciones', () => {
   it('hay 17 roles (los 14 de base_01 y los 3 de base_03), cada uno con su etiqueta', () => {
     expect(ROLE_KEYS).toHaveLength(17);
     ROLE_KEYS.forEach((k) => expect(ROLE_LABELS[k]).toBeTruthy());
   });
 
-  it('matriz: para cada uno de los 17 roles, las secciones visibles son exactamente las de la constante A de SideNav.dc.html', () => {
+  it('matriz: con los permisos validados de cada uno de los 17 roles, las secciones visibles son exactamente las de la constante A', () => {
     for (const roleKey of ROLE_KEYS) {
       const perms = permissionsFor(roleKey);
       const expected = Object.keys(A).filter((id) => A[id].map(keyOf).includes(roleKey)).sort();
@@ -59,23 +60,38 @@ describe('catálogo de permisos', () => {
     }
   });
 
-  it('roleKeyFor: mapeo del spec', () => {
-    expect(roleKeyFor('dev', null)).toBe('ti_lead');
-    expect(roleKeyFor('management', 'administrative')).toBe('supervisor');
-    expect(roleKeyFor('management', 'hr')).toBe('hr_admin');
-    expect(roleKeyFor('management', 'quality')).toBe('quality');
-    expect(roleKeyFor('technician', null)).toBe('repairer');
-    expect(roleKeyFor('client', null)).toBe('client');
+  it('Inspecciones LPS y Generador WTG se abren por permiso de inspecciones', () => {
+    expect(SECTION_PERMISSIONS.capture).toBe('inspections:read');
+    expect(SECTION_PERMISSIONS.wtg).toBe('inspections:write');
   });
 
-  it('roleKeyFor: management sin sub-rol, rol vacío o desconocido → null', () => {
-    expect(roleKeyFor('management', null)).toBeNull();
-    expect(roleKeyFor('management', 'otro')).toBeNull();
-    expect(roleKeyFor(null, null)).toBeNull();
-    expect(roleKeyFor('admin', null)).toBeNull();
+  it('el respaldo de permisos por rol ya no está en la app (los da la base)', () => {
+    for (const gone of ['permissionsFor', 'roleKeyFor', 'legacyRoleFor', 'BASE_PERMISSIONS', 'ROLE_PERMISSIONS', 'LEGACY_BY_KEY']) {
+      expect(catalog).not.toHaveProperty(gone);
+    }
   });
 
-  it('permissionsFor(null) → []', () => {
+  it('TI = Master Dev y desarrolladores', () => {
+    expect([...TI_ROLE_KEYS]).toEqual(['ti_lead', 'ti_dev']);
+  });
+
+  it('categoría junto al rol: Administrativo, Gerencia o ninguna', () => {
+    expect(roleCategoryFor('planner_palas')).toBe('Administrativo');
+    expect(roleCategoryFor('hr_admin')).toBe('Gerencia');
+    expect(roleCategoryFor('hse')).toBeNull();
+    expect(roleCategoryFor(null)).toBeNull();
+  });
+
+  it('can acepta una lista (cualquiera) y rechaza vacíos', () => {
+    expect(can(['a:b'], ['x:y', 'a:b'])).toBe(true);
+    expect(can(['a:b'], 'x:y')).toBe(false);
+    expect(can([], 'a:b')).toBe(false);
+    expect(can(['a:b'], undefined)).toBe(false);
+  });
+});
+
+describe('permisos validados por rol (docker/local-db/modelo/permisos_por_rol.mjs, la misma lista que role_permissions)', () => {
+  it('permissionsFor(null) o un rol desconocido → []', () => {
     expect(permissionsFor(null)).toEqual([]);
     expect(permissionsFor('no_existe')).toEqual([]);
   });
@@ -96,23 +112,5 @@ describe('catálogo de permisos', () => {
       expect(can(permissionsFor(r), 'tickets:report')).toBe(r !== 'client');
       expect(can(permissionsFor(r), 'tickets:manage')).toBe(r === 'ti_lead' || r === 'ti_dev');
     });
-  });
-
-  it('can acepta una lista (cualquiera) y rechaza vacíos', () => {
-    expect(can(['a:b'], ['x:y', 'a:b'])).toBe(true);
-    expect(can(['a:b'], 'x:y')).toBe(false);
-    expect(can([], 'a:b')).toBe(false);
-    expect(can(['a:b'], undefined)).toBe(false);
-  });
-
-  it('legacyRoleFor: rol heredado que conserva la visibilidad actual del menú', () => {
-    expect(legacyRoleFor('ti_lead')).toBe('dev');
-    expect(legacyRoleFor('ti_dev')).toBe('dev');
-    expect(legacyRoleFor('planner_palas')).toBe('management');
-    expect(legacyRoleFor('hr_admin')).toBe('management');
-    expect(legacyRoleFor('repairer')).toBe('technician');
-    expect(legacyRoleFor('auxiliar')).toBe('technician');
-    expect(legacyRoleFor('client')).toBe('client');
-    expect(legacyRoleFor(null)).toBeNull();
   });
 });

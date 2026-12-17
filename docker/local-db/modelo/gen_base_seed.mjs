@@ -1,11 +1,13 @@
-// Datos del bloque Base sacados de src/lib/permissions/catalog.js (la lista que hoy usa el front).
+// Datos del bloque Base: roles y nombres de src/lib/permissions/catalog.js (los que muestra el front) y permisos de cada
+// rol de permisos_por_rol.mjs (la lista validada por Operaciones; la app ya no la usa, la pide a la base).
 // Uso: node gen_base_seed.mjs <ruta a catalog.js> <seed|test>
 //   seed → INSERT de role_keys, app_modules, module_actions y role_permissions
 //   test → arreglos esperados por rol para la prueba (mismo orden que array_agg(... ORDER BY 1))
 import { pathToFileURL } from 'node:url';
+import { permissionsFor } from './permisos_por_rol.mjs';
 
 const [, , CATALOG, MODE] = process.argv;
-const { ROLE_KEYS, ROLE_LABELS, permissionsFor } = await import(pathToFileURL(CATALOG).href);
+const { ROLE_KEYS, ROLE_LABELS } = await import(pathToFileURL(CATALOG).href);
 
 const ROLE_AREA = {
   ti_lead: 'TI', ti_dev: 'TI', planner_palas: 'Operaciones', planner_mtto: 'Operaciones', supervisor: 'Operaciones',
@@ -25,6 +27,7 @@ const MODULES = {
   'catalogs:materiales': ['Materiales', 'cat'], 'catalogs:servicios': ['Servicios', 'cat'],
   tickets: ['Tickets de soporte', 'sis'], changes: ['Aprobación de cambios', 'sis'], audit: ['Auditoría', 'sis'],
   users: ['Usuarios', 'sis'], // per_05
+  system: ['Sistema', 'sis'], // rol_02
 
   // Rutas que hoy se habilitan por cuenta (user_modules / allowed_modules)
   progress: ['Progreso general', 'ops'], capture: ['Inspecciones LPS', 'ops'],

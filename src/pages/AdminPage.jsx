@@ -10,7 +10,7 @@ import { fetchAllPeople } from "@/utils/people";
 import { useOptionalPermissions } from "@/contexts/PermissionsContext";
 import { toast } from "@/components/ui/use-toast";
 import { isMasterDevEmail } from "@/lib/masterDev";
-import { ROLE_LABELS } from "@/lib/permissions/catalog";
+import { ROLE_LABELS, TI_ROLE_KEYS } from "@/lib/permissions/catalog";
 import { createStaffAccess } from "@/lib/createStaffAccess";
 import TempPasswordDialog from "@/components/admin/TempPasswordDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
@@ -25,6 +25,17 @@ import ChangeEmailDialog from "@/pages/admin/ChangeEmailDialog";
 import { ICON_BLUE } from "@/pages/admin/adminStyles";
 // import UserManagement from '@/components/UserManagement';
 
+// Tarjeta de estadísticas de cada rol fino: TI → «Desarrolladores», técnicos de campo → «Técnicos», cliente →
+// «Clientes» y el resto del personal → «Gerencia». Sin rol no cuenta en ninguna (sí en el total).
+const FIELD_TECH_KEYS = Object.freeze(["repairer", "auxiliar"]);
+const statsGroupOf = (roleKey) => {
+  if (!roleKey) return null;
+  if (TI_ROLE_KEYS.includes(roleKey)) return "dev";
+  if (roleKey === "client") return "client";
+  if (FIELD_TECH_KEYS.includes(roleKey)) return "technician";
+  return "management";
+};
+
 const AdminPage = () => {
   const { t } = useTranslation("common");
   const [users, setUsers] = useState([]);
@@ -34,14 +45,12 @@ const AdminPage = () => {
   const [deleteTarget, setDeleteTarget] = useState(null); // usuario a eliminar (doble confirmación abierta)
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const isMaster = isMasterDevEmail(currentUserEmail);
-  // Gerencia gestiona usuarios como un dev que no es el Master, con una excepción: no toca cuentas dev.
-  // La base también lo exige.
-  const currentRow = users.find((u) => u.id === currentUserId);
-  const currentRole = currentRow?.role;
-  const callerIsDev = isMaster || currentRole === "dev";
   // Permisos de usuarios (per_05; la base los vuelve a validar): eliminar es de RH y el Master Dev (RN-CTA-08);
   // dar acceso, de RH y TI (RN-CTA-03).
   const perms = useOptionalPermissions();
+  // Quien no es de TI (p. ej. RH) gestiona usuarios como un dev que no es el Master, con una excepción: no toca cuentas
+  // de TI. Quien llama es de TI si su rol fino lo es (la base también lo exige).
+  const callerIsDev = isMaster || TI_ROLE_KEYS.includes(perms?.realRoleKey);
   const canDelete = isMaster || Boolean(perms?.can?.("users:delete"));
   const [issued, setIssued] = useState(null); // acceso recién creado (contraseña temporal, se muestra una sola vez)
   const [searchTerm, setSearchTerm] = useState("");
@@ -70,10 +79,11 @@ const AdminPage = () => {
 
       setUsers(usersData);
 
-      // Calcular estadísticas: total y cuántos usuarios hay de cada rol
+      // Calcular estadísticas: total y cuántos usuarios hay de cada grupo de rol fino
       const roleCounts = { dev: 0, management: 0, technician: 0, client: 0 };
       (usersData || []).forEach((u) => {
-        if (u.role in roleCounts) roleCounts[u.role] += 1;
+        const group = statsGroupOf(u.role_key);
+        if (group) roleCounts[group] += 1;
       });
 
       setStats({
@@ -92,13 +102,13 @@ const AdminPage = () => {
     }
   };
 
-  // Cambia el rol de la plataforma de una cuenta de personal (DEV master, DEV, Técnico, HSE…). La base deriva de ahí el
-  // rol de acceso y el sub-rol, y valida quién puede (set_user_role_key).
-  const updateUserRole = async (userId, newRoleKey) => {
+  // Cambia el rol de la plataforma de una cuenta de personal (DEV master, DEV, Técnico, HSE…). La base valida quién puede
+  // (set_user_role_key).
+  const assignRoleKey = async (userId, newRoleKey) => {
     // Reglas del Master Dev (la BD las vuelve a validar):
     // solo él asigna «Desarrollador», su fila está protegida y los demás no cambian su propio rol.
     const target = users.find((u) => u.id === userId);
-    if (!callerIsDev && target?.role === "dev") return; // gerencia no toca cuentas dev
+    if (!callerIsDev && TI_ROLE_KEYS.includes(target?.role_key)) return; // quien no es de TI no toca cuentas de TI
     if (isMasterDevEmail(target?.email)) return;
     if (!isMaster && (userId === currentUserId || newRoleKey === "ti_dev")) return;
     try {
@@ -109,7 +119,7 @@ const AdminPage = () => {
 
       if (error) throw error;
 
-      // La fila cambia al momento; la recarga silenciosa confirma con lo que guardó la base (rol de acceso y sub-rol).
+      // La fila cambia al momento; la recarga silenciosa confirma con lo que guardó la base.
       setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role_key: newRoleKey } : u)));
       toast({
         title: t("messages.success"),
@@ -174,7 +184,7 @@ const AdminPage = () => {
     const matchesSearch =
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.full_name?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = filterRole === "all" || (user.role === "client" ? filterRole === "client" : user.role_key === filterRole);
+    const matchesRole = filterRole === "all" || user.role_key === filterRole;
     return matchesSearch && matchesRole;
   });
 
@@ -253,7 +263,7 @@ const AdminPage = () => {
               onChangeEmail={setEmailTarget}
               isMaster={isMaster}
               callerIsDev={callerIsDev}
-              onRoleChange={updateUserRole}
+              onRoleChange={assignRoleKey}
               canDelete={canDelete}
               onDelete={setDeleteTarget}
             />

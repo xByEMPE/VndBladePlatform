@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,7 @@ import ThemeToggle from './ThemeToggle';
 import NotificationBell from './NotificationBell';
 import { useTheme } from '@/contexts/ThemeContext';
 import UserProfile from '@/components/layout/UserProfile';
-import { getCurrentUserRole, getCurrentSubRole } from '@/utils/userManagement';
-import { getRoleLabelWithSubRole } from '@/lib/roleLabel';
-import { ROLE_LABELS, roleCategoryFor, USERS_PERMISSIONS } from '@/lib/permissions/catalog';
+import { ROLE_LABELS, roleCategoryFor, TI_ROLE_KEYS, USERS_PERMISSIONS } from '@/lib/permissions/catalog';
 import { useOptionalPermissions } from '@/contexts/PermissionsContext';
 import { ALERT_DESTRUCTIVE } from '@/lib/classes';
 import {
@@ -29,8 +27,6 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
     const { t } = useTranslation('common');
     const { theme, toggleTheme } = useTheme();
     const [showLogoutDialog, setShowLogoutDialog] = useState(false);
-    const [userRole, setUserRole] = useState(null);
-    const [userSubRole, setUserSubRole] = useState(null);
 
     const handleLogout = () => {
         onLogout();
@@ -41,35 +37,16 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
         setShowLogoutDialog(true);
     };
 
-    // «GERENCIA · RH» para management con sub-rol; el resto de roles, solo su etiqueta.
-    // HSE y Calidad no son administrativos: se muestran con su propio rol y no ven «Gestión de usuarios».
+    // Rol fino de la cuenta (contexto de permisos): «CATEGORÍA · ROL» para administrativos y gerencia (RH, Dirección);
+    // el resto, solo su rol. Sin rol (o mientras se resuelve), sin etiqueta.
     const perms = useOptionalPermissions();
     const fineKey = perms?.effectiveRoleKey;
-    const isLimitedStaff = fineKey === 'hse' || fineKey === 'quality';
-    // Con rol fino: «CATEGORÍA · ROL» (administrativos y gerencia/RH); el resto, solo su rol.
     const fineName = fineKey && ROLE_LABELS[fineKey] ? String(tx(ROLE_LABELS[fineKey])).toUpperCase() : null;
     const categoryText = roleCategoryFor(fineKey);
     const category = categoryText ? tx(categoryText) : null;
-    const roleLabel = fineName
-      ? category ? `${String(category).toUpperCase()} · ${fineName}` : fineName
-      : getRoleLabelWithSubRole(userRole, userSubRole);
-
-    useEffect(() => {
-        const fetchUserRole = async () => {
-            if (user) {
-                try {
-                    const role = await getCurrentUserRole();
-                    setUserRole(role);
-                    // El sub-rol solo existe para management: al resto no se le consulta.
-                    setUserSubRole(role === 'management' ? await getCurrentSubRole() : null);
-                } catch (error) {
-                    console.error('Error fetching user role:', error);
-                }
-            }
-        };
-
-        fetchUserRole();
-    }, [user]);
+    const roleLabel = fineName ? (category ? `${String(category).toUpperCase()} · ${fineName}` : fineName) : '';
+    // Menú de TI (Tickets, Auditoría…): Master Dev y desarrolladores
+    const isDev = TI_ROLE_KEYS.includes(perms?.realRoleKey);
 
     return (
         <>
@@ -115,7 +92,7 @@ const Header = ({ user, onLogout, showMenuToggle = false, menuCollapsed = false,
                         <UserProfile
                             email={user?.email || 'admin@vindgroup.com'}
                             role={roleLabel}
-                            isDev={String(userRole || '').trim().toLowerCase() === 'dev'}
+                            isDev={isDev}
                             canConfigure={Boolean(perms?.can?.(USERS_PERMISSIONS))}
                             onLogout={handleLogoutClick}
                         />

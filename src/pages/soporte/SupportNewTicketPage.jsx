@@ -15,7 +15,6 @@ import { Field } from '@/components/projects/formKit';
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS_RING, INPUT } from '@/lib/classes';
 import { cn } from '@/lib/utils';
 import { getVisibleHubs } from '@/config/navigation';
-import { useRolePermissions } from '@/hooks/useRolePermissions';
 import { areaForRoute, buildAreaOptions } from '@/lib/supportAreas';
 import { USERS_PERMISSIONS } from '@/lib/permissions/catalog';
 
@@ -30,8 +29,7 @@ const SupportNewTicketPage = () => {
   useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { effectiveRoleKey, permissions, legacyRole, can } = usePermissions();
-  const { registries, registriesLoading } = useRolePermissions();
+  const { effectiveRoleKey, permissions, can, registries, registriesLoading } = usePermissions();
   const from = typeof location.state?.from === 'string' ? location.state.from : null;
 
   const [title, setTitle] = useState('');
@@ -40,11 +38,11 @@ const SupportNewTicketPage = () => {
   const options = useMemo(
     () =>
       buildAreaOptions(
-        getVisibleHubs({ permissions, legacyRole, roleKey: effectiveRoleKey, registryIds: registriesLoading ? [] : registries }),
+        getVisibleHubs({ permissions, roleKey: effectiveRoleKey, registryIds: registriesLoading ? [] : registries ?? [] }),
         // «Gestión de usuarios» solo para quien la puede abrir (RH y TI, RN-PER-04)
         { canManageUsers: can(USERS_PERMISSIONS), translate: tx },
       ),
-    [permissions, legacyRole, effectiveRoleKey, registries, registriesLoading, can],
+    [permissions, effectiveRoleKey, registries, registriesLoading, can],
   );
   const [area, setArea] = useState(() => (from ? areaForRoute(from, options) : ''));
   const [files, setFiles] = useState([]);

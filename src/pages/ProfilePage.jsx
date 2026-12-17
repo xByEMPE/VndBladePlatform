@@ -12,7 +12,7 @@ import BentoCard from "@/components/ui/BentoCard";
 import Overline from "@/components/ui/Overline";
 import Reveal from "@/components/ui/Reveal";
 import RoleChip from "@/components/ui/RoleChip";
-import { getRoleName, getSubRoleName, chipKindFor } from "@/lib/roleLabel";
+import { chipKindFor } from "@/lib/roleLabel";
 import { ROLE_LABELS, roleCategoryFor } from "@/lib/permissions/catalog";
 import { useOptionalPermissions } from "@/contexts/PermissionsContext";
 import { fetchPerson } from "@/utils/people";
@@ -27,14 +27,12 @@ const ProfilePage = () => {
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState(""); // correo actual de la cuenta (auth)
-  const [role, setRole] = useState("client");
-  const [subRole, setSubRole] = useState(null); // solo para el rol management
   const [memberSince, setMemberSince] = useState(""); // fecha de alta de la cuenta (auth)
 
   // Todos los perfiles son de SOLO LECTURA: nombre y correo los administra TI / un dev; cada persona solo cambia
-  // su contraseña. El client lleva las leyendas ("Solo lectura" y la nota de TI); el resto de roles
-  // (admin, technician, dev y el Master Dev) ve su perfil limpio, sin leyendas.
-  const isClient = role === "client";
+  // su contraseña. El cliente lleva las leyendas ("Solo lectura" y la nota de TI); el personal ve su perfil limpio,
+  // sin leyendas.
+  const isClient = fineKey === "client";
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -49,13 +47,11 @@ const ProfilePage = () => {
         setEmail(user.email || "");
         setMemberSince(user.created_at || "");
 
-        // Personal (staff_members) o cliente (user_profiles); el sub-rol ya viene en la fila del personal.
+        // Personal (staff_members) o cliente (user_profiles); el rol fino sale del contexto de permisos.
         const profile = await fetchPerson(user.id);
         if (!profile) throw new Error("Perfil no encontrado");
 
         setFullName(profile.full_name || "");
-        setRole(profile.role || "client");
-        setSubRole(profile.role === "management" ? profile.sub_role ?? null : null);
       } catch (error) {
         console.error("Error cargando perfil:", error);
         toast({
@@ -129,17 +125,13 @@ const ProfilePage = () => {
                   {tx("Nivel de acceso")}
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* Rol fino (y su categoría: Administrativo o Gerencia); sin rol, ningún chip */}
                   {fineKey && ROLE_LABELS[fineKey] ? (
                     <>
                       {roleCategoryFor(fineKey) ? <RoleChip role="management" label={tx(roleCategoryFor(fineKey))} /> : null}
-                      <RoleChip role={chipKindFor(fineKey, role)} label={tx(ROLE_LABELS[fineKey])} />
+                      <RoleChip role={chipKindFor(fineKey)} label={tx(ROLE_LABELS[fineKey])} />
                     </>
-                  ) : (
-                    <>
-                      <RoleChip role={role} label={getRoleName(role)} />
-                      {subRole && <RoleChip role={subRole} label={getSubRoleName(subRole)} />}
-                    </>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </BentoCard>
@@ -158,7 +150,6 @@ const ProfilePage = () => {
                   fullName={fullName}
                   email={email}
                   memberSince={memberSince}
-                  subRole={subRole}
                   showNotice={isClient}
                 />
               </BentoCard>

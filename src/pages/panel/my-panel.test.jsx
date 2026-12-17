@@ -3,7 +3,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n/i18n';
-import { permissionsFor, legacyRoleFor } from '@/lib/permissions/catalog';
+// Permisos validados de cada rol (la misma lista que la base entrega con my_permissions())
+import { permissionsFor } from '../../../docker/local-db/modelo/permisos_por_rol.mjs';
 import MyPanelPage from './MyPanelPage';
 
 const mocks = vi.hoisted(() => ({
@@ -28,7 +29,7 @@ const row = (over = {}) => ({
 
 const setup = (roleKey, { loading = false } = {}) => {
   mocks.ctx = {
-    loading, effectiveRoleKey: roleKey, previewRoleKey: null, legacyRole: legacyRoleFor(roleKey),
+    loading, effectiveRoleKey: roleKey, previewRoleKey: null, isClient: roleKey === 'client',
     permissions: permissionsFor(roleKey), can: () => true,
   };
   return render(<MemoryRouter><MyPanelPage /></MemoryRouter>);

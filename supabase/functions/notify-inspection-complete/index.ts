@@ -5,8 +5,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4"
 // Orígenes de navegador permitidos (secreto opcional, separados por comas). Sin él, no se envía
 // Access-Control-Allow-Origin; los llamadores servidor-a-servidor no usan CORS.
 const ALLOWED_ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-// Roles de usuario (JWT) autorizados a disparar el aviso
-const ALLOWED_ROLES = ['management', 'technician']
+// rol_04 (17-dic): ya no hay rol grueso. Dispara el aviso cualquier persona del personal activa; lo reciben quienes
+// tienen «Inspecciones · Crear y editar» (coordinador y planner de palas, supervisor y TI, per_09).
+const NOTIFY_PERMISSION = { module_code: 'inspections', action: 'write' }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const buildCors = (req: Request) => {
@@ -67,13 +68,14 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token)
     if (authError || !user) return json(req, { error: 'Unauthorized' }, 401)
 
-    // Solo personal interno
-    const { data: profile } = await supabaseClient
-      .from('user_profiles')
-      .select('role')
-      .eq('id', user.id)
+    // Solo personal interno activo (los clientes viven en user_profiles, el personal en staff_members)
+    const { data: staff } = await supabaseClient
+      .from('staff_members')
+      .select('user_id')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
       .maybeSingle()
-    if (!profile || !ALLOWED_ROLES.includes(profile.role)) {
+    if (!staff) {
       return json(req, { error: 'Forbidden' }, 403)
     }
   }
@@ -110,15 +112,27 @@ serve(async (req) => {
     const projectName = turbineData.projects?.name || 'Desconocido'
     const windFarm = turbineData.projects?.wind_farm || 'Desconocido'
 
-    // 3. Fetch all management emails (the role that replaced 'admin')
-    const { data: adminProfiles, error: profilesError } = await supabaseClient
-      .from('user_profiles')
-      .select('email')
-      .eq('role', 'management')
+    // 3. Correos de quienes administran inspecciones: roles con el permiso → cuentas con esos roles → personal activo
+    const { data: roles, error: rolesError } = await supabaseClient
+      .from('role_permissions')
+      .select('role_key')
+      .eq('module_code', NOTIFY_PERMISSION.module_code)
+      .eq('action', NOTIFY_PERMISSION.action)
+    if (rolesError) throw rolesError
+    const roleKeys = (roles ?? []).map((r) => r.role_key)
 
+    const { data: holders, error: holdersError } = roleKeys.length
+      ? await supabaseClient.from('user_roles').select('user_id').in('role_key', roleKeys)
+      : { data: [], error: null }
+    if (holdersError) throw holdersError
+    const userIds = [...new Set((holders ?? []).map((h) => h.user_id))]
+
+    const { data: adminProfiles, error: profilesError } = userIds.length
+      ? await supabaseClient.from('staff_members').select('email').in('user_id', userIds).eq('is_active', true)
+      : { data: [], error: null }
     if (profilesError) throw profilesError
 
-    const adminEmails = adminProfiles.filter((p) => p.email).map((p) => p.email)
+    const adminEmails = (adminProfiles ?? []).filter((p) => p.email).map((p) => p.email)
 
     if (adminEmails.length === 0) {
       return json(req, { message: "No admins found to notify." }, 200)

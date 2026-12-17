@@ -43,12 +43,9 @@ SET LOCAL ROLE authenticated;
 DO $$ BEGIN
   BEGIN PERFORM public.set_user_role_key(current_setting('t.fer')::uuid, 'auxiliar'); ASSERT false, 'T2 el supervisor asignó un rol';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  BEGIN PERFORM public.update_user_role(current_setting('t.fer')::uuid, 'management', 'administrative'); ASSERT false, 'T2 el supervisor usó el camino viejo';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN PERFORM public.register_staff_with_key('nuevo.sup@vindgroup.test', 'Nuevo Sup', 'repairer', 'Prueba#2026x'); ASSERT false, 'T2 el supervisor dio un alta';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
-  BEGIN PERFORM public.register_staff_member('nuevo.sup2@vindgroup.test', 'Nuevo Sup', 'technician', NULL, 'Prueba#2026x'); ASSERT false, 'T2 el supervisor dio un alta (camino viejo)';
-  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  -- (caminos viejos update_user_role y register_staff_member: retirados en rol_04)
   BEGIN PERFORM public.admin_email_change_precheck(current_setting('t.cli')::uuid, 'otro.correo@cliente.test', 'Cambio de contacto');
     ASSERT false, 'T2 el supervisor cambió el correo de un cliente';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;

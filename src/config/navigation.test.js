@@ -1,15 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { ROLE_KEYS, permissionsFor, legacyRoleFor } from '@/lib/permissions/catalog';
+import { ROLE_KEYS } from '@/lib/permissions/catalog';
+// Permisos validados de cada rol (la misma lista que la base entrega con my_permissions())
+import { permissionsFor } from '../../docker/local-db/modelo/permisos_por_rol.mjs';
 import { getVisibleHubs } from './navigation';
 
-const hubsFor = (roleKey, registryIds = []) =>
-  getVisibleHubs({ permissions: permissionsFor(roleKey), legacyRole: legacyRoleFor(roleKey), roleKey, registryIds });
+const hubsFor = (roleKey, registryIds = []) => getVisibleHubs({ permissions: permissionsFor(roleKey), roleKey, registryIds });
 const hubIds = (roleKey, registryIds) => hubsFor(roleKey, registryIds).map((h) => h.id);
 const itemTos = (roleKey, registryIds) => hubsFor(roleKey, registryIds).flatMap((h) => h.items.map((i) => i.to));
+const opsTos = (ctx) => (getVisibleHubs(ctx).find((h) => h.id === 'ops')?.items ?? []).map((i) => i.to);
 
 describe('getVisibleHubs', () => {
-  it('sin permisos ni rol heredado no devuelve hubs', () => {
-    expect(getVisibleHubs({ permissions: [], legacyRole: null, roleKey: null, registryIds: [] })).toEqual([]);
+  it('sin permisos ni rol: solo Progreso General y Portal de Reportes (abiertos a toda cuenta con sesión)', () => {
+    const hubs = getVisibleHubs({ permissions: [], roleKey: null, registryIds: [] });
+    expect(hubs.map((h) => h.id)).toEqual(['ops']);
+    expect(hubs[0].items.map((i) => i.to)).toEqual(['/progress', '/reports-portal']);
   });
 
   it('cliente ve solo Operaciones (reparaciones publicadas, progreso y portal de reportes)', () => {
@@ -71,12 +75,6 @@ describe('getVisibleHubs', () => {
     }
   });
 
-  it('inspecciones y generador siguen siendo solo de gerencia y dev (rol heredado)', () => {
-    expect(itemTos('planner_palas')).toEqual(expect.arrayContaining(['/projects', '/capture', '/wtg-generator']));
-    expect(itemTos('repairer')).not.toEqual(expect.arrayContaining(['/projects']));
-    expect(itemTos('repairer')).toEqual(expect.arrayContaining(['/progress', '/reports-portal']));
-  });
-
   it('cliente ve «Reparaciones publicadas»; el reparador ve «Mis informes de reparación»', () => {
     const labelOf = (roleKey, to) => hubsFor(roleKey).flatMap((h) => h.items).find((i) => i.to === to)?.label;
     expect(labelOf('repairer', '/campo/reparaciones')).toBe('Mis informes de reparación');
@@ -87,5 +85,47 @@ describe('getVisibleHubs', () => {
 
   it('todo rol conocido produce hubs con ítems (ninguno queda vacío)', () => {
     for (const k of ROLE_KEYS) hubsFor(k, ['rh']).forEach((h) => expect(h.items.length).toBeGreaterThan(0));
+  });
+});
+
+describe('getVisibleHubs: inspecciones con dron, LPS y generador por permiso (ya no por rol heredado)', () => {
+  it('Inspecciones de Palas e Inspecciones LPS: personal con inspections:read', () => {
+    const tos = opsTos({ permissions: ['inspections:read'], roleKey: 'direccion' });
+    expect(tos).toEqual(expect.arrayContaining(['/projects', '/capture']));
+    expect(tos).not.toContain('/wtg-generator'); // solo consulta: sin generador
+  });
+
+  it('el cliente no ve Inspecciones de Palas ni LPS aunque tenga inspections:read (solo personal)', () => {
+    const tos = opsTos({ permissions: ['inspections:read', 'inspections:write'], roleKey: 'client' });
+    expect(tos).not.toContain('/projects');
+    expect(tos).not.toContain('/capture');
+  });
+
+  it('sin inspections:read, el personal no las ve', () => {
+    const tos = opsTos({ permissions: ['projects:read'], roleKey: 'repairer' });
+    expect(tos).not.toContain('/projects');
+    expect(tos).not.toContain('/capture');
+  });
+
+  it('Generador WTG: inspections:write', () => {
+    expect(opsTos({ permissions: ['inspections:write'], roleKey: 'supervisor' })).toContain('/wtg-generator');
+    expect(opsTos({ permissions: ['inspections:read'], roleKey: 'supervisor' })).not.toContain('/wtg-generator');
+  });
+
+  it('Progreso General y Portal de Reportes: toda cuenta con sesión, con o sin permisos', () => {
+    for (const ctx of [
+      { permissions: [], roleKey: 'repairer' },
+      { permissions: [], roleKey: 'client' },
+      { permissions: ['hse:read'], roleKey: 'hse' },
+    ]) {
+      expect(opsTos(ctx)).toEqual(expect.arrayContaining(['/progress', '/reports-portal']));
+    }
+  });
+
+  it('con los permisos validados: planner ve inspecciones, LPS y generador; el reparador solo progreso y portal', () => {
+    expect(itemTos('planner_palas')).toEqual(expect.arrayContaining(['/projects', '/capture', '/wtg-generator']));
+    expect(itemTos('repairer')).not.toEqual(expect.arrayContaining(['/projects']));
+    expect(itemTos('repairer')).not.toContain('/capture');
+    expect(itemTos('repairer')).toEqual(expect.arrayContaining(['/progress', '/reports-portal']));
   });
 });

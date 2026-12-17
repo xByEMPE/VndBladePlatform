@@ -77,13 +77,13 @@ BEGIN
   PERFORM pg_temp.como_kevin('supervisor');
   EXECUTE 'SET LOCAL ROLE authenticated';
   BEGIN
-    INSERT INTO public.staff_invitations (email, full_name, role, sub_role) VALUES ('inv.sup@vindgroup.test', 'Inv Sup', 'technician', NULL);
+    INSERT INTO public.staff_invitations (email, full_name, role_key) VALUES ('inv.sup@vindgroup.test', 'Inv Sup', 'repairer');
   EXCEPTION WHEN insufficient_privilege THEN ok_sup := false; END;
   EXECUTE 'RESET ROLE';
   ASSERT NOT ok_sup, 'T3 el supervisor invitó personal';
   PERFORM pg_temp.como_kevin('hr_admin');
   EXECUTE 'SET LOCAL ROLE authenticated';
-  INSERT INTO public.staff_invitations (email, full_name, role, sub_role) VALUES ('inv.rh@vindgroup.test', 'Inv RH', 'technician', NULL);
+  INSERT INTO public.staff_invitations (email, full_name, role_key) VALUES ('inv.rh@vindgroup.test', 'Inv RH', 'repairer');
   ok_rh := (SELECT count(*) FROM public.staff_invitations WHERE email = 'inv.rh@vindgroup.test') = 1;
   EXECUTE 'RESET ROLE';
   ASSERT ok_rh, 'T3 RH no pudo invitar ni ver la invitación';

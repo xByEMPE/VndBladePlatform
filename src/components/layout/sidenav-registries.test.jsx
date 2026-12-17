@@ -3,25 +3,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '@/i18n/i18n';
-import { permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
+import { can as canPerm } from '@/lib/permissions/catalog';
+// Permisos validados de cada rol (la misma lista que la base entrega con my_permissions())
+import { permissionsFor } from '../../../docker/local-db/modelo/permisos_por_rol.mjs';
 import SideNav from './SideNav';
 
-const mocks = vi.hoisted(() => ({ perms: {}, access: {} }));
-vi.mock('@/hooks/useRolePermissions', () => ({ useRolePermissions: () => mocks.access }));
+const mocks = vi.hoisted(() => ({ perms: {} }));
 vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => mocks.perms }));
 
-const renderNav = (roleKey, { registries = [], registriesLoading = false, path = '/', preview = false } = {}) => {
+const renderNav = (roleKey, { registries = [], registriesLoading = false, path = '/' } = {}) => {
+  // Rol, permisos y registros del Centro Administrativo salen del mismo contexto
   mocks.perms = {
     effectiveRoleKey: roleKey,
+    isClient: roleKey === 'client',
     permissions: permissionsFor(roleKey),
-    legacyRole: legacyRoleFor(roleKey),
     can: (p) => canPerm(permissionsFor(roleKey), p),
-    canPreview: preview,
-    previewRoleKey: null,
-    startPreview: vi.fn(),
-    stopPreview: vi.fn(),
+    registries,
+    registriesLoading,
   };
-  mocks.access = { registries, registriesLoading };
   return render(
     <MemoryRouter initialEntries={[path]}>
       <SideNav />
@@ -61,10 +60,13 @@ describe('SideNav: hubs por departamento', () => {
     expect(document.getElementById('nav-hub-cat')).toBeNull();
   });
 
-  it('sin rol efectivo (management sin sub-rol; fallo cerrado): solo Mi panel, sin hubs', () => {
+  it('sin rol efectivo (fallo cerrado): Mi panel y, como toda cuenta con sesión, Progreso General y Portal de Reportes', () => {
     renderNav(null, { registries: [] });
-    expect(hubButtons()).toEqual([]);
+    expect(hubButtons()).toEqual([]); // un solo hub: menú plano
     expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Progreso General/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Portal de Reportes/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Inspecciones de Palas/ })).toBeNull();
   });
 
   it('mientras se consultan los registros no se pinta Catálogos (sin parpadeo)', () => {
@@ -72,7 +74,7 @@ describe('SideNav: hubs por departamento', () => {
     expect(screen.queryByRole('button', { name: /Catálogos/ })).toBeNull();
   });
 
-  it('Operaciones: gerencia (planner) ve inspecciones y generador; el reparador no', () => {
+  it('Operaciones: el planner (inspections:write) ve inspecciones, LPS y generador; el reparador no', () => {
     const { unmount } = renderNav('planner_palas');
     expect(screen.getByRole('link', { name: /Inspecciones de Palas/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Inspecciones LPS/ })).toBeInTheDocument();
@@ -80,7 +82,22 @@ describe('SideNav: hubs por departamento', () => {
     unmount();
     renderNav('repairer');
     expect(screen.queryByRole('link', { name: /Inspecciones de Palas/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Inspecciones LPS/ })).toBeNull();
     expect(screen.getByRole('link', { name: /Portal de Reportes/ })).toBeInTheDocument();
+  });
+
+  it('Dirección (solo inspections:read) ve inspecciones y LPS, pero no el generador', () => {
+    renderNav('direccion', { path: '/progress' }); // con varios hubs, Operaciones se abre por la ruta activa
+    expect(screen.getByRole('link', { name: /Inspecciones de Palas/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Inspecciones LPS/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Generador WTG/ })).toBeNull();
+  });
+
+  it('el cliente (inspections:read) no ve Inspecciones de Palas ni LPS: son solo del personal', () => {
+    renderNav('client');
+    expect(screen.queryByRole('link', { name: /Inspecciones de Palas/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Inspecciones LPS/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Progreso General/ })).toBeInTheDocument();
   });
 
   it('con un solo hub el menú es plano (sin botón de hub)', () => {

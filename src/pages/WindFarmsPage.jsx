@@ -7,7 +7,6 @@ import { Plus, ChevronDown, Wind, MapPin, Save, RotateCcw, Pencil, X, List, Map 
 import { supabase } from "@/lib/supabase";
 import { toast } from "@/components/ui/use-toast";
 import { fetchWindFarms } from "./shared/data";
-import PageGuard from "@/components/PageGuard";
 import PageHeader from "@/components/layout/PageHeader";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
@@ -467,8 +466,9 @@ const WindFarmsPage = () => {
   const visibleFarms = useMemo(() => filterFarms(pending, search, ["name"]), [pending, search]);
   const mapFarms = useMemo(() => filterFarms(located, search, ["name"]), [located, search]);
 
+  // Quién entra lo decide el RegistryGuard del registro «pe» (my_registry_access, la misma regla que la RLS).
   return (
-    <PageGuard allowedRoles={["management", "dev"]}>
+    <>
       <MotionConfig reducedMotion="user">
         <Helmet>
           <title>{tx("Gestión de Parques Eólicos")} - VINDGROUP</title>
@@ -680,7 +680,7 @@ const WindFarmsPage = () => {
           )}
         </AnimatePresence>
       </MotionConfig>
-    </PageGuard>
+    </>
   );
 };
 

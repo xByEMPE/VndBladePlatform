@@ -51,7 +51,7 @@ DO $$ BEGIN
   BEGIN PERFORM public.get_collaborator_personal_record(current_setting('t.x')::uuid); ASSERT false, 'T3 TI abrió un expediente';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   -- TI sigue pudiendo cambiar roles: pasa a KEVIN a RH para el resto de la prueba
-  PERFORM public.update_user_role('02943747-e646-4f85-9513-79b789b53c7b', 'management', 'hr');
+  PERFORM public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'hr_admin');
 END $$;
 RESET ROLE;
 

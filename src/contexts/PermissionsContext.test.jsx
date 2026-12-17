@@ -3,21 +3,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { PermissionsProvider, usePermissions } from './PermissionsContext';
 
-// dbPerms: null = la base no tiene my_permissions() (respaldo de catalog.js); arreglo = lo que devuelve la base;
-// 'fail' = la consulta falla por otra razón (falla cerrado)
-const mocks = vi.hoisted(() => ({ role: 'dev', subRole: null, roleKey: null, dbPerms: null }));
+// roleKey: lo que devuelve get_current_role_key ('fail' = la consulta falla). dbPerms: null = la base no tiene
+// my_permissions(); arreglo = lo que devuelve la base; 'fail' = la consulta falla. registries: my_registry_access.
+const mocks = vi.hoisted(() => ({ roleKey: null, dbPerms: [], registries: [] }));
 vi.mock('@/utils/userManagement', () => ({
-  // null = la base aún no tiene role_key: se deriva de rol + sub-rol; una clave real manda sobre el rol de siempre
   getCurrentRoleKey: vi.fn(async () => {
     if (mocks.roleKey === 'fail') throw new Error('function get_current_role_key does not exist');
     return mocks.roleKey;
   }),
-  getCurrentUserRole: vi.fn(async () => mocks.role),
-  getCurrentSubRole: vi.fn(async () => mocks.subRole),
   getMyPermissions: vi.fn(async () => {
     if (mocks.dbPerms === 'fail') throw new Error('permission denied');
     return mocks.dbPerms;
   }),
+  getMyRegistryAccess: vi.fn(async () => mocks.registries),
   onRoleChange: vi.fn(() => () => {}),
 }));
 
@@ -30,6 +28,17 @@ const mount = async (userId = 'u1') => {
   render(<PermissionsProvider userId={userId}><Probe /></PermissionsProvider>);
   await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
 };
+// Para los casos que reintentan (rol vacío o desconocido): avanza los reintentos sin esperar de verdad
+const mountRetrying = async (ms = 3000) => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
+    await vi.advanceTimersByTimeAsync(ms);
+    await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
+  } finally {
+    vi.useRealTimers();
+  }
+};
 
 beforeEach(async () => {
   // los tests de reintento reemplazan las implementaciones: se restauran para no contaminar a los demás
@@ -38,24 +47,23 @@ beforeEach(async () => {
     if (mocks.roleKey === 'fail') throw new Error('function get_current_role_key does not exist');
     return mocks.roleKey;
   });
-  um.getCurrentUserRole.mockReset().mockImplementation(async () => mocks.role);
-  mocks.role = 'dev';
-  mocks.subRole = null;
+  um.getMyRegistryAccess.mockClear();
   mocks.roleKey = null;
-  mocks.dbPerms = null;
+  mocks.dbPerms = [];
+  mocks.registries = [];
 });
 
-describe('PermissionsProvider: permisos de la base (§1.4 paso 2)', () => {
-  it('usa los permisos que devuelve my_permissions(), no la lista de catalog.js', async () => {
+describe('PermissionsProvider: permisos de la base (§1.4 paso 2), sin respaldo en la app', () => {
+  it('usa los permisos que devuelve my_permissions()', async () => {
     mocks.roleKey = 'ti_dev';
     mocks.dbPerms = ['projects:read', 'repair_reviews:read_published'];
     await mount();
     expect(api.permissions).toEqual(['projects:read', 'repair_reviews:read_published']);
-    expect(api.can('repair_reviews:read_published')).toBe(true); // catalog.js no se lo da a ti_dev: manda la base
-    expect(api.can('tickets:manage')).toBe(false); // catalog.js sí se lo da: tampoco manda
+    expect(api.can('repair_reviews:read_published')).toBe(true);
+    expect(api.can('tickets:manage')).toBe(false); // lo que la base no da, no se tiene
   });
 
-  it('un rol que catalog.js no trae en su respaldo (almacén) recibe sus permisos de la base', async () => {
+  it('un rol con módulos del modelo nuevo (almacén) recibe sus permisos de la base', async () => {
     mocks.roleKey = 'almacen';
     mocks.dbPerms = ['projects:read', 'warehouse:read', 'warehouse:write'];
     await mount();
@@ -63,11 +71,14 @@ describe('PermissionsProvider: permisos de la base (§1.4 paso 2)', () => {
     expect(api.can('warehouse:write')).toBe(true);
   });
 
-  it('si la base no tiene my_permissions() usa el respaldo de catalog.js para el rol', async () => {
+  it('si la base no tiene my_permissions() (null), la cuenta queda sin permisos: ya no hay respaldo de catalog.js', async () => {
     mocks.roleKey = 'hse';
     mocks.dbPerms = null;
     await mount();
-    expect(api.can('hse:write')).toBe(true);
+    expect(api.effectiveRoleKey).toBe('hse');
+    expect(api.permissions).toEqual([]);
+    expect(api.can('hse:write')).toBe(false);
+    expect(api.can('hse:read')).toBe(false);
   });
 
   it('si la consulta de permisos falla por otra razón, la cuenta queda sin permisos (RN-CTA-11)', async () => {
@@ -81,12 +92,13 @@ describe('PermissionsProvider: permisos de la base (§1.4 paso 2)', () => {
 });
 
 describe('PermissionsProvider: rol fino de la base', () => {
-  it('usa el rol fino de la base (hse) aunque el rol de siempre sea management/administrative', async () => {
-    mocks.role = 'management'; mocks.subRole = 'administrative'; mocks.roleKey = 'hse';
+  it('el rol sale solo de get_current_role_key (user_roles); ya no hay rol heredado en el contexto', async () => {
+    mocks.roleKey = 'hse';
+    mocks.dbPerms = ['hse:read', 'hse:write'];
     await mount();
     expect(api.effectiveRoleKey).toBe('hse');
     expect(api.realRoleKey).toBe('hse');
-    expect(api.legacyRole).toBe('technician'); // HSE no es administrativo: se trata como personal de módulos propios
+    expect(api).not.toHaveProperty('legacyRole');
     expect(api.can('hse:write')).toBe(true);
   });
 
@@ -98,25 +110,57 @@ describe('PermissionsProvider: rol fino de la base', () => {
     mocks.roleKey = 'ti_lead';
     await mount();
     expect(api.realRoleKey).toBe('ti_lead');
-    expect(api.can('tickets:manage')).toBe(true);
   });
 
-  it('si la base no tiene la función o devuelve una clave desconocida, cae al rol de siempre', async () => {
-    mocks.roleKey = 'fail';
+  it('isClient solo para la cuenta de cliente', async () => {
+    mocks.roleKey = 'client';
     await mount();
-    expect(api.effectiveRoleKey).toBe('ti_lead');
+    expect(api.isClient).toBe(true);
     cleanup();
-    mocks.roleKey = 'inventado'; mocks.role = 'technician';
+    mocks.roleKey = 'repairer';
     await mount();
-    expect(api.effectiveRoleKey).toBe('repairer');
+    expect(api.isClient).toBe(false);
+    expect(api).not.toHaveProperty('startPreview');
   });
 
-  it('un técnico (repairer) no tiene permisos de TI ni se le abre una vista previa de otros roles', async () => {
-    mocks.role = 'technician';
+  it('si la función falla o devuelve una clave desconocida, reintenta y al final queda sin rol (no cae a otro rol)', async () => {
+    const um = await import('@/utils/userManagement');
+    mocks.roleKey = 'fail';
+    await mountRetrying();
+    expect(api.effectiveRoleKey).toBeNull();
+    expect(api.isClient).toBe(false);
+    expect(um.getCurrentRoleKey).toHaveBeenCalledTimes(4);
+    cleanup();
+    mocks.roleKey = 'inventado';
+    await mountRetrying();
+    expect(api.effectiveRoleKey).toBeNull();
+  });
+});
+
+describe('PermissionsProvider: registros del Centro Administrativo', () => {
+  it('el personal recibe los registros de my_registry_access', async () => {
+    mocks.roleKey = 'hr_admin';
+    mocks.registries = ['cliente', 'rh', 'vehiculos'];
     await mount();
-    expect(api.effectiveRoleKey).toBe('repairer');
-    expect(api.can('tickets:manage')).toBe(false);
-    expect(api).not.toHaveProperty('startPreview');
+    expect(api.registries).toEqual(['cliente', 'rh', 'vehiculos']);
+    expect(api.registriesLoading).toBe(false);
+  });
+
+  it('al cliente no se le consulta: sin registros', async () => {
+    const um = await import('@/utils/userManagement');
+    mocks.roleKey = 'client';
+    mocks.registries = ['rh'];
+    await mount();
+    expect(api.registries).toEqual([]);
+    expect(api.registriesLoading).toBe(false);
+    expect(um.getMyRegistryAccess).not.toHaveBeenCalled();
+  });
+
+  it('mientras carga, los registros también están cargando', () => {
+    mocks.roleKey = 'hr_admin';
+    render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
+    expect(api.loading).toBe(true);
+    expect(api.registriesLoading).toBe(true);
   });
 });
 
@@ -126,7 +170,7 @@ describe('PermissionsProvider: justo después de iniciar sesión', () => {
     try {
       const um = await import('@/utils/userManagement');
       um.getCurrentRoleKey.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue('ti_lead');
-      um.getCurrentUserRole.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValue('dev');
+      mocks.dbPerms = ['tickets:manage'];
       render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
       expect(screen.getByTestId('state')).toHaveTextContent('loading'); // mientras reintenta, sigue cargando (no «sin permisos»)
       await vi.advanceTimersByTimeAsync(1600);
@@ -138,41 +182,19 @@ describe('PermissionsProvider: justo después de iniciar sesión', () => {
   });
 
   it('si nunca se llega a conocer el rol, tras los reintentos queda sin rol (no se cuelga)', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const um = await import('@/utils/userManagement');
-      um.getCurrentRoleKey.mockResolvedValue(null);
-      um.getCurrentUserRole.mockResolvedValue(null);
-      render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
-      await vi.advanceTimersByTimeAsync(3000);
-      await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('none'));
-      expect(api.permissions).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+    mocks.roleKey = null;
+    await mountRetrying();
+    expect(screen.getByTestId('state')).toHaveTextContent('none');
+    expect(api.permissions).toEqual([]);
   });
 });
 
 describe('PermissionsProvider', () => {
-  it('sin sesión no hay rol ni permisos', async () => {
+  it('sin sesión no hay rol, permisos ni registros', async () => {
     await mount(null);
     expect(api.effectiveRoleKey).toBeNull();
     expect(api.permissions).toEqual([]);
-  });
-
-  it('management sin sub-rol (y sin rol fino): sin rol efectivo y sin permisos', async () => {
-    mocks.role = 'management';
-    mocks.subRole = null;
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      render(<PermissionsProvider userId="u1"><Probe /></PermissionsProvider>);
-      await vi.advanceTimersByTimeAsync(3000); // reintenta (el sub-rol null también es lo que da una consulta fallida) y se rinde
-      await waitFor(() => expect(screen.getByTestId('state')).not.toHaveTextContent('loading'));
-    } finally {
-      vi.useRealTimers();
-    }
-    expect(api.effectiveRoleKey).toBeNull();
-    expect(api.permissions).toEqual([]);
-    expect(api.can('projects:read')).toBe(false);
+    expect(api.registries).toEqual([]);
+    expect(api.registriesLoading).toBe(false);
   });
 });

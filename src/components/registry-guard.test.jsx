@@ -6,7 +6,8 @@ import '@/i18n/i18n';
 import RegistryGuard from './RegistryGuard';
 
 const mocks = vi.hoisted(() => ({ perms: {}, toast: vi.fn() }));
-vi.mock('@/hooks/useRolePermissions', () => ({ useRolePermissions: () => mocks.perms }));
+// La lista de registros (my_registry_access) y su estado de carga vienen del contexto de permisos
+vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => mocks.perms }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: mocks.toast }));
 
 

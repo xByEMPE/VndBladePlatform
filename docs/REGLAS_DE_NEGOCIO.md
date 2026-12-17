@@ -152,6 +152,18 @@ no use el portal, basta con avisarle por correo de área. Se crea cuando tenga a
    políticas con `is_dev` (configuración de TI y tickets), que entran al paso 4.
 4. **Contraer.** Cuando todo use permisos, se retiran el sub-rol, el rol grueso de las políticas y la matriz de registros.
    `allowed_modules` y `staff_members.role_key` se adelantan (rol_01, 16-dic-2026): el rol ya sale solo de `user_roles`.
+   Va en cuatro partes: A políticas de «dev» → B cuentas → C pantallas → D contraer. **Parte A hecha (rol_02, 17-dic):**
+   ninguna política usa `is_dev`; permiso nuevo «Sistema · Configurar» (TI y RH, decisión del usuario) para el catálogo de
+   roles y permisos, módulos, puesto→rol, zonas, estados, archivos y ligas de cuentas; nadie cambia los permisos de su propio
+   rol y los de TI solo el Master Dev; cada área edita sus parámetros de negocio (RN-KPI-08). **Parte B hecha (rol_03,
+   17-dic):** asignar rol, dar de alta, invitar y eliminar van por rol fino; el rol grueso y el sub-rol solo se derivan de
+   él hasta la parte D (RN-CTA-04 se retira). **Parte C hecha (front, 17-dic):** rutas, menú y pantallas deciden con el
+   rol fino y los permisos de la base; sin respaldo de `catalog.js` (sin `my_permissions`, la cuenta queda sin permisos);
+   «solo personal» = rol conocido que no es cliente. La lista validada de permisos por rol vive ahora en
+   `docker/local-db/modelo/permisos_por_rol.mjs` (semillas y pruebas de base). **Parte D hecha (rol_04, 17-dic):** ya no
+   existen el rol grueso, el sub-rol, la matriz de sub-roles ni sus funciones; el Generador WTG va por «Inspecciones · Crear y
+   editar». **§1.4 terminado en Docker:** la base y el portal leen solo `user_roles` y `role_permissions`. Al llevarlo a la
+   nube, la Edge Function `admin-create-staff-user` debe mandar `role_key`.
 
 Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es que se cierran los huecos.
 
@@ -164,7 +176,7 @@ Para el usuario no cambia nada visible hasta el paso 3; lo único que se nota es
 | RN-CTA-01 ✅ | Toda cuenta nueva sin invitación es **cliente**. El rol nunca se toma de lo que manda el usuario al registrarse. | BD (`handle_new_user`) |
 | RN-CTA-02 ✅ | Un usuario es cliente (`user_profiles`) **o** personal (`staff_members`), nunca ambos. | BD (`guard_single_identity`) |
 | RN-CTA-03 ✅ | Solo **RH y TI** dan de alta accesos de personal con rol fino. Contraseña inicial: 8 o más caracteres, mayúscula, minúscula y un carácter especial. | BD (`register_staff_with_key`, `register_staff_member`) · permiso `users:*` desde per_05 |
-| RN-CTA-04 ✅ | `management` exige sub-rol y ningún otro rol lo lleva. El rol fino debe coincidir con el rol grueso y el sub-rol. **Se retira en el paso 4 de §1.4.** | BD (CHECK de sub-rol; guarda en `user_roles` desde rol_01) |
+| RN-CTA-04 ⛔ | ~~`management` exige sub-rol y ningún otro rol lo lleva. El rol fino debe coincidir con el rol grueso y el sub-rol.~~ **Retirada en el paso 4 (rol_03, 17-dic):** manda el rol fino; el rol grueso y el sub-rol se derivan de él hasta que se borren (parte D). Sigue: una cuenta de personal no lleva el rol «client» y «Master Dev» es solo del Master. | BD (guarda en `user_roles`) |
 | RN-CTA-05 ✅ | Solo el Master Dev asigna el rol `dev`. Solo un dev cambia una cuenta dev. Nadie cambia su propio rol. | BD (`update_user_role`) |
 | RN-CTA-06 ✅ | El Master Dev (por correo) siempre es `ti_lead` y nadie más lo es. Su perfil, su correo y su cuenta están protegidos. | BD |
 | RN-CTA-07 ✅ | **No existe activar o desactivar cuentas** para ningún rol. | BD + front |

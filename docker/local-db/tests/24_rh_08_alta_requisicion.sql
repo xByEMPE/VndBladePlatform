@@ -63,7 +63,7 @@ RESET ROLE;
 -- T4 RH ve las requisiciones; registra lo que autorizó Dirección solo con comentario (RN-RH-14, per_01) ---------------
 SELECT set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000d001","email":"dev.local@vindgroup.test","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;
-SELECT public.update_user_role('02943747-e646-4f85-9513-79b789b53c7b', 'management', 'hr');
+SELECT public.set_user_role_key('02943747-e646-4f85-9513-79b789b53c7b', 'hr_admin');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{"sub":"02943747-e646-4f85-9513-79b789b53c7b","email":"kevin.eduardo@bo.vindgroup.com.mx","role":"authenticated"}', true);
 SET LOCAL ROLE authenticated;

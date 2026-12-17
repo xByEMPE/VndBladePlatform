@@ -13,7 +13,7 @@ import { chipKindFor } from '@/lib/roleLabel';
 const ForbiddenPage = () => {
   useTranslation();
   const { pathname } = useLocation();
-  const { effectiveRoleKey, legacyRole, can } = usePermissions();
+  const { effectiveRoleKey, can } = usePermissions();
   return (
     <div className="mx-auto flex max-w-lg flex-col items-center gap-4 px-6 py-20 text-center">
       <span className="text-error-text" aria-hidden="true">
@@ -26,7 +26,7 @@ const ForbiddenPage = () => {
       {effectiveRoleKey ? (
         <p className="flex items-center gap-2 text-sm text-ink-muted">
           {tx('Rol actual:')}
-          <RoleChip role={chipKindFor(effectiveRoleKey, legacyRole)}label={tx(ROLE_LABELS[effectiveRoleKey])} />
+          <RoleChip role={chipKindFor(effectiveRoleKey)} label={tx(ROLE_LABELS[effectiveRoleKey])} />
         </p>
       ) : null}
       {can?.('tickets:report') ? (

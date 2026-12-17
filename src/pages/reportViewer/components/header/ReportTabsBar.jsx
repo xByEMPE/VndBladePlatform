@@ -3,7 +3,7 @@ import { TAB_CLASS, BTN_PRIMARY, BTN_DANGER } from "@/components/reportViewer/vi
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Eye, Image as ImageIcon, Wind, Wand2, X, Check } from "lucide-react";
 
-export const ReportTabsBar = ({ role, t, isClient, turbine, totalImages, handleApprove }) => (
+export const ReportTabsBar = ({ isAdmin = false, t, isClient, turbine, totalImages, handleApprove }) => (
   <div className="flex flex-col gap-3 border-b border-line-subtle p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
     <div className="-mx-1 overflow-x-auto px-1">
       <TabsList className="h-auto w-max gap-1 rounded-md bg-transparent p-0">
@@ -29,7 +29,7 @@ export const ReportTabsBar = ({ role, t, isClient, turbine, totalImages, handleA
     </div>
 
     <div className="flex flex-wrap items-center gap-3">
-      {(role === "management" || role === "dev") && (
+      {isAdmin && (
         <button
           type="button"
           onClick={handleApprove}

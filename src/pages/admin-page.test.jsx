@@ -1,17 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within, fireEvent, waitFor, act, cleanup } from '@testing-library/react';
 import AdminPage from './AdminPage';
 import { BTN_SUCCESS, BTN_DANGER } from '@/lib/classes';
 
 const mocks = vi.hoisted(() => {
   const rows = {
+    // Personal en staff_members (su rol fino en user_roles) y clientes en user_profiles (rol 'client')
+    staff_members: [
+      { user_id: 'u1', email: 'ada@x.com', full_name: 'Ada', is_active: true, created_at: '2026-05-01T00:00:00Z' },
+      { user_id: 'u2', email: 'tec@x.com', is_active: true, created_at: '2026-05-02T00:00:00Z' },
+    ],
     user_profiles: [
-      { id: 'u1', email: 'ada@x.com', full_name: 'Ada', role: 'management', role_key: 'supervisor', is_active: true, created_at: '2026-05-01T00:00:00Z' },
-      { id: 'u2', email: 'tec@x.com', role: 'technician', role_key: 'repairer', is_active: true, created_at: '2026-05-02T00:00:00Z' },
-      { id: 'u3', email: 'cli@x.com', role: 'client', is_active: false, created_at: '2026-05-03T00:00:00Z' },
+      { id: 'u3', email: 'cli@x.com', is_active: false, created_at: '2026-05-03T00:00:00Z' },
+    ],
+    user_roles: [
+      { user_id: 'u1', role_key: 'supervisor' },
+      { user_id: 'u2', role_key: 'repairer' },
     ],
     projects: [
       { id: 'p1', name: 'OAXACA 1', wind_farm: 'OAXACA I', client: 'EAOSA', status: 'Completado', turbine_count: 5, created_at: '2026-04-01T00:00:00Z' },
@@ -27,17 +34,32 @@ const mocks = vi.hoisted(() => {
     invoke: vi.fn().mockResolvedValue({ data: { ok: true }, error: null }),
     insert: vi.fn().mockResolvedValue({ error: null }),
     perms: [], // permisos de quien está conectado (PermissionsContext)
+    realRoleKey: 'ti_lead', // rol fino de quien está conectado (por defecto, el Master Dev)
   };
 });
 
 vi.mock('@/contexts/PermissionsContext', () => ({
-  useOptionalPermissions: () => ({ can: (p) => mocks.perms.includes(p) }),
+  useOptionalPermissions: () => ({ can: (p) => mocks.perms.includes(p), realRoleKey: mocks.realRoleKey }),
 }));
+
+const roleRowOf = (userId) => mocks.rows.user_roles.find((r) => r.user_id === userId);
+// Agrega una cuenta de personal con su rol fino (y la quita al terminar)
+const withStaff = async (row, roleKey, fn) => {
+  const { id, ...rest } = row;
+  mocks.rows.staff_members.push({ user_id: id, ...rest });
+  mocks.rows.user_roles.push({ user_id: id, role_key: roleKey });
+  try {
+    await fn();
+  } finally {
+    mocks.rows.staff_members.pop();
+    mocks.rows.user_roles.pop();
+  }
+};
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: (table) => ({
-      // fetchAllPeople une staff_members + user_profiles; aquí todas las filas viven en user_profiles.
+      // fetchAllPeople une staff_members + user_profiles, con el rol fino de user_roles.
       select: () => {
         const res = Promise.resolve({ data: mocks.rows[table] ?? [], error: null });
         return { then: res.then.bind(res), order: () => res };
@@ -140,7 +162,7 @@ describe('AdminPage: tabla de usuarios', () => {
     const table = screen.getByRole('table');
     fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Auxiliar de reparación de palas' }));
-    const tec = mocks.rows.user_profiles.find((u) => u.id === 'u2');
+    const tec = roleRowOf('u2');
     try {
       tec.role_key = 'auxiliar'; // lo que devolverá la base en la recarga silenciosa
       await act(async () => { resolveRpc({ data: true, error: null }); });
@@ -213,14 +235,16 @@ describe('AdminPage: tabla de usuarios', () => {
 
     // Otro dev: no existe la opción
     mocks.currentEmail = 'otro@x.com';
-    mocks.rows.user_profiles[0].role = 'dev'; // la fila actual (u1) es un dev
+    mocks.realRoleKey = 'ti_dev'; // quien está conectado (u1) es un desarrollador
+    roleRowOf('u1').role_key = 'ti_dev';
     try {
       await renderPage();
       fireEvent.click(within(rowOf('tec@x.com')).getByRole('combobox'));
       expect(screen.getByRole('listbox')).toBeInTheDocument();
       expect(within(screen.getByRole('listbox')).queryByRole('option', { name: 'Desarrollador' })).toBeNull();
     } finally {
-      mocks.rows.user_profiles[0].role = 'management';
+      roleRowOf('u1').role_key = 'supervisor';
+      mocks.realRoleKey = 'ti_lead';
       mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
     }
   });
@@ -270,14 +294,13 @@ describe('AdminPage: tabla de usuarios', () => {
 });
 
 describe('AdminPage: cambio de correo asistido por dev', () => {
-  const MASTER_ROW = { id: 'u-master', email: 'enrique.hernandez@bo.vindgroup.com.mx', full_name: 'Enrique', role: 'dev', is_active: true, created_at: '2026-05-04T00:00:00Z' };
+  const MASTER_ROW = { id: 'u-master', email: 'enrique.hernandez@bo.vindgroup.com.mx', full_name: 'Enrique', is_active: true, created_at: '2026-05-04T00:00:00Z' };
   const changeBtn = (email) => within(rowOf(email)).getByRole('button', { name: 'Cambiar correo' });
 
   const hasChangeBtn = (email) => within(rowOf(email)).queryByRole('button', { name: 'Cambiar correo' }) !== null;
 
   it('"Cambiar correo" aparece SOLO en las filas client (abre el diálogo con su correo)', async () => {
-    mocks.rows.user_profiles.push(MASTER_ROW);
-    try {
+    await withStaff(MASTER_ROW, 'ti_lead', async () => {
       await renderPage();
       // client: sí
       const btn = changeBtn('cli@x.com');
@@ -292,19 +315,17 @@ describe('AdminPage: cambio de correo asistido por dev', () => {
       fireEvent.click(btn);
       const dialog = await screen.findByRole('dialog', { name: 'Cambiar correo de usuario' });
       expect(within(dialog).getByLabelText('Correo actual')).toHaveValue('cli@x.com');
-    } finally {
-      mocks.rows.user_profiles.pop();
-    }
+    });
   });
 
-  it('un usuario que pasa a ser client recibe el botón (depende del rol, no de la fila)', async () => {
-    const original = mocks.rows.user_profiles[1].role; // tec@x.com
-    mocks.rows.user_profiles[1].role = 'client';
+  it('un usuario que pasa a ser client recibe el botón (depende del rol fino, no de la tabla)', async () => {
+    const original = roleRowOf('u2').role_key; // tec@x.com
+    roleRowOf('u2').role_key = 'client';
     try {
       await renderPage();
       expect(hasChangeBtn('tec@x.com')).toBe(true);
     } finally {
-      mocks.rows.user_profiles[1].role = original;
+      roleRowOf('u2').role_key = original;
     }
   });
 
@@ -341,8 +362,14 @@ describe('AdminPage: cambio de correo asistido por dev', () => {
 });
 
 
-describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, sin tocar cuentas dev', () => {
-  const DEV_ROW = { id: 'u-dev9', email: 'dev9@x.com', full_name: 'Dev Nueve', role: 'dev', is_active: true, created_at: '2026-05-05T00:00:00Z' };
+describe('AdminPage: quien no es de TI gestiona usuarios como un dev no Master, sin tocar cuentas de TI', () => {
+  const DEV_ROW = { id: 'u-dev9', email: 'dev9@x.com', full_name: 'Dev Nueve', is_active: true, created_at: '2026-05-05T00:00:00Z' };
+  beforeEach(() => {
+    mocks.realRoleKey = 'supervisor'; // fila u1: no es de TI
+  });
+  afterEach(() => {
+    mocks.realRoleKey = 'ti_lead';
+  });
 
   it('cambia el rol del technician (sin ofrecer dev ni cliente) y cambia el correo de client', async () => {
     mocks.currentEmail = 'ada@x.com'; // fila u1 = admin, no es el Master
@@ -378,20 +405,33 @@ describe('AdminPage: un admin (no dev) gestiona usuarios como un dev no Master, 
     }
   });
 
-  it('las cuentas dev quedan bloqueadas (sin menú de rol) y no se escribe nada', async () => {
+  it('las cuentas de TI quedan bloqueadas (sin menú de rol) y no se escribe nada', async () => {
     mocks.currentEmail = 'ada@x.com';
-    mocks.rows.user_profiles.push(DEV_ROW);
     mocks.update.mockClear();
     mocks.rpc.mockClear();
     try {
-      await renderPage();
-      const row = rowOf('dev9@x.com');
-      expect(within(row).queryByRole('combobox')).toBeNull();
-      await act(async () => {});
-      expect(mocks.update).not.toHaveBeenCalled();
-      expect(mocks.rpc).not.toHaveBeenCalled();
+      await withStaff(DEV_ROW, 'ti_dev', async () => {
+        await renderPage();
+        const row = rowOf('dev9@x.com');
+        expect(within(row).queryByRole('combobox')).toBeNull();
+        await act(async () => {});
+        expect(mocks.update).not.toHaveBeenCalled();
+        expect(mocks.rpc).not.toHaveBeenCalled();
+      });
     } finally {
-      mocks.rows.user_profiles.pop();
+      mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
+    }
+  });
+
+  it('un desarrollador (rol fino ti_dev) sí puede cambiar el rol de otra cuenta de TI', async () => {
+    mocks.currentEmail = 'otro@x.com';
+    mocks.realRoleKey = 'ti_dev';
+    try {
+      await withStaff(DEV_ROW, 'ti_dev', async () => {
+        await renderPage();
+        expect(within(rowOf('dev9@x.com')).getByRole('combobox')).toBeInTheDocument();
+      });
+    } finally {
       mocks.currentEmail = 'enrique.hernandez@bo.vindgroup.com.mx';
     }
   });

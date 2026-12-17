@@ -1,9 +1,10 @@
 import { supabase } from '@/lib/supabase';
+import { TI_ROLE_KEYS } from '@/lib/permissions/catalog';
 import { escapeSearch } from './projectLifecycle';
 
 // Repositorio de tickets de TI (tablas `tickets` y `ticket_comments` de la base local; la RLS decide quién ve y qué
 // puede hacer: el personal reporta y ve lo suyo, TI ve y atiende todo). De `staff_members` solo se piden id, nombre
-// y correo.
+// y correo; quién es de TI sale de `user_roles` (rol fino).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SELECT =
@@ -207,15 +208,21 @@ const repository = {
     return toTicket(data);
   },
 
-  /** Conteos del panel de TI: abiertas, urgentes (abiertas) y resueltas este mes. */
-  /** Quién puede atender un ticket: todo el personal con rol dev (activo), por nombre o, si no tiene, por correo. */
+  /**
+   * Quién puede atender un ticket: las cuentas de TI (rol fino ti_lead o ti_dev en user_roles) con ficha de personal
+   * activa, por nombre o, si no tiene, por correo.
+   */
   async listAssignees() {
+    const { data: roles } = unwrap(await supabase.from('user_roles').select('user_id').in('role_key', TI_ROLE_KEYS));
+    const ids = [...new Set((roles ?? []).map((r) => r.user_id).filter(Boolean))];
+    if (ids.length === 0) return [];
     const { data } = unwrap(
-      await supabase.from('staff_members').select('user_id, full_name, email').eq('role', 'dev').eq('is_active', true).order('full_name'),
+      await supabase.from('staff_members').select('user_id, full_name, email').in('user_id', ids).eq('is_active', true).order('full_name'),
     );
     return (data ?? []).map((s) => ({ id: s.user_id, name: s.full_name || s.email || '—' }));
   },
 
+  /** Conteos del panel de TI: abiertas, urgentes (abiertas) y resueltas este mes. */
   async ticketStats() {
     const { data } = unwrap(await supabase.rpc('ticket_stats'));
     const r = Array.isArray(data) ? data[0] : data;

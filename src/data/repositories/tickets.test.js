@@ -306,18 +306,35 @@ describe('ticketStats y listUrgentTickets', () => {
 });
 
 describe('listAssignees', () => {
-  it('pide a TODO el personal con rol dev y activo, y usa el nombre o, si falta, el correo', async () => {
+  it('saca a TI por rol fino (ti_lead y ti_dev en user_roles), solo con ficha activa, y usa el nombre o, si falta, el correo', async () => {
+    state.responses.user_roles = { data: [{ user_id: 'u1' }, { user_id: 'u2' }, { user_id: 'u1' }], error: null };
     state.responses.staff_members = {
       data: [{ user_id: 'u1', full_name: 'Ana Dev', email: 'ana@x.com' }, { user_id: 'u2', full_name: null, email: 'enrique@x.com' }],
       error: null,
     };
     const res = await repo.listAssignees();
-    const call = callsOf('staff_members')[0];
-    expect(opsOf(call, 'eq')).toEqual([['eq', 'role', 'dev'], ['eq', 'is_active', true]]);
+    const roles = callsOf('user_roles')[0];
+    expect(opsOf(roles, 'select')).toEqual([['select', 'user_id']]);
+    expect(opsOf(roles, 'in')).toEqual([['in', 'role_key', ['ti_lead', 'ti_dev']]]);
+    const staff = callsOf('staff_members')[0];
+    expect(opsOf(staff, 'select')).toEqual([['select', 'user_id, full_name, email']]);
+    expect(opsOf(staff, 'in')).toEqual([['in', 'user_id', ['u1', 'u2']]]); // sin repetir
+    expect(opsOf(staff, 'eq')).toEqual([['eq', 'is_active', true]]);
+    // ya no se filtra por el rol grueso de staff_members
+    expect(opsOf(staff, 'eq').some((o) => o[1] === 'role')).toBe(false);
     expect(res).toEqual([{ id: 'u1', name: 'Ana Dev' }, { id: 'u2', name: 'enrique@x.com' }]);
   });
 
-  it('un error de la base se lanza', async () => {
+  it('sin cuentas de TI no consulta staff_members y devuelve []', async () => {
+    state.responses.user_roles = { data: [], error: null };
+    expect(await repo.listAssignees()).toEqual([]);
+    expect(callsOf('staff_members')).toHaveLength(0);
+  });
+
+  it('un error de la base se lanza (user_roles o staff_members)', async () => {
+    state.responses.user_roles = { data: null, error: { message: 'permission denied for table user_roles' } };
+    await expect(repo.listAssignees()).rejects.toThrow(/permission denied/);
+    state.responses.user_roles = { data: [{ user_id: 'u1' }], error: null };
     state.responses.staff_members = { data: null, error: { message: 'permission denied for table staff_members' } };
     await expect(repo.listAssignees()).rejects.toThrow(/permission denied/);
   });

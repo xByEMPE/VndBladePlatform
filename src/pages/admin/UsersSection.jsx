@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import { Users, Lock, Trash2, Mail } from "lucide-react";
 import { BTN_ICON_DANGER, BTN_ICON_INFO } from "@/lib/classes";
-import { ROLE_KEYS, ROLE_LABELS } from "@/lib/permissions/catalog";
+import { ROLE_KEYS, ROLE_LABELS, TI_ROLE_KEYS } from "@/lib/permissions/catalog";
 import { grantableRoles } from "@/lib/permissions/grantable";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
@@ -16,15 +16,13 @@ import { isMasterDevEmail } from "@/lib/masterDev";
 import RoleMenu from "./RoleMenu";
 import { TH } from "./adminStyles";
 
-// Color del chip de cada rol de la plataforma: DEV, técnico o gerencia (todo lo demás).
-
 /**
  * Gestión de usuarios: filtros + tabla con cambio de rol (activar/desactivar cuentas ya no existe).
  * Presentacional: la carga de datos y las mutaciones viven en AdminPage.
  *
- * El rol es el de la plataforma (DEV master, DEV, Técnico, HSE, Planner…): se elige en el menú de cada fila. Solo el DEV
- * master asigna «Desarrollador»; nadie asigna «Master Dev» ni toca la cuenta del Master; gerencia no toca cuentas dev y nadie
- * (salvo el Master) cambia su propio rol (la base también lo exige).
+ * El rol es el de la plataforma (`role_key`: DEV master, DEV, Técnico, HSE, Planner… o 'client'): se elige en el menú de
+ * cada fila. Solo el DEV master asigna «Desarrollador»; nadie asigna «Master Dev» ni toca la cuenta del Master; quien no
+ * es de TI no toca cuentas de TI y nadie (salvo el Master) cambia su propio rol (la base también lo exige).
  */
 const UsersSection = ({
   users,
@@ -36,15 +34,15 @@ const UsersSection = ({
   isMaster,
   onRoleChange,
   onChangeEmail,
-  callerIsDev = true, // false = gerencia: asigna gerencia + sub-rol, técnico y cliente, pero no toca cuentas dev
+  callerIsDev = true, // false = quien llama no es de TI (p. ej. RH): asigna roles por puesto, pero no toca cuentas de TI
   canDelete = false, // true SOLO para el Master Dev y gerencia RH (la base lo vuelve a validar)
   onDelete, // (user) => abre la doble confirmación
 }) => {
   const { t } = useTranslation("common");
-  // Rol de la plataforma de una cuenta: el rol fino del personal («Master Dev», «Técnico», «HSE»…) o «client».
-  const keyOf = (user) => (user.role === "client" ? "client" : user.role_key);
+  // Rol de la plataforma de una cuenta: el rol fino («Master Dev», «Técnico», «HSE»…) o «client».
+  const keyOf = (user) => user.role_key;
   const keyLabel = (key) => (key === "client" ? tx("Cliente") : tx(ROLE_LABELS[key] ?? key ?? "—"));
-  // Color del chip: la familia de rol a la que se parece (DEV, técnico, cliente o gerencia)
+  // Color del chip: el del área del rol; sin rol conocido, el dorado de gerencia
   const chipFor = (key) => chipKindFor(key, "management");
   // Filtro: todos + todos los roles de la plataforma (filtrar no es asignar)
   const filterOptions = [
@@ -104,10 +102,10 @@ const UsersSection = ({
                 // Fila del Master Dev: solo él puede modificarla. Los demás no cambian su propio rol.
                 // La cuenta del Master Dev nunca cambia de rol (ni él mismo): es el «Master Dev».
                 const protectedRow = isMasterDevEmail(user.email);
-                const isDevRow = user.role === "dev";
-                // Gerencia (no dev) tampoco cambia el rol de cuentas dev.
+                const isDevRow = TI_ROLE_KEYS.includes(user.role_key);
+                // Quien no es de TI tampoco cambia el rol de cuentas de TI.
                 const devLocked = isDevRow && !callerIsDev;
-                const isClientRow = user.role === "client";
+                const isClientRow = user.role_key === "client";
                 const roleLocked =
                   isClientRow || protectedRow || (user.id === currentUserId && !isMaster) || devLocked;
                 const lockReason = isClientRow
@@ -151,7 +149,7 @@ const UsersSection = ({
                     <div className="flex items-center justify-end gap-2">
                       {/* Cambiar correo (asistido por dev): SOLO cuentas client. technician, admin y dev
                           gestionan su correo desde /profile (y la base también lo exige). */}
-                      {user.role === "client" && (
+                      {isClientRow && (
                         <button
                           type="button"
                           onClick={() => onChangeEmail(user)}

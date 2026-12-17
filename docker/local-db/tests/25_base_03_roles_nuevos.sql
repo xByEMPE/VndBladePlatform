@@ -43,8 +43,7 @@ DO $$ BEGIN
          'T2 no quedó Dirección';
   ASSERT (SELECT array_agg(role_key) FROM public.user_roles WHERE user_id = '02943747-e646-4f85-9513-79b789b53c7b') = ARRAY['almacen'],
          'T2 user_roles no siguió a Almacén';
-  ASSERT (SELECT role::text || '/' || sub_role::text FROM public.staff_members WHERE user_id = current_setting('t.prueba')::uuid)
-       = 'management/administrative', 'T2 el rol grueso de hse_aux no es el esperado';
+  -- rol_04: ya no hay rol grueso que comprobar
 END $$;
 
 -- T3 un técnico no asigna roles -------------------------------------------------------------------------------------------

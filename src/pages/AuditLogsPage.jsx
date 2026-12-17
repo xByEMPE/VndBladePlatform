@@ -16,7 +16,7 @@ import { fetchAllPeople } from "@/utils/people";
 import { toast } from "@/components/ui/use-toast";
 import { BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
 import RoleChip from "@/components/ui/RoleChip";
-import { getRoleName } from "@/lib/roleLabel";
+import { chipKindFor, getRoleName } from "@/lib/roleLabel";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import PageHeader from "@/components/layout/PageHeader";
 import BentoCard from "@/components/ui/BentoCard";
@@ -549,7 +549,7 @@ const AuditLogsPage = () => {
                               </div>
                               {log.user_role && (
                                 <RoleChip
-                                  role={log.user_role}
+                                  role={chipKindFor(log.user_role, log.user_role)}
                                   label={getRoleName(log.user_role)}
                                   className="mt-1"
                                 />

@@ -1,94 +1,104 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getCurrentUserRole, getCurrentSubRole, getCurrentRoleKey, getMyPermissions, onRoleChange } from '@/utils/userManagement';
-import { ROLE_KEYS, roleKeyFor, permissionsFor, legacyRoleFor, can as canPerm } from '@/lib/permissions/catalog';
+import { getCurrentRoleKey, getMyPermissions, getMyRegistryAccess, onRoleChange } from '@/utils/userManagement';
+import { ROLE_KEYS, can as canPerm } from '@/lib/permissions/catalog';
 
 const ROLE_RETRIES = 4;
 const ROLE_RETRY_MS = 500;
 
 /**
- * Rol fino de quien está conectado. `known` es false solo cuando todavía no se conoce el usuario (sin sesión lista):
- * un management sin sub-rol, por ejemplo, sí es «conocido» (y no tiene rol efectivo).
+ * Rol fino de quien está conectado (`get_current_role_key`, que lee `user_roles`). null si la consulta falla, no hay
+ * fila o la clave no es una de ROLE_KEYS: quien lo pide reintenta (justo después de iniciar sesión la sesión puede no
+ * estar lista todavía).
  */
 const resolveRoleKey = async () => {
-  let key = null;
   try {
-    key = await getCurrentRoleKey();
+    const key = await getCurrentRoleKey();
+    return ROLE_KEYS.includes(key) ? key : null;
   } catch {
-    key = null;
+    return null;
   }
-  if (ROLE_KEYS.includes(key)) return { key, known: true };
-  const role = await getCurrentUserRole();
-  if (role == null) return { key: null, known: false };
-  const subRole = role === 'management' ? await getCurrentSubRole() : null;
-  // «client» también es lo que devuelve getCurrentUserRole cuando aún no encuentra a la persona (sesión recién iniciada):
-  // no se da por definitivo hasta reintentar; un cliente real solo espera unos segundos más.
-  // (getCurrentSubRole también devuelve null cuando la consulta falla: un management sin sub-rol se reintenta igual)
-  const derived = roleKeyFor(role, subRole);
-  return { key: derived, known: role !== 'client' && derived !== null };
 };
 
 /**
- * Permisos de quien está conectado. Salen de la base (my_permissions(), §1.4 paso 2): la misma lista que usa la RLS.
- * Si esa base aún no tiene la función, se usa el respaldo de catalog.js para su rol. Cualquier otro error deja la cuenta
- * sin permisos (falla cerrado, RN-CTA-11).
+ * Permisos de quien está conectado. Salen solo de la base (my_permissions(), §1.4 paso 2): la misma lista que usa la
+ * RLS. Si la base no tiene la función (null) o la consulta falla, la cuenta queda sin permisos (falla cerrado, RN-CTA-11).
  */
-const resolvePermissions = async (roleKey) => {
+const resolvePermissions = async () => {
   try {
     const fromDb = await getMyPermissions();
-    return fromDb === null ? permissionsFor(roleKey) : fromDb;
+    return Array.isArray(fromDb) ? fromDb : [];
   } catch {
     return [];
   }
 };
 
+/**
+ * Registros del Centro Administrativo que la base deja ver (my_registry_access). El cliente no tiene ninguno: no se le
+ * consulta. getMyRegistryAccess ya falla cerrado (ante un error, []).
+ */
+const resolveRegistries = async (roleKey) => (roleKey === 'client' ? [] : getMyRegistryAccess());
+
 const PermissionsContext = createContext(null);
 
 /**
- * Rol y permisos de la UI. El rol sale de la base (`get_current_role_key`, que lee `user_roles`); si no llega, se deriva
- * de rol + sub-rol. Los permisos también salen de la base (`my_permissions`), con catalog.js solo como respaldo.
- * `effectiveRoleKey` es el rol con el que se muestra la app (hoy el mismo que `realRoleKey`).
+ * Rol, permisos y registros de la UI. Todo sale de la base: el rol de `get_current_role_key` (tabla `user_roles`), los
+ * permisos de `my_permissions` y los registros del Centro Administrativo de `my_registry_access`.
+ * `effectiveRoleKey` es el rol con el que se muestra la app (hoy el mismo que `realRoleKey`); `isClient` = cuenta de
+ * cliente.
  */
 export const PermissionsProvider = ({ children, userId = null }) => {
   const [loading, setLoading] = useState(true);
   const [realRoleKey, setRealRoleKey] = useState(null);
   const [permissions, setPermissions] = useState([]);
+  // `registriesLoading` evita que el menú parpadee o que el guard redirija antes de saber la respuesta.
+  const [registries, setRegistries] = useState([]);
+  const [registriesLoading, setRegistriesLoading] = useState(true);
 
   // Cada carga lleva un número: si otra empieza mientras una reintenta, la vieja ya no pisa el resultado de la nueva
   const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
-    const seq = ++loadSeq.current;    const isCurrent = () => seq === loadSeq.current;
+    const seq = ++loadSeq.current;
+    const isCurrent = () => seq === loadSeq.current;
     if (!userId) {
-      // Sin sesión no hay rol ni permisos que consultar
+      // Sin sesión no hay rol, permisos ni registros que consultar
       setRealRoleKey(null);
       setPermissions([]);
+      setRegistries([]);
+      setRegistriesLoading(false);
       setLoading(false);
       return;
     }
     setLoading(true);
+    setRegistriesLoading(true);
     try {
       // Justo después de iniciar sesión la consulta puede llegar antes de que la sesión esté lista: el rol viene vacío y el
       // menú se quedaba solo con «Mi panel». Si no se conoce el rol, se reintenta unas veces antes de darlo por vacío.
       let key = null;
       for (let i = 0; i < ROLE_RETRIES; i += 1) {
-        const result = await resolveRoleKey();        if (!isCurrent()) return;
-        key = result.key;
-        if (result.known || i === ROLE_RETRIES - 1) break;
+        key = await resolveRoleKey();
+        if (!isCurrent()) return;
+        if (key || i === ROLE_RETRIES - 1) break;
         await new Promise((resolve) => setTimeout(resolve, ROLE_RETRY_MS));
         if (!isCurrent()) return;
       }
-      // Con el rol ya conocido (la sesión está lista), los permisos se piden una vez
-      const perms = await resolvePermissions(key);
+      // Con el rol ya conocido (la sesión está lista), los permisos y los registros se piden una vez
+      const [perms, regs] = await Promise.all([resolvePermissions(), resolveRegistries(key)]);
       if (!isCurrent()) return;
       setRealRoleKey(key);
       setPermissions(perms);
+      setRegistries(Array.isArray(regs) ? regs : []);
     } catch {
       if (isCurrent()) {
         setRealRoleKey(null);
         setPermissions([]);
+        setRegistries([]);
       }
     } finally {
-      if (isCurrent()) setLoading(false);
+      if (isCurrent()) {
+        setRegistriesLoading(false);
+        setLoading(false);
+      }
     }
   }, [userId]);
 
@@ -102,11 +112,13 @@ export const PermissionsProvider = ({ children, userId = null }) => {
       loading,
       realRoleKey,
       effectiveRoleKey: realRoleKey,
+      isClient: realRoleKey === 'client',
       permissions,
-      legacyRole: legacyRoleFor(realRoleKey),
+      registries,
+      registriesLoading,
       can: (permission) => canPerm(permissions, permission),
     }),
-    [loading, realRoleKey, permissions],
+    [loading, realRoleKey, permissions, registries, registriesLoading],
   );
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;

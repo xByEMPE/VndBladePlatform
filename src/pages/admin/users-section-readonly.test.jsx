@@ -2,17 +2,17 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import '@/i18n/i18n';
-import { canAccessPath } from '@/lib/utils';
 import UsersSection from './UsersSection';
 
-const mk = (id, email, role, role_key = null, sub_role = null) => ({ id, email, full_name: id, role, sub_role, role_key, is_active: true, created_at: '2026-01-15T12:00:00Z' });
+// Cada cuenta solo trae su rol fino (role_key de user_roles; el cliente, 'client'): ya no hay rol grueso ni sub-rol
+const mk = (id, email, role_key) => ({ id, email, full_name: id, role_key, is_active: true, created_at: '2026-01-15T12:00:00Z' });
 const users = [
-  mk('me', 'me@x.com', 'management', 'supervisor', 'administrative'),
-  mk('adm2', 'adm2@x.com', 'management', 'hr_admin', 'hr'),
-  mk('tec', 'tec@x.com', 'technician', 'repairer'),
+  mk('me', 'me@x.com', 'supervisor'),
+  mk('adm2', 'adm2@x.com', 'hr_admin'),
+  mk('tec', 'tec@x.com', 'repairer'),
   mk('cli', 'cli@x.com', 'client'),
-  mk('dev2', 'dev2@x.com', 'dev', 'ti_dev'),
-  mk('master', 'enrique.hernandez@bo.vindgroup.com.mx', 'dev', 'ti_lead'),
+  mk('dev2', 'dev2@x.com', 'ti_dev'),
+  mk('master', 'enrique.hernandez@bo.vindgroup.com.mx', 'ti_lead'),
 ];
 const baseProps = {
   users, searchTerm: '', onSearchChange: () => {}, filterRole: 'all', onFilterRoleChange: () => {},
@@ -144,13 +144,15 @@ describe('Eliminar: solo Master Dev y RH', () => {
   });
 });
 
-describe('rutas de Configuración por rol', () => {
-  it('management y dev entran a /settings; technician y client no; la Auditoría sigue solo para dev', () => {
-    expect(canAccessPath('management', '/settings')).toBe(true);
-    expect(canAccessPath('dev', '/settings')).toBe(true);
-    expect(canAccessPath('technician', '/settings')).toBe(false);
-    expect(canAccessPath('client', '/settings')).toBe(false);
-    expect(canAccessPath('management', '/dev/auditoria')).toBe(false);
-    expect(canAccessPath('dev', '/dev/auditoria')).toBe(true);
+describe('filas por rol fino', () => {
+  it('una cuenta del personal que la base marca como cliente se trata como cliente (correo sí, rol no)', () => {
+    render(<UsersSection {...baseProps} users={[...users, mk('ex', 'ex@x.com', 'client')]} callerIsDev />);
+    expect(within(row('ex@x.com')).queryByRole('combobox')).toBeNull();
+    expect(within(row('ex@x.com')).getByRole('button', { name: 'Cambiar correo' })).toBeInTheDocument();
+  });
+
+  it('una cuenta de personal sin rol (role_key null) muestra «—» y se le puede asignar uno', () => {
+    render(<UsersSection {...baseProps} users={[...users, mk('nuevo', 'nuevo@x.com', null)]} callerIsDev />);
+    expect(within(row('nuevo@x.com')).getByRole('combobox')).toHaveTextContent('—');
   });
 });

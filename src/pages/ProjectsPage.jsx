@@ -21,10 +21,8 @@ import { supabase } from "@/lib/supabase";
 import { farmDefaults } from "@/lib/windFarmDefaults";
 import { fetchCompanies, fetchWindFarms } from "./shared/data";
 import { updateProject, insertProjectReturning } from "./shared/data";
-import PageGuard from "@/components/PageGuard";
 import DeleteProjectDialog from "@/components/DeleteProjectDialog";
 import { deleteProjectCascade } from "@/utils/deleteProjectCascade";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
 import { usePermissions } from "@/contexts/PermissionsContext";
 import { canCreateProject, canEditProject } from "@/utils/projectPermissions";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
@@ -207,10 +205,9 @@ const ProjectCard = ({ project, canEdit, onEdit }) => {
 
 const ProjectsPage = () => {
   const { t } = useTranslation("common");
-  const { role, isAdmin } = useRolePermissions();
+  // Quién entra lo decide la ruta (inspections:read y cuenta de personal) y qué proyectos ve, la base (RLS).
   const { can } = usePermissions(); // per_09: crear y editar inspecciones es «Inspecciones · Crear y editar»
   const [currentUser, setCurrentUser] = useState(null);
-  const [isUserAdmin, setIsUserAdmin] = useState(false);
   const [startDate, setStartDate] = useState();
   const [endDate, setEndDate] = useState();
   const [loading, setLoading] = useState(false);
@@ -292,15 +289,10 @@ const ProjectsPage = () => {
   }, []);
 
   useEffect(() => {
-    const adminStatus = isAdmin();
-    setIsUserAdmin(adminStatus);
-  }, [role, isAdmin]);
-
-  useEffect(() => {
-    if (currentUser && role) {
+    if (currentUser) {
       fetchExistingProjects();
     }
-  }, [currentUser, role, isUserAdmin]);
+  }, [currentUser]);
 
   const getCurrentUser = async () => {
     try {
@@ -317,7 +309,7 @@ const ProjectsPage = () => {
     try {
       setProjectsLoading(true);
 
-      const filteredProjects = await fetchFilteredProjects(currentUser, role);
+      const filteredProjects = await fetchFilteredProjects(currentUser);
       const droneProjects = filteredProjects.filter(
         (p) => p.project_type === "DRONE" || !p.project_type,
       );
@@ -659,10 +651,9 @@ const ProjectsPage = () => {
       if (currentUser) {
         const { error: accessError } = await supabase
           .from("project_access")
-          .insert({
+          .insert({ // rol_04: project_access ya no guarda rol (era una copia del rol grueso)
             project_id: project.id,
             user_id: currentUser.id,
-            role: "management",
           });
 
         if (accessError)
@@ -782,7 +773,7 @@ const ProjectsPage = () => {
   });
 
   return (
-    <PageGuard allowedRoles={["management", "dev"]}>
+    <>
       <MotionConfig reducedMotion="user">
         <Helmet>
           <title>{t("projects.title")} - VINDGROUP</title>
@@ -1060,7 +1051,7 @@ const ProjectsPage = () => {
           deleteProgress={deleteProgress}
         />
       </MotionConfig>
-    </PageGuard>
+    </>
   );
 };
 
