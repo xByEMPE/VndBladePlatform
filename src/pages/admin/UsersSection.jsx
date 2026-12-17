@@ -1,31 +1,28 @@
 import { tx, dateLocale } from "@/i18n/tx";
-import React, { useId, useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import { Users, Lock, Trash2, Mail } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { BTN_ICON_DANGER, BTN_ICON_INFO, BTN_PRIMARY, BTN_SECONDARY } from "@/lib/classes";
-import { SUB_ROLE_VALUES, getSubRoleName } from "@/lib/roleLabel";
+import { BTN_ICON_DANGER, BTN_ICON_INFO } from "@/lib/classes";
+import { ROLE_KEYS, ROLE_LABELS, TI_ROLE_KEYS } from "@/lib/permissions/catalog";
+import { grantableRoles } from "@/lib/permissions/grantable";
 import BentoCard from "@/components/ui/BentoCard";
 import EmptyState from "@/components/ui/EmptyState";
 import Overline from "@/components/ui/Overline";
 import SearchField from "@/components/ui/SearchField";
 import RoleChip from "@/components/ui/RoleChip";
+import { chipKindFor } from "@/lib/roleLabel";
 import { isMasterDevEmail } from "@/lib/masterDev";
 import RoleMenu from "./RoleMenu";
 import { TH } from "./adminStyles";
-
-// Etiquetas en español de cada rol (la vista no muestra los slugs técnicos dev/admin/…).
-const ROLE_ES = { dev: "Desarrollador", management: "Gerencia", technician: "Técnico", client: "Cliente" };
 
 /**
  * Gestión de usuarios: filtros + tabla con cambio de rol (activar/desactivar cuentas ya no existe).
  * Presentacional: la carga de datos y las mutaciones viven en AdminPage.
  *
- * Asignar «Gerencia» es un flujo de dos pasos: elegir el rol NO lo confirma; aparece el selector de sub-rol
- * (obligatorio, sin preselección) y un solo «Guardar» envía rol y sub-rol juntos. Gerencia y dev asignan
- * Gerencia + sub-rol, Técnico y Cliente; solo el Master Dev asigna «Desarrollador». Gerencia no toca cuentas
- * dev y nadie (salvo el Master) cambia su propio rol (la base también lo exige).
+ * El rol es el de la plataforma (`role_key`: DEV master, DEV, Técnico, HSE, Planner… o 'client'): se elige en el menú de
+ * cada fila. Solo el DEV master asigna «Desarrollador»; nadie asigna «Master Dev» ni toca la cuenta del Master; quien no
+ * es de TI no toca cuentas de TI y nadie (salvo el Master) cambia su propio rol (la base también lo exige).
  */
 const UsersSection = ({
   users,
@@ -37,36 +34,24 @@ const UsersSection = ({
   isMaster,
   onRoleChange,
   onChangeEmail,
-  callerIsDev = true, // false = gerencia: asigna gerencia + sub-rol, técnico y cliente, pero no toca cuentas dev
+  callerIsDev = true, // false = quien llama no es de TI (p. ej. RH): asigna roles por puesto, pero no toca cuentas de TI
   canDelete = false, // true SOLO para el Master Dev y gerencia RH (la base lo vuelve a validar)
   onDelete, // (user) => abre la doble confirmación
 }) => {
   const { t } = useTranslation("common");
-  const hintId = useId();
-  // Paso 2 de «Gerencia»: usuario al que se le está asignando y sub-rol elegido (null hasta que lo elija).
-  const [pending, setPending] = useState(null);
-  const roleName = (role) => t(`roles.${role}`, { defaultValue: ROLE_ES[role] ?? role });
-  // Filtro: todos + los 4 roles (incluye "Desarrollador": filtrar no es asignar)
+  // Rol de la plataforma de una cuenta: el rol fino («Master Dev», «Técnico», «HSE»…) o «client».
+  const keyOf = (user) => user.role_key;
+  const keyLabel = (key) => (key === "client" ? tx("Cliente") : tx(ROLE_LABELS[key] ?? key ?? "—"));
+  // Color del chip: el del área del rol; sin rol conocido, el dorado de gerencia
+  const chipFor = (key) => chipKindFor(key, "management");
+  // Filtro: todos + todos los roles de la plataforma (filtrar no es asignar)
   const filterOptions = [
     { value: "all", label: t("admin.userManagement.allRoles") },
-    { value: "dev", label: roleName("dev") },
-    { value: "management", label: roleName("management") },
-    { value: "technician", label: roleName("technician") },
-    { value: "client", label: roleName("client") },
+    ...ROLE_KEYS.map((key) => ({ value: key, label: keyLabel(key), role: chipFor(key) })),
   ];
   // Cambiar rol solo existe DENTRO del personal interno (staff_members): los clientes viven en user_profiles
   // y no se convierten en personal (ni al revés) desde aquí; la base también lo exige.
-  const roleOptions = [
-    ...(isMaster ? [{ value: "dev", label: roleName("dev") }] : []),
-    { value: "management", label: roleName("management") },
-    { value: "technician", label: roleName("technician") },
-  ];
-  const subRoleOptions = SUB_ROLE_VALUES.map((value) => ({ value, label: getSubRoleName(value) }));
-  const confirmPending = () => {
-    if (!pending?.subRole) return;
-    onRoleChange(pending.userId, "management", pending.subRole);
-    setPending(null);
-  };
+  const roleOptions = grantableRoles(isMaster).map((key) => ({ value: key, label: keyLabel(key), role: chipFor(key) }));
   return (
     <BentoCard as="section" flat aria-labelledby="users-title">
       <div className="border-b border-line-subtle px-5 py-4">
@@ -92,7 +77,7 @@ const UsersSection = ({
             <RoleMenu
               id="role-filter"
               value={filterRole}
-              currentLabel={filterRole === "all" ? t("admin.userManagement.allRoles") : roleName(filterRole)}
+              currentLabel={filterRole === "all" ? t("admin.userManagement.allRoles") : keyLabel(filterRole)}
               ariaLabel={t("admin.userManagement.filterByRole")}
               options={filterOptions}
               onChange={onFilterRoleChange}
@@ -115,11 +100,12 @@ const UsersSection = ({
             <tbody>
               {users.map((user) => {
                 // Fila del Master Dev: solo él puede modificarla. Los demás no cambian su propio rol.
-                const protectedRow = isMasterDevEmail(user.email) && !isMaster;
-                const isDevRow = user.role === "dev";
-                // Gerencia (no dev) tampoco cambia el rol de cuentas dev.
+                // La cuenta del Master Dev nunca cambia de rol (ni él mismo): es el «Master Dev».
+                const protectedRow = isMasterDevEmail(user.email);
+                const isDevRow = TI_ROLE_KEYS.includes(user.role_key);
+                // Quien no es de TI tampoco cambia el rol de cuentas de TI.
                 const devLocked = isDevRow && !callerIsDev;
-                const isClientRow = user.role === "client";
+                const isClientRow = user.role_key === "client";
                 const roleLocked =
                   isClientRow || protectedRow || (user.id === currentUserId && !isMaster) || devLocked;
                 const lockReason = isClientRow
@@ -138,85 +124,21 @@ const UsersSection = ({
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5">
-                    {pending?.userId === user.id ? (
-                      // Paso 2 de «Gerencia»: sub-rol obligatorio y un solo Guardar (rol + sub-rol juntos)
-                      <div className="flex flex-wrap items-center gap-2">
-                        <RoleChip role="management" label={roleName("management")} />
-                        <RoleMenu
-                          value={pending.subRole ?? ""}
-                          currentLabel={pending.subRole ? getSubRoleName(pending.subRole) : tx("Selecciona un sub-rol")}
-                          ariaLabel={`${tx("Sub-rol")}: ${user.email}`}
-                          options={subRoleOptions}
-                          onChange={(subRole) => setPending({ userId: user.id, subRole })}
-                        />
-                        <button
-                          type="button"
-                          onClick={confirmPending}
-                          disabled={!pending.subRole}
-                          aria-describedby={pending.subRole ? undefined : hintId}
-                          className={cn(BTN_PRIMARY, "h-9 px-3 text-xs sm:h-9")}
-                        >
-                          {tx("Guardar")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPending(null)}
-                          className={cn(BTN_SECONDARY, "h-9 px-3 text-xs sm:h-9")}
-                        >
-                          {tx("Cancelar")}
-                        </button>
-                        {!pending.subRole && (
-                          <span id={hintId} className="sr-only">
-                            {tx("Selecciona un sub-rol para continuar")}
-                          </span>
-                        )}
-                      </div>
-                    ) : roleLocked ? (
-                      // Solo lectura: chip en español (+ sub-rol) + candado (tooltip con el motivo)
+                    {roleLocked ? (
+                      // Solo lectura: chip con el rol de la plataforma + candado (tooltip con el motivo)
                       <span className="inline-flex items-center gap-1.5" title={lockReason}>
-                        {user.role === "management" && user.sub_role ? (
-                          // Gerencia con sub-rol: un solo chip dorado con el sub-rol (el rol se lee por el color)
-                          <RoleChip role="management" label={getSubRoleName(user.sub_role)} />
-                        ) : (
-                          <RoleChip role={user.role} label={roleName(user.role)} />
-                        )}
+                        <RoleChip role={chipFor(keyOf(user))} label={keyLabel(keyOf(user))} />
                         <Lock className="h-3 w-3 text-ink-muted" aria-hidden="true" />
                       </span>
-                    ) : user.role === "management" && user.sub_role ? (
-                      // Gerencia con sub-rol: un solo chip dorado con el sub-rol. Su menú ofrece los sub-roles de
-                      // Gerencia (guardan rol + sub-rol de inmediato) y los demás roles (sin sub-rol).
-                      <RoleMenu
-                        value={`sub:${user.sub_role}`}
-                        chipRole="management"
-                        currentLabel={getSubRoleName(user.sub_role)}
-                        ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
-                        options={[
-                          ...SUB_ROLE_VALUES.map((value) => ({
-                            value: `sub:${value}`,
-                            role: "management",
-                            label: getSubRoleName(value),
-                          })),
-                          ...roleOptions.filter((o) => o.value !== "management"),
-                        ]}
-                        onChange={(next) =>
-                          next.startsWith("sub:")
-                            ? onRoleChange(user.id, "management", next.slice(4))
-                            : onRoleChange(user.id, next, null)
-                        }
-                      />
                     ) : (
-                      // Editable: chip con menú propio (tema oscuro). 'dev' solo se ofrece al Master Dev;
-                      // «Gerencia» abre el paso 2 (sub-rol) en vez de guardar.
+                      // Editable: chip con menú propio con los roles de la plataforma. «Desarrollador» solo lo da el DEV master.
                       <RoleMenu
-                        value={user.role}
-                        currentLabel={roleName(user.role)}
+                        value={keyOf(user)}
+                        chipRole={chipFor(keyOf(user))}
+                        currentLabel={keyLabel(keyOf(user))}
                         ariaLabel={`${t("admin.userManagement.table.role")}: ${user.email}`}
                         options={roleOptions}
-                        onChange={(next) =>
-                          next === "management"
-                            ? setPending({ userId: user.id, subRole: null })
-                            : onRoleChange(user.id, next, null)
-                        }
+                        onChange={(next) => onRoleChange(user.id, next)}
                       />
                     )}
                   </td>
@@ -227,7 +149,7 @@ const UsersSection = ({
                     <div className="flex items-center justify-end gap-2">
                       {/* Cambiar correo (asistido por dev): SOLO cuentas client. technician, admin y dev
                           gestionan su correo desde /profile (y la base también lo exige). */}
-                      {user.role === "client" && (
+                      {isClientRow && (
                         <button
                           type="button"
                           onClick={() => onChangeEmail(user)}

@@ -19,8 +19,7 @@ import { toast } from "@/components/ui/use-toast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { UNTRANSLATED_NOTES_MESSAGE, untranslatedNotesToast } from "@/pages/reportViewer/pdf/pdfLocale";
 import { warmUpTranslationService } from "@/services/libreTranslationService";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
-import { isClientRole } from "./shared/roles";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import PageHeader from "@/components/layout/PageHeader";
 import BentoCard from "@/components/ui/BentoCard";
@@ -55,7 +54,8 @@ const ReportsPortalPage = () => {
   const { currentLanguage, languages } = useLanguage();
   const reportLang = String(currentLanguage || "es").toLowerCase().slice(0, 2);
   const reportLangName = languages.find((l) => l.code === reportLang)?.name ?? reportLang.toUpperCase();
-  const { role } = useRolePermissions();
+  // El cliente solo ve las turbinas aprobadas (la base además filtra qué proyectos ve cada cuenta)
+  const { isClient } = usePermissions();
   const [currentUser, setCurrentUser] = useState(null);
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -79,11 +79,11 @@ const ReportsPortalPage = () => {
     getCurrentUser();
   }, []);
   useEffect(() => {
-    if (currentUser && role) fetchProjects();
-  }, [currentUser, role]);
+    if (currentUser) fetchProjects();
+  }, [currentUser]);
   useEffect(() => {
     if (selectedProject) fetchTurbinesData();
-  }, [selectedProject]);
+  }, [selectedProject, isClient]);
 
   const getCurrentUser = async () => {
     try {
@@ -99,7 +99,7 @@ const ReportsPortalPage = () => {
   const fetchProjects = async () => {
     try {
       setLoading(true);
-      const filteredProjects = await fetchFilteredProjects(currentUser, role);
+      const filteredProjects = await fetchFilteredProjects(currentUser);
       setProjects(filteredProjects || []);
     } catch (error) {
       toast({
@@ -131,7 +131,7 @@ const ReportsPortalPage = () => {
       if (error) throw error;
 
       let rows = data || [];
-      if (isClientRole(role)) {
+      if (isClient) {
         rows = rows.filter((row) => row.status === "Aprobado");
       }
 

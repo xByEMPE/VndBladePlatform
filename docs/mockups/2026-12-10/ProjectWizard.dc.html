@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Nuevo proyecto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070B11}
+a{color:#38BDF8}a:hover{color:#F8FAFC}
+.f{width:100%;box-sizing:border-box;height:40px;padding:0 12px;border-radius:8px;border:1px solid #243550;background:#070B11;color:#F8FAFC;font:inherit;font-size:14px}
+.lbl{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:#F8FAFC}
+.hint{margin:6px 0 0;font-size:12px;color:#8FA2BF}
+.btn-2:hover{background:#121C2C;border-color:#243550}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; background: #070B11; min-height: 100vh">
+  <dc-import name="Header" role="{{role}}" on-role="{{setRole}}" hint-size="100%,64px"></dc-import>
+  <div style="display: flex; flex-wrap: wrap; align-items: stretch">
+    <div style="flex: 0 0 256px; background: #0D1420; border-right: 1px solid #19263A">
+      <dc-import name="SideNav" role="{{role}}" active="proyectos" hint-size="256px,1000px"></dc-import>
+    </div>
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+      <a href="Main.dc.html" style="align-self: flex-start; font-size: 13px; text-decoration: none">← Proyectos</a>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid #19263A">
+        <div style="flex: 1 1 320px">
+          <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #38BDF8">Operaciones · Proyectos</p>
+          <h1 style="margin: 6px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em">Nuevo proyecto</h1>
+          <p style="margin: 4px 0 0; font-size: 14px; color: #8FA2BF">4 pasos. El código se genera al enviarlo a aprobación (formato PE-NNNN-AA).</p>
+        </div>
+        <div role="status" aria-live="polite" style="display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(52,211,153,.10); color: #34D399; font-size: 12px; font-weight: 600">
+          <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #34D399"></span>
+          Guardado en este equipo · hace 3 s
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(56,189,248,.25); background: rgba(56,189,248,.06); font-size: 13px; color: #8FA2BF">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"></path></svg>
+        Recuperamos tu borrador del 9 dic, 16:31. Puedes seguir donde te quedaste o <a href="#" style="margin-left: 4px">empezar de cero</a>.
+      </div>
+
+      <ol aria-label="Pasos" style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+          <li aria-current="{{s.current}}">
+            <button type="button" onClick="{{s.go}}" style="width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid {{s.border}}; background: #0D1420; color: #F8FAFC; font: inherit; text-align: left; cursor: pointer">
+              <span style="flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; {{s.dot}}">{{s.mark}}</span>
+              <span style="display: flex; flex-direction: column; min-width: 0">
+                <span style="font-size: 11px; color: #8FA2BF">Paso {{s.n}}</span>
+                <span style="font-size: 13px; font-weight: 600">{{s.label}}</span>
+              </span>
+            </button>
+          </li>
+        </sc-for>
+      </ol>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+        <section style="flex: 2 1 520px; min-width: 0; border: 1px solid #19263A; border-radius: 12px; background: #0D1420; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+
+          <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <h2 style="margin: 0; font-size: 18px; font-weight: 600">Servicio y línea</h2>
+              <div><label class="lbl" for="sv">Servicio</label>
+                <select id="sv" class="f" value="{{service}}" onChange="{{onService}}">
+                  <sc-for list="{{services}}" as="o" hint-placeholder-count="4"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+                </select>
+                <p class="hint">{{serviceHint}}</p>
+              </div>
+              <fieldset style="margin: 0; padding: 0; border: 0">
+                <legend class="lbl">¿El proyecto es de Palas o de Mantenimiento?</legend>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+                  <sc-for list="{{lines}}" as="l" hint-placeholder-count="2">
+                    <button type="button" aria-pressed="{{l.pressed}}" disabled="{{l.disabled}}" onClick="{{l.pick}}" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 10px; border: 1px solid {{l.border}}; background: {{l.bg}}; color: #F8FAFC; font: inherit; text-align: left; cursor: pointer; opacity: {{l.opacity}}">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{l.icolor}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{l.icon}}"></path></svg>
+                      <span><span style="display: block; font-size: 14px; font-weight: 600">{{l.label}}</span><span style="display: block; margin-top: 2px; font-size: 12px; color: #8FA2BF">{{l.desc}}</span></span>
+                    </button>
+                  </sc-for>
+                </div>
+                <p class="hint">La línea decide qué planner ve el proyecto y qué reportes descarga la app.</p>
+              </fieldset>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <h2 style="margin: 0; font-size: 18px; font-weight: 600">Ubicación</h2>
+              <div><label class="lbl" for="pq">Parque eólico</label>
+                <select id="pq" class="f" value="{{park}}" onChange="{{onPark}}">
+                  <sc-for list="{{parks}}" as="p" hint-placeholder-count="3"><option value="{{p.id}}">{{p.name}}</option></sc-for>
+                </select>
+                <p class="hint">¿No aparece? <a href="#">Agregarlo al catálogo de parques</a></p>
+              </div>
+              <div style="border: 1px solid #243550; border-radius: 10px; background: #070B11; padding: 16px">
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 12px; font-weight: 600; color: #34D399">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+                  Se llenó solo desde el catálogo del parque
+                </div>
+                <dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 20px; font-size: 14px">
+                  <sc-for list="{{parkInfo}}" as="x" hint-placeholder-count="4">
+                    <div><dt style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8FA2BF">{{x.k}}</dt><dd style="margin: 4px 0 0">{{x.v}}</dd></div>
+                  </sc-for>
+                </dl>
+              </div>
+              <p class="hint" style="margin: 0">Si algún dato está mal, se corrige en el catálogo y se actualiza en todos sus proyectos.</p>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <h2 style="margin: 0; font-size: 18px; font-weight: 600">Fechas y alcance</h2>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px">
+                <div><label class="lbl" for="d1">Fecha de inicio</label><input id="d1" type="date" class="f" value="2027-01-11"></div>
+                <div><label class="lbl" for="d2">Fecha de fin</label><input id="d2" type="date" class="f" value="2027-02-19"></div>
+                <div><label class="lbl" for="nw">Aerogeneradores asignados</label><input id="nw" type="number" min="1" max="{{parkWtg}}" class="f" value="{{wtgN}}" onInput="{{onWtg}}" style="font-family: 'JetBrains Mono', monospace"><p class="hint">de {{parkWtg}} en el parque</p></div>
+              </div>
+              <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; background: #121C2C; font-size: 13px; color: #8FA2BF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"></path></svg>
+                <span>El avance se medirá por <strong style="color: #F8FAFC">{{unit}}</strong>: unidades concluidas entre unidades asignadas.</span>
+              </div>
+              <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(251,146,60,.3); background: rgba(251,146,60,.06); font-size: 13px; color: #8FA2BF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FB923C" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                La movilización debe empezar a más tardar 15 días después de la aprobación comercial.
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <h2 style="margin: 0; font-size: 18px; font-weight: 600">Equipo</h2>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+                <div><label class="lbl" for="sp">Supervisor</label><select id="sp" class="f"><option>Ricardo Méndez</option><option>Laura Ortega</option></select></div>
+                <div><label class="lbl" for="pl">{{plannerLabel}}</label><select id="pl" class="f"><option>Ana Vega</option><option>Jorge Ruiz</option></select></div>
+                <div><label class="lbl" for="co">Coordinador</label><select id="co" class="f"><option>Marco Torres</option><option>Elena Díaz</option></select></div>
+              </div>
+              <div>
+                <span class="lbl">Técnicos asignados</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <span style="padding: 5px 10px; border-radius: 999px; background: #121C2C; border: 1px solid #243550; font-size: 13px">Daniel Cruz · Reparador</span>
+                  <span style="padding: 5px 10px; border-radius: 999px; background: #121C2C; border: 1px solid #243550; font-size: 13px">Sofía Ramos · Reparadora</span>
+                  <span style="padding: 5px 10px; border-radius: 999px; background: #121C2C; border: 1px solid #243550; font-size: 13px">Iván Pérez · Auxiliar</span>
+                  <button class="btn-2" type="button" style="padding: 5px 12px; border-radius: 999px; border: 1px dashed #243550; background: transparent; color: #38BDF8; font: inherit; font-size: 13px; cursor: pointer">+ Agregar técnico</button>
+                </div>
+                              </div>
+              <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 8px; background: #121C2C; font-size: 13px; color: #8FA2BF">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#DEAB47" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"></path></svg>
+                Al enviar, el proyecto queda en Planeación y el Gestor comercial recibe un aviso para aprobarlo o rechazarlo.
+              </div>
+            </div>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 18px; border-top: 1px solid #19263A">
+            <sc-if value="{{canBack}}" hint-placeholder-val="{{ false }}">
+              <button class="btn-2" type="button" onClick="{{back}}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #F8FAFC; font: inherit; font-size: 14px; cursor: pointer">Atrás</button>
+            </sc-if>
+            <span style="flex: 1"></span>
+            <button class="btn-2" type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #19263A; background: transparent; color: #8FA2BF; font: inherit; font-size: 14px; cursor: pointer">Salir y guardar borrador</button>
+            <sc-if value="{{isLast}}" hint-placeholder-val="{{ false }}">
+              <a href="ProjectDetail.dc.html" style="height: 40px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 8px; background: #DEAB47; color: #070B11; font-size: 14px; font-weight: 600; text-decoration: none">Enviar a aprobación comercial</a>
+            </sc-if>
+            <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}">
+              <button type="button" onClick="{{next}}" style="height: 40px; padding: 0 18px; border-radius: 8px; border: 0; background: #DEAB47; color: #070B11; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Siguiente</button>
+            </sc-if>
+          </div>
+        </section>
+
+        <aside aria-label="Resumen" style="flex: 1 1 280px; min-width: 0; border: 1px solid #19263A; border-radius: 12px; background: #0D1420; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+          <h2 style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8FA2BF">Resumen</h2>
+          <dl style="margin: 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
+            <sc-for list="{{summary}}" as="x" hint-placeholder-count="6">
+              <div style="display: flex; justify-content: space-between; gap: 12px"><dt style="color: #8FA2BF">{{x.k}}</dt><dd style="margin: 0; text-align: right; font-weight: 500">{{x.v}}</dd></div>
+            </sc-for>
+          </dl>
+          <div style="margin-top: 4px; padding-top: 14px; border-top: 1px solid #19263A; font-size: 12px; color: #8FA2BF; line-height: 1.5">Todo lo que escribes se guarda en este equipo y en el servidor. Si recargas o se corta la luz, retomas en el mismo paso.</div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const step = this.state.step ?? 1;
+    const S = [
+      { id: 'rep', label: 'Reparación de palas', lines: ['Palas'], unit: 'reparación' },
+      { id: 'insp', label: 'Inspección de palas con drone', lines: ['Palas'], unit: 'máquina (WTG)' },
+      { id: 'prev', label: 'Mantenimiento preventivo', lines: ['Mantenimiento'], unit: 'máquina (WTG)' },
+      { id: 'lps', label: 'Sistema de pararrayos (LPS)', lines: ['Palas', 'Mantenimiento'], unit: 'máquina (WTG)' },
+    ];
+    const service = this.state.service ?? 'rep';
+    const svc = S.find((s) => s.id === service) || S[0];
+    const line = svc.lines.includes(this.state.line) ? this.state.line : svc.lines[0];
+    const P = [
+      { id: 'sn', name: 'P.E. Sierra Norte', loc: 'San Fernando, Tamaulipas', client: 'Eólica del Golfo', model: 'Vestas V136 · 4.2 MW', boss: 'Ing. Martha Salinas', wtg: 32 },
+      { id: 'al', name: 'P.E. Altiplano', loc: 'Villa de Cos, Zacatecas', client: 'Energía Altiplano', model: 'Siemens Gamesa SG 5.0-145', boss: 'Ing. Jorge Lara', wtg: 18 },
+      { id: 'is', name: 'P.E. Istmo II', loc: 'Juchitán, Oaxaca', client: 'Vientos del Istmo', model: 'Nordex N131 · 3.6 MW', boss: 'Ing. Rosa Martínez', wtg: 40 },
+    ];
+    const park = this.state.park ?? 'sn';
+    const pk = P.find((p) => p.id === park) || P[0];
+    const wtgN = this.state.wtgN ?? 12;
+    const labels = ['Servicio y línea', 'Ubicación', 'Fechas y alcance', 'Equipo'];
+    const steps = labels.map((label, i) => {
+      const n = i + 1;
+      const done = n < step, cur = n === step;
+      return {
+        n, label, current: cur ? 'step' : 'false', mark: done ? '✓' : String(n),
+        border: cur ? '#DEAB47' : '#19263A',
+        dot: done ? 'background: rgba(52,211,153,.15); color: #34D399' : cur ? 'background: #DEAB47; color: #070B11' : 'background: #121C2C; color: #8FA2BF',
+        go: () => this.setState({ step: n }),
+      };
+    });
+    const L = [
+      { id: 'Palas', label: 'Palas', desc: 'Inspección y reparación de palas', icon: 'M12 11v10M12 11L5 4.5M12 11l9 2M12 11l-1.5-8.5M9 21h6' },
+      { id: 'Mantenimiento', label: 'Mantenimiento', desc: 'Preventivo y correctivo del aerogenerador', icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z' },
+    ];
+    const lines = L.map((l) => {
+      const on = l.id === line, ok = svc.lines.includes(l.id);
+      return {
+        ...l, pressed: on ? 'true' : 'false', disabled: !ok, opacity: ok ? '1' : '0.4',
+        border: on ? '#DEAB47' : '#243550', bg: on ? 'rgba(222,171,71,.08)' : '#070B11',
+        icolor: on ? '#DEAB47' : '#8FA2BF', pick: () => this.setState({ line: l.id }),
+      };
+    });
+    return {
+      role: this.state.role ?? 'planner_palas', setRole: (r) => this.setState({ role: r }),
+      steps, lines, services: S, service, parks: P, park, wtgN, parkWtg: pk.wtg, unit: svc.unit,
+      serviceHint: svc.lines.length > 1 ? 'Este servicio existe en las dos líneas: elige una.' : 'Este servicio solo existe en la línea ' + svc.lines[0] + '.',
+      plannerLabel: line === 'Palas' ? 'Planner de palas' : 'Planner de mantenimiento',
+      onService: (e) => this.setState({ service: e.target.value }),
+      onPark: (e) => this.setState({ park: e.target.value }),
+      onWtg: (e) => this.setState({ wtgN: e.target.value }),
+      parkInfo: [
+        { k: 'Ubicación', v: pk.loc }, { k: 'Cliente', v: pk.client },
+        { k: 'Modelo de máquina', v: pk.model }, { k: 'Encargado del parque', v: pk.boss },
+      ],
+      s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4,
+      canBack: step > 1, isLast: step === 4, notLast: step < 4,
+      back: () => this.setState({ step: Math.max(1, step - 1) }),
+      next: () => this.setState({ step: Math.min(4, step + 1) }),
+      summary: [
+        { k: 'Código', v: 'PE-0833-26' }, { k: 'Servicio', v: svc.label }, { k: 'Línea', v: line },
+        { k: 'Parque', v: step >= 2 ? pk.name : '—' }, { k: 'Cliente', v: step >= 2 ? pk.client : '—' },
+        { k: 'Modelo', v: step >= 2 ? pk.model : '—' },
+        { k: 'Fechas', v: step >= 3 ? '11 ene – 19 feb 2027' : '—' },
+        { k: 'Aerogeneradores', v: step >= 3 ? wtgN + ' de ' + pk.wtg : '—' },
+        { k: 'Avance por', v: svc.unit }, { k: 'Estado al enviar', v: 'Planeación' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

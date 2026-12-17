@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase';
 /**
  * Opciones de los campos de formulario 'relation' (elegir una fila de otra tabla, p. ej. el cliente de un contacto).
  * Devuelve `{ [clave del campo]: [{ id, label }] }`; sin campos 'relation' no consulta. Si la lectura falla la lista
- * queda vacía y el formulario sigue funcionando con la opción vacía.
+ * queda vacía y el formulario sigue funcionando con la opción vacía. `relation.value` es la columna que se guarda
+ * (por omisión `id`; los catálogos con llave de texto, como departments, usan `code`).
  * @param {import('@/config/adminRegistries').RegistryForm | undefined} form
  * @returns {Record<string, Array<{ id: string, label: string }>>}
  */
@@ -19,9 +20,10 @@ export const useRelationOptions = (form) => {
     Promise.all(
       relationFields.map(async ({ key, relation }) => {
         const labels = [].concat(relation.label); // una columna, o varias que se unen con « · » (puesto · empresa)
-        const { data, error } = await supabase.from(relation.table).select(`id, ${labels.join(', ')}`).order(relation.order);
+        const value = relation.value ?? 'id';
+        const { data, error } = await supabase.from(relation.table).select(`${value}, ${labels.join(', ')}`).order(relation.order);
         if (error) console.error(`Error cargando opciones de ${relation.table}:`, error);
-        return [key, (data ?? []).map((r) => ({ id: r.id, label: labels.map((l) => r[l]).filter(Boolean).join(' · ') }))];
+        return [key, (data ?? []).map((r) => ({ id: r[value], label: labels.map((l) => r[l]).filter(Boolean).join(' · ') }))];
       }),
     ).then((entries) => {
       if (!cancelled) setOptions(Object.fromEntries(entries));
@@ -37,7 +39,7 @@ export const useRelationOptions = (form) => {
 };
 
 /**
- * Cuántas filas tiene una lista (para mostrarlo en su pestaña sin abrirla). Respeta `source.isNull`.
+ * Cuántas filas tiene una lista (para mostrarlo en su pestaña sin abrirla). Respeta `source.isNull` y `source.match`.
  * @param {import('@/config/adminRegistries').RegistrySource | undefined} source
  * @param {boolean} enabled
  * @returns {[number | null, (n: number) => void]} [conteo, fijarConteo]; el conteo es null mientras carga o si falla,
@@ -50,7 +52,8 @@ export const useRowCount = (source, enabled) => {
     if (!enabled || !source) return undefined;
     let cancelled = false;
     const base = supabase.from(source.table).select('id', { count: 'exact', head: true });
-    (source.isNull ? base.is(source.isNull, null) : base).then(({ count: n, error }) => {
+    const scoped = source.isNull ? base.is(source.isNull, null) : base;
+    (source.match ? scoped.match(source.match) : scoped).then(({ count: n, error }) => {
       if (!cancelled && !error && typeof n === 'number') setCount(n);
     });
     return () => {

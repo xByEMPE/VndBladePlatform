@@ -29,6 +29,12 @@
   --status-progress: var(--info);        /* "En progreso" usa el azul celeste */
   --status-alert:    32 51.8% 56.1%;  /* #C99355 */
   --role-dev:        255.1 91.7% 76.3%; /* #A78BFA violeta: rol Desarrollador (distinto de oro, celeste y verde) */
+  /* Colores por área del organigrama (chips de rol) */
+  --area-rh:         295 75% 66%;     /* Capital Humano · magenta */
+  --area-comercial:  22 90% 58%;      /* Comercial · naranja */
+  --area-finanzas:   145 60% 48%;     /* Finanzas · verde */
+  --area-qhse:       221 85% 66%;     /* QHSE · azul */
+  --area-ops:        0 75% 62%;       /* Operaciones · rojo */
 
   /* Error / Cancelado (sobrio) */
   --error-bg:     345 25% 9.4%;       /* #1E1215 */
@@ -100,6 +106,11 @@
   --info:         203.8 58.9% 35.3%;  /* #25658F */
   --status-alert: 38.2 62.2% 32.2%;   /* #85601F */
   --role-dev:     253 35.8% 51.8%;    /* #6B58B0 */
+  --area-rh:        295 75% 35%;
+  --area-comercial: 20 85% 38%;
+  --area-finanzas:  142 65% 28%;
+  --area-qhse:      224 76% 42%;
+  --area-ops:       0 70% 40%;
 
   /* Rojo franco (matiz ~4°, no rosa): fondo y borde con cuerpo para que no se lean como rosa */
   --error-bg:     6.9 77.8% 91.2%;    /* #FADBD7 */
@@ -143,7 +154,12 @@
   --status-progress: 198.4 93.2% 59.6%;
   --status-alert:    32 51.8% 56.1%;
   --role-dev:        255.1 91.7% 76.3%;
-  --error-bg:     345 25% 9.4%;
+  --area-rh:         295 75% 66%;
+  --area-comercial:  22 90% 58%;
+  --area-finanzas:   145 60% 48%;
+  --area-qhse:       221 85% 66%;
+  --area-ops:        0 75% 62%;
+  --error-bg:    345 25% 9.4%;
   --error-border: 351 44.8% 20.6%;
   --error-text:   355.3 65.2% 65.1%;
   --sev-1: 158 64.4% 51.6%;

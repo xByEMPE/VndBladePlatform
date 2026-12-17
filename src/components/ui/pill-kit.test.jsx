@@ -55,7 +55,9 @@ describe('RoleChip (rol como píldora con borde)', () => {
   it.each([
     ['management', 'text-brand', 'bg-brand/10', 'border-brand/30'],
     ['technician', 'text-info', 'bg-info/10', 'border-info/30'],
-    ['client', 'text-status-done', 'bg-status-done/10', 'border-status-done/30'],
+    ['client', 'text-ink', 'bg-ink/10', 'border-ink/25'],
+    ['ops', 'text-area-ops', 'bg-area-ops/10', 'border-area-ops/30'],
+    ['finanzas', 'text-area-finanzas', 'bg-area-finanzas/10', 'border-area-finanzas/30'],
   ])('rol %s con su color', (role, text, bg, border) => {
     render(<RoleChip role={role} />);
     expect(screen.getByText(role)).toHaveClass(text, bg, border, 'border', 'rounded-full');

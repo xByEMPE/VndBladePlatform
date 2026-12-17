@@ -34,7 +34,9 @@ import {
  * Secciones (pestañas) de un registro con varias listas (Clientes y «Contactos sin asignar»; RH): cada una es como un registro
  * completo (`source`, `columns`, `card`, `form`, `children`) con su propia búsqueda. `badgeCount` muestra en la pestaña
  * cuántas filas tiene aunque no esté abierta. Un campo de formulario 'relation' elige una fila de otra tabla
- * (`relation`: table, label, order y `empty`, el texto de la opción vacía).
+ * (`relation`: table, label, order, `empty`, el texto de la opción vacía, y `value`, la columna que se guarda: `id` por
+ * omisión, `code` en catálogos con llave de texto). `describe(payload)` del formulario arma el texto de la fila guardada
+ * (aviso de guardado y nombre del alta con acceso) cuando no basta con el primer campo.
  * `filters` (claves de columna) añade selectores de filtro a la lista: en una columna 'enum' usan sus opciones y en las demás
  * los valores que haya en las filas.
  * @typedef {{ id: string, label: string, badgeCount?: boolean, filters?: Array<{ key: string }>, columns: RegistryColumn[], card?: RegistryCard, form?: RegistryForm, children?: RegistryChildren, source?: RegistrySource }} RegistrySection
@@ -52,15 +54,16 @@ const DEFAULT_COLUMNS = [
  * `manufacturer_models(count)`); `map` aplana cada fila a las claves de `columns` (así la búsqueda y el orden de la
  * plantilla trabajan sobre valores simples). Sin `source`, el registro sigue en estado vacío.
  * Tipos de columna: 'text' (por defecto), 'number', 'date' y 'enum' (con `options`: valor -> etiqueta en español).
- * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente).
- * @typedef {{ table: string, select: string, order: string | string[], isNull?: string, map?: (row: any) => Record<string, unknown> }} RegistrySource
+ * `isNull` limita a las filas con esa columna nula (p. ej. contactos sin cliente); `match` a las filas con esos valores
+ * (p. ej. solo materiales activos).
+ * @typedef {{ table: string, select: string, order: string | string[], isNull?: string, match?: Record<string, string | number | boolean>, map?: (row: any) => Record<string, unknown> }} RegistrySource
  */
 
 /** Categorías de `materials.category` (CHECK de la base) y su etiqueta en español. */
-const MATERIAL_CATEGORIES = Object.freeze({ consumable: 'Consumible', tool: 'Herramienta', substance: 'Sustancia' });
+const MATERIAL_CATEGORIES = Object.freeze({ consumable: 'Consumible', tool: 'Herramienta', substance: 'Sustancia', fabric: 'Tela' });
 
 /** Color de la píldora de cada categoría (estados de lib/status: no se inventan colores nuevos). */
-const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress', substance: 'review' });
+const MATERIAL_TONES = Object.freeze({ consumable: 'planning', tool: 'progress', substance: 'review', fabric: 'pending' });
 
 /** Estado activo/inactivo de clientes y contactos (columna booleana `is_active`): valor -> etiqueta y color de la píldora. */
 const ACTIVE_OPTIONS = Object.freeze({ true: 'Activo', false: 'Inactivo' });
@@ -75,7 +78,6 @@ const BLADE_MODEL_COLUMNS = Object.freeze([
 
 /** El componente «Pala(s)» del catálogo de componentes (el único que lleva Modelo, Longitud y Fabricante). */
 const isBladeRow = (row) => /^palas?$/i.test(String(row?.name ?? '').trim());
-const YES_NO_OPTIONS = Object.freeze({ true: 'Sí', false: 'No' });
 
 /**
  * Roles de una empresa (`companies.roles`, CHECK de la base): el catálogo Cliente reúne operadores, fabricantes y demás
@@ -85,6 +87,18 @@ const YES_NO_OPTIONS = Object.freeze({ true: 'Sí', false: 'No' });
 const COMPANY_ROLES = Object.freeze({ client: 'Cliente', oem: 'Fabricante', developer: 'Desarrollador', group: 'Grupo', test: 'Prueba' });
 const COMPANY_ROLE_TONES = Object.freeze({ client: 'progress', oem: 'review', developer: 'planning', group: 'done', test: 'pending' });
 
+/** Partes de texto con valor, unidas con coma (dirección o contacto armados desde sus columnas normalizadas). */
+const joinParts = (...parts) => parts.map((s) => String(s ?? '').trim()).filter(Boolean).join(', ');
+
+/** Columnas de dirección ya normalizadas (calle, colonia, ciudad, estado y CP): solo las usa el formulario. */
+const ADDRESS_FORM_COLUMNS = [
+  { key: 'address_street', label: 'Calle y número', searchable: false },
+  { key: 'address_neighborhood', label: 'Colonia', searchable: false },
+  { key: 'address_city', label: 'Ciudad', searchable: false },
+  { key: 'address_state', label: 'Entidad federativa', searchable: false },
+  { key: 'address_postal_code', label: 'Código postal', searchable: false },
+];
+
 const CLIENT_COLUMNS = [
   { key: 'name', label: 'Nombre' },
   { key: 'legal_name', label: 'Razón social' },
@@ -93,6 +107,7 @@ const CLIENT_COLUMNS = [
   { key: 'contacts_count', label: 'Contactos', type: 'number' },
   { key: 'roles', label: 'Roles', type: 'tags', options: COMPANY_ROLES, tones: COMPANY_ROLE_TONES },
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
+  ...ADDRESS_FORM_COLUMNS,
 ];
 
 const CONTACT_COLUMNS = [
@@ -104,20 +119,19 @@ const CONTACT_COLUMNS = [
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
 ];
 
-/** Ficha laboral de un colaborador. Las columnas con `searchable: false` son ids de relación (solo sirven al formulario). */
+/**
+ * Ficha laboral de un colaborador (rh_05: la tabla guarda solo lo que captura este formulario). Las columnas con
+ * `searchable: false` son llaves de relación (solo sirven al formulario).
+ */
 const COLLABORATOR_COLUMNS = [
   { key: 'full_name', label: 'Nombre' },
   { key: 'position_name', label: 'Puesto' },
   { key: 'position_company', label: 'Empresa' },
   { key: 'manager_name', label: 'Jefe directo' },
-  { key: 'employee_number', label: 'No. de empleado' },
-  { key: 'area', label: 'Área' },
-  { key: 'department', label: 'Departamento' },
+  { key: 'department_name', label: 'Departamento' },
   { key: 'work_email', label: 'Correo de trabajo' },
-  { key: 'work_phone', label: 'Teléfono de trabajo' },
   { key: 'hire_date', label: 'Fecha de ingreso', type: 'date' },
-  { key: 'specialty', label: 'Especialidad' },
-  { key: 'technician_role', label: 'Rol técnico' },
+  { key: 'technician_roles_text', label: 'Roles técnicos' },
   { key: 'is_active', label: 'Estado', type: 'enum', options: ACTIVE_OPTIONS, tones: ACTIVE_TONES },
   // solo formulario
   { key: 'first_name', label: 'Nombre(s)' },
@@ -125,10 +139,24 @@ const COLLABORATOR_COLUMNS = [
   { key: 'second_last_name', label: 'Apellido materno' },
   { key: 'job_position_id', label: 'Puesto', searchable: false },
   { key: 'manager_id', label: 'Jefe directo', searchable: false },
-  { key: 'position_type', label: 'Tipo de puesto' },
-  { key: 'shift_type', label: 'Turno' },
-  { key: 'is_technician', label: 'Técnico', type: 'enum', options: YES_NO_OPTIONS },
+  { key: 'department_code', label: 'Departamento', searchable: false },
 ];
+
+/** Nombre completo como lo genera la base (collaborators.full_name): nombre(s) y apellidos separados por un espacio. */
+const collaboratorName = (p) =>
+  [p.first_name, p.last_name, p.second_last_name].map((s) => String(s ?? '').trim()).filter(Boolean).join(' ');
+
+/** Rol de plataforma del puesto Técnico de mantenimiento: solo ahí aplican los roles técnicos (rh_06). */
+const TECHNICIAN_POSITION_ROLE_KEY = 'repairer';
+
+/** Roles técnicos del colaborador (tabla hija) como `{ [grupo]: código }` y como texto para la tarjeta («N/A» sin roles). */
+const technicianRolesOf = (rows, isTechnicianPosition) => {
+  const roles = [...(rows ?? [])].sort((a, b) => (a.role?.sort_order ?? 0) - (b.role?.sort_order ?? 0));
+  return {
+    technician_role_groups: Object.fromEntries(roles.map((r) => [r.role_group, r.role_code])),
+    technician_roles_text: roles.map((r) => r.role?.name).filter(Boolean).join(', ') || (isTechnicianPosition ? 'N/A' : null),
+  };
+};
 
 const JOB_POSITION_COLUMNS = [
   { key: 'name', label: 'Puesto' },
@@ -158,6 +186,11 @@ export const ADMIN_REGISTRIES = Object.freeze([
       { key: 'location', label: 'Ubicación' },
       { key: 'contact', label: 'Contacto' },
       { key: 'models_count', label: 'Modelos', type: 'number' },
+      // solo formulario: contacto y dirección ya normalizados
+      { key: 'contact_name', label: 'Nombre del contacto', searchable: false },
+      { key: 'contact_email', label: 'Correo del contacto', searchable: false },
+      { key: 'contact_phone', label: 'Teléfono del contacto', searchable: false },
+      ...ADDRESS_FORM_COLUMNS.filter((c) => c.key !== 'address_neighborhood'),
     ],
     card: {
       title: 'name',
@@ -169,7 +202,15 @@ export const ADMIN_REGISTRIES = Object.freeze([
         new: 'Nuevo fabricante', newHint: 'Da de alta un fabricante de aerogeneradores.', save: 'Guardar fabricante',
         edit: 'Editar fabricante', created: 'Fabricante creado', updated: 'Fabricante actualizado',
       },
-      fields: [{ key: 'name', required: true }, { key: 'location' }, { key: 'contact', input: 'textarea' }],
+      groups: [
+        { title: 'Fabricante', fields: ['name'] },
+        { title: 'Contacto', fields: ['contact_name', 'contact_email', 'contact_phone'] },
+        { title: 'Dirección', fields: ['address_street', 'address_city', 'address_state', 'address_postal_code'] },
+      ],
+      fields: [
+        { key: 'name', required: true }, { key: 'contact_name' }, { key: 'contact_email', input: 'email' }, { key: 'contact_phone', input: 'tel' },
+        { key: 'address_street', wide: true }, { key: 'address_city' }, { key: 'address_state' }, { key: 'address_postal_code' },
+      ],
     },
     children: {
       openLabel: 'Ver modelos',
@@ -216,9 +257,17 @@ export const ADMIN_REGISTRIES = Object.freeze([
     },
     source: {
       table: 'manufacturers',
-      select: 'id, name, location, contact, manufacturer_models(count)',
+      select:
+        'id, name, location, contact, contact_name, contact_email, contact_phone, address_street, address_city, address_state, ' +
+        'address_postal_code, manufacturer_models(count)',
       order: 'name',
-      map: ({ manufacturer_models, ...row }) => ({ ...row, models_count: manufacturer_models?.[0]?.count ?? 0 }),
+      // Ubicación y contacto se muestran armados con las columnas normalizadas; si no hay, el texto original
+      map: ({ manufacturer_models, ...row }) => ({
+        ...row,
+        location: joinParts(row.address_street, row.address_city, row.address_state, row.address_postal_code) || row.location,
+        contact: joinParts(row.contact_name, row.contact_email, row.contact_phone) || row.contact,
+        models_count: manufacturer_models?.[0]?.count ?? 0,
+      }),
     },
   },
   {
@@ -280,9 +329,14 @@ export const ADMIN_REGISTRIES = Object.freeze([
             edit: 'Editar cliente', created: 'Cliente creado', updated: 'Cliente actualizado',
           },
           defaults: { is_active: 'true' },
+          groups: [
+            { title: 'Datos del cliente', fields: ['name', 'legal_name', 'tax_id', 'is_active'] },
+            { title: 'Dirección', fields: ['address_street', 'address_neighborhood', 'address_city', 'address_state', 'address_postal_code'] },
+          ],
           fields: [
-            { key: 'name', required: true }, { key: 'legal_name' }, { key: 'tax_id' },
-            { key: 'is_active', input: 'boolean', required: true }, { key: 'address', input: 'textarea' },
+            { key: 'name', required: true }, { key: 'legal_name' }, { key: 'tax_id' }, { key: 'is_active', input: 'boolean', required: true },
+            { key: 'address_street', wide: true }, { key: 'address_neighborhood' }, { key: 'address_city' },
+            { key: 'address_state' }, { key: 'address_postal_code' },
           ],
         },
         children: {
@@ -307,9 +361,16 @@ export const ADMIN_REGISTRIES = Object.freeze([
         },
         source: {
           table: 'companies',
-          select: 'id, name, legal_name, tax_id, address, is_active, roles, company_contacts(count)',
+          select:
+            'id, name, legal_name, tax_id, address, address_street, address_neighborhood, address_city, address_state, address_postal_code, ' +
+            'is_active, roles, company_contacts(count)',
           order: 'name',
-          map: ({ company_contacts, ...row }) => ({ ...row, contacts_count: company_contacts?.[0]?.count ?? 0 }),
+          // La dirección se muestra armada con las columnas normalizadas; si no hay, el texto original de Salvacon
+          map: ({ company_contacts, ...row }) => ({
+            ...row,
+            address: joinParts(row.address_street, row.address_neighborhood, row.address_city, row.address_state, row.address_postal_code) || row.address,
+            contacts_count: company_contacts?.[0]?.count ?? 0,
+          }),
         },
       },
       {
@@ -345,14 +406,28 @@ export const ADMIN_REGISTRIES = Object.freeze([
     label: 'Materiales',
     icon: Package,
     description: 'Consulta el catálogo de consumibles, herramientas y sustancias para reparación.',
+    // alm_03: el catálogo de Almacén es el maestro (RN-ALM-02): código, grupo, unidad y presentación. Solo los activos; los
+    // materiales de la app que se ligaron al catálogo o dejaron de ofrecerse quedan con su historia, fuera de la lista.
     columns: [
+      { key: 'code', label: 'Código' },
       { key: 'category', label: 'Categoría', type: 'enum', options: MATERIAL_CATEGORIES, tones: MATERIAL_TONES },
       { key: 'name', label: 'Nombre' },
+      { key: 'group_name', label: 'Grupo' },
+      { key: 'unit_name', label: 'Unidad' },
+      { key: 'commercial_presentation', label: 'Presentación comercial' },
       { key: 'description', label: 'Descripción' },
       { key: 'brands', label: 'Marcas' },
+      { key: 'group_code', label: 'Grupo', searchable: false },
+      { key: 'unit', label: 'Unidad', searchable: false },
     ],
-    filters: [{ key: 'category' }],
-    card: { title: 'name', badge: 'category', fields: [{ key: 'description', span: 2 }, { key: 'brands', span: 2 }] },
+    filters: [{ key: 'category' }, { key: 'group_name' }],
+    card: {
+      title: 'name', badge: 'category',
+      fields: [
+        { key: 'code' }, { key: 'unit_name' }, { key: 'group_name', span: 2 }, { key: 'commercial_presentation', span: 2 },
+        { key: 'description', span: 2 }, { key: 'brands', span: 2 },
+      ],
+    },
     form: {
       texts: {
         new: 'Nuevo material', newHint: 'Da de alta un consumible, herramienta o sustancia.', save: 'Guardar material',
@@ -360,13 +435,25 @@ export const ADMIN_REGISTRIES = Object.freeze([
       },
       defaults: { category: 'consumable' },
       fields: [
+        { key: 'code' },
         { key: 'category', input: 'select', required: true },
         { key: 'name', required: true },
+        { key: 'group_code', input: 'relation', relation: { table: 'material_groups', value: 'code', label: 'name', order: 'name', empty: 'Sin grupo' } },
+        { key: 'unit', input: 'relation', relation: { table: 'measurement_units', value: 'code', label: 'name', order: 'name', empty: 'Sin unidad' } },
+        { key: 'commercial_presentation' },
         { key: 'description', input: 'textarea' },
         { key: 'brands' },
       ],
     },
-    source: { table: 'materials', select: 'id, category, name, description, brands', order: 'name' },
+    source: {
+      table: 'materials',
+      select: 'id, code, category, name, description, brands, unit, group_code, commercial_presentation, material_groups(name), measurement_units(name)',
+      order: 'name',
+      match: { is_active: true },
+      map: ({ material_groups, measurement_units, ...row }) => ({
+        ...row, group_name: material_groups?.name ?? null, unit_name: measurement_units?.name ?? null,
+      }),
+    },
   },
   {
     id: 'rh',
@@ -381,16 +468,18 @@ export const ADMIN_REGISTRIES = Object.freeze([
         id: 'colaboradores',
         label: 'Colaboradores',
         columns: COLLABORATOR_COLUMNS,
-        filters: [{ key: 'is_active' }, { key: 'is_technician' }, { key: 'position_company' }],
+        filters: [{ key: 'is_active' }, { key: 'position_company' }],
         card: {
           title: 'full_name',
           badge: 'is_active',
           hideEmpty: true,
           subtitle: { key: 'position_name', icon: Briefcase },
           fields: [
-            { key: 'position_company' }, { key: 'employee_number' }, { key: 'manager_name', span: 2 },
-            { key: 'area' }, { key: 'department' }, { key: 'work_email', span: 2 }, { key: 'work_phone' },
-            { key: 'hire_date' }, { key: 'specialty' }, { key: 'technician_role' },
+            { key: 'position_company' }, { key: 'manager_name', span: 2 },
+            { key: 'department_name' }, { key: 'work_email', span: 2 },
+            { key: 'hire_date' },
+            // solo en el puesto técnico, y siempre visible ahí (muestra «N/A» si no tiene roles)
+            { key: 'technician_roles_text', span: 2, when: (row) => row.is_technician_position },
           ],
         },
         form: {
@@ -398,31 +487,58 @@ export const ADMIN_REGISTRIES = Object.freeze([
             new: 'Nuevo colaborador', newHint: 'Da de alta la ficha laboral de un colaborador.', save: 'Guardar colaborador',
             edit: 'Editar colaborador', created: 'Colaborador creado', updated: 'Colaborador actualizado',
           },
-          defaults: { is_active: 'true', is_technician: 'false' },
+          defaults: { is_active: 'true' },
+          // Alta con acceso al sistema (solo RH, DEV master y DEV): contraseña temporal y rol por puesto
+          access: true,
+          // full_name lo genera la base con nombre y apellidos (no se envía); `describe` lo arma igual para el aviso y el acceso.
+          describe: collaboratorName,
+          groups: [
+            { title: 'Nombre', fields: ['first_name', 'last_name', 'second_last_name'] },
+            { title: 'Puesto y equipo', fields: ['job_position_id', 'manager_id', 'department_code', 'technician_roles'] },
+            { title: 'Contrato y contacto', fields: ['hire_date', 'work_email', 'is_active'] },
+          ],
           fields: [
-            { key: 'full_name', required: true, wide: true }, { key: 'first_name' }, { key: 'last_name' }, { key: 'second_last_name' },
+            { key: 'first_name', required: true }, { key: 'last_name' }, { key: 'second_last_name' },
             { key: 'job_position_id', input: 'relation', relation: { table: 'job_positions', label: ['name', 'company'], order: 'name', empty: 'Sin puesto' } },
             { key: 'manager_id', input: 'relation', relation: { table: 'collaborators', label: 'full_name', order: 'full_name', empty: 'Sin jefe directo' } },
-            { key: 'employee_number', input: 'integer' }, { key: 'hire_date', input: 'date' },
-            { key: 'work_email', input: 'email' }, { key: 'work_phone', input: 'tel' },
-            { key: 'department' }, { key: 'area' }, { key: 'position_type' }, { key: 'shift_type' },
-            { key: 'specialty' }, { key: 'technician_role' },
-            { key: 'is_technician', input: 'boolean', required: true }, { key: 'is_active', input: 'boolean', required: true },
+            { key: 'department_code', input: 'relation', relation: { table: 'departments', value: 'code', label: 'name', order: 'name', empty: 'Sin departamento' } },
+            // Roles técnicos (tabla hija; solo con puesto Técnico de mantenimiento): se guardan después del colaborador
+            {
+              key: 'technician_roles', input: 'technicianRoles', virtual: true, positionKey: 'job_position_id',
+              fromRow: (row) => ({ ...(row?.technician_role_groups ?? {}) }),
+              save: async (id, value) => {
+                const { getTechnicianRolesRepository, selectedRoleCodes } = await import('@/data/repositories/technicianRolesRepository');
+                await getTechnicianRolesRepository().replaceCollaboratorRoles(id, selectedRoleCodes(value));
+              },
+              saveError: 'Colaborador guardado, pero sin roles técnicos',
+            },
+            { key: 'hire_date', input: 'date' },
+            { key: 'work_email', input: 'email' }, { key: 'is_active', input: 'boolean', required: true },
           ],
         },
         source: {
           table: 'collaborators',
           select:
-            'id, full_name, first_name, last_name, second_last_name, employee_number, hire_date, work_email, work_phone, department, area, ' +
-            'position_type, shift_type, is_technician, specialty, technician_role, is_active, job_position_id, manager_id, ' +
-            'job_positions(name, company), manager:collaborators!manager_id(full_name)',
+            'id, full_name, first_name, last_name, second_last_name, hire_date, work_email, department_code, ' +
+            'is_active, job_position_id, manager_id, ' +
+            'job_positions(name, company, job_position_roles(role_key)), department:departments(name), ' +
+            'manager:collaborators!manager_id(full_name), ' +
+            'technician_roles:collaborator_technician_roles(role_code, role_group, role:technician_roles(name, sort_order))',
           order: 'full_name',
-          map: ({ job_positions, manager, ...row }) => ({
-            ...row,
-            position_name: job_positions?.name ?? null,
-            position_company: job_positions?.company ?? null,
-            manager_name: manager?.full_name ?? null,
-          }),
+          map: ({ job_positions, department, manager, technician_roles, ...row }) => {
+            const isTechnicianPosition = []
+              .concat(job_positions?.job_position_roles ?? [])
+              .some((r) => r?.role_key === TECHNICIAN_POSITION_ROLE_KEY);
+            return {
+              ...row,
+              position_name: job_positions?.name ?? null,
+              position_company: job_positions?.company ?? null,
+              department_name: department?.name ?? null,
+              manager_name: manager?.full_name ?? null,
+              is_technician_position: isTechnicianPosition,
+              ...technicianRolesOf(technician_roles, isTechnicianPosition),
+            };
+          },
         },
       },
       {

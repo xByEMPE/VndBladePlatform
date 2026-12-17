@@ -123,3 +123,28 @@ El backfill crearía **3 accesos nuevos** en `project_access`:
 | **INSPECCION PALAS OAXACA 4** | **client** (esta persona **ganaría acceso** al proyecto) |
 
 Sin duplicados. **Pendiente de aprobación:** el acceso del client a OAXACA 4 (aprobar tal cual o excluirlo antes de aplicar).
+
+## 8. Al pasar la base nueva a la nube: lo que no se puede hacer en Docker (anotado el 2026-12-17)
+
+La base nueva (normalización, modelo del portal, permisos de §1.4, catálogos y avisos) solo existe en Docker
+(`avances-norm-db`). Ni el proyecto de pruebas ni producción la tienen. Al llevarla, primero al de pruebas y después a
+producción, cada uno con su aprobación:
+
+- [ ] **Respaldo antes de empezar** (`pg_dump`): rol_04 borra columnas y tipos, y no tiene reversa directa.
+- [ ] **Borradores en orden**, con la misma prueba de cada uno: lista en `docker/local-db/modelo/README.md`.
+- [ ] **Activar `pg_cron`** y programar la revisión diaria de avisos y purga (avi_01):
+      `SELECT cron.schedule('avisos-diarios', '0 13 * * *', $$SELECT private.run_daily_alerts()$$);` (7:00 hora del centro).
+- [ ] **Correo de las notificaciones** (`notifications.emailed_at`): Edge Function `send-notification-emails` (lista en
+      el repo, lógica probada con vitest en `src/test/send-notification-emails.test.js`). Un correo por persona con sus
+      avisos sin leer de las últimas 48 h; aparta antes de enviar y, si falla, los devuelve a pendientes.
+      1. Secretos en el panel (nunca en el repo ni en el chat): `SMTP_USERNAME`, `SMTP_PASSWORD` (Hostinger) y
+         `PORTAL_URL`; opcionales `SMTP_HOSTNAME`, `SMTP_PORT`, `SMTP_FROM`, `EMAIL_BATCH_LIMIT`, `EMAIL_MAX_AGE_HOURS`.
+      2. `supabase functions deploy send-notification-emails`.
+      3. Probar con `{"dry_run": true}` (solo cuenta, no envía).
+      4. Activar `pg_net`, guardar en Vault `project_url` y `service_role_key`, y programarla cada 10 minutos:
+         `SELECT cron.schedule('correo-avisos', '*/10 * * * *', $$SELECT net.http_post(url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'project_url') || '/functions/v1/send-notification-emails', headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'service_role_key')), body := '{}'::jsonb)$$);`
+- [ ] **Edge Function `admin-create-staff-user`**: debe mandar `role_key` en `app_metadata`; el alta con rol grueso y
+      sub-rol ya no existe (rol_04).
+- [ ] **Edge Function `notify-inspection-complete`**: se corrigió en el repo (rol_04) pero no se ha probado; probarla allá.
+- [ ] **Front**: sus variables de entorno deben apuntar al proyecto nuevo; el gateway local (`docker/local-db/api`) no va a
+      la nube, ahí responde Auth de Supabase.

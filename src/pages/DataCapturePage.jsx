@@ -21,10 +21,9 @@ import { supabase } from "@/lib/supabase";
 import { farmDefaults } from "@/lib/windFarmDefaults";
 import { fetchCompanies, fetchWindFarms } from "./shared/data";
 import { updateProject, insertProjectReturning } from "./shared/data";
-import PageGuard from "@/components/PageGuard";
 import DeleteProjectDialog from "@/components/DeleteProjectDialog";
 import { deleteProjectCascade } from "@/utils/deleteProjectCascade";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { canCreateProject, canEditProject } from "@/utils/projectPermissions";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import PageHeader from "@/components/layout/PageHeader";
@@ -224,7 +223,8 @@ const LpsCard = ({ project, canEdit, onEdit }) => {
 
 const DataCapturePage = () => {
   const { t } = useTranslation("common");
-  const { role, isAdmin } = useRolePermissions();
+  // Quién entra lo decide la ruta (cualquier cuenta de personal) y qué proyectos ve, la base (RLS).
+  const { can } = usePermissions(); // per_09: crear y editar inspecciones es «Inspecciones · Crear y editar»
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(false);
   const [projectsLoading, setProjectsLoading] = useState(true);
@@ -283,10 +283,10 @@ const DataCapturePage = () => {
   }, []);
 
   useEffect(() => {
-    if (currentUser && role) {
+    if (currentUser) {
       fetchExistingLpsProjects();
     }
-  }, [currentUser, role]);
+  }, [currentUser]);
 
   const fetchCatalogs = async () => {
     try {
@@ -316,7 +316,7 @@ const DataCapturePage = () => {
   const fetchExistingLpsProjects = async () => {
     try {
       setProjectsLoading(true);
-      const filteredProjects = await fetchFilteredProjects(currentUser, role);
+      const filteredProjects = await fetchFilteredProjects(currentUser);
 
       // FILTRO ESTRICTO: Solo mostrar proyectos LPS
       const lpsProjects = filteredProjects.filter(
@@ -408,10 +408,10 @@ const DataCapturePage = () => {
       if (projectError) throw projectError;
 
       if (currentUser) {
+        // rol_04: project_access ya no guarda rol (era una copia del rol grueso)
         await supabase.from("project_access").insert({
           project_id: project.id,
           user_id: currentUser.id,
-          role: "management",
         });
       }
 
@@ -658,7 +658,7 @@ const DataCapturePage = () => {
   });
 
   return (
-    <PageGuard allowedRoles={["management", "dev"]}>
+    <>
       <MotionConfig reducedMotion="user">
         <Helmet>
           <title>{tx("Inspección LPS - VINDGROUP")}</title>
@@ -678,7 +678,7 @@ const DataCapturePage = () => {
             </Reveal>
 
             {/* Creación de proyecto */}
-            {canCreateProject(role) && (
+            {canCreateProject(can) && (
               <BentoCard
                 as={motion.section}
                 flat
@@ -806,7 +806,7 @@ const DataCapturePage = () => {
                       <LpsCard
                         key={project.id}
                         project={project}
-                        canEdit={canEditProject(currentUser, role, project)}
+                        canEdit={canEditProject(can)}
                         onEdit={() => openEditModal(project)}
                       />
                     ))}
@@ -927,7 +927,7 @@ const DataCapturePage = () => {
           deleteProgress={deleteProgress}
         />
       </MotionConfig>
-    </PageGuard>
+    </>
   );
 };
 

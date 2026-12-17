@@ -45,7 +45,6 @@ import {
   damageTypeLabel,
 } from "./shared/damage";
 import { getThumbPublicUrl } from "./shared/image";
-import { canEditByRole } from "./shared/roles";
 import { downloadNegativePng, downloadWithWatermark } from "./damageEditor/utils/downloads";
 import { takePendingEditorState, readSessionEditorState } from "./damageEditor/utils/editorState";
 import { useEditorData } from "./damageEditor/hooks/useEditorData";
@@ -120,7 +119,8 @@ const DamageEditorPage = () => {
     detections: initialDetections = [],
     damageInfo: initialDamageInfo = {},
     navigationData = {},
-    userRole = "client",
+    // Quien abre el editor (visor de reportes) dice si la cuenta puede editar: el personal sí, el cliente no
+    canEdit: canEditFromState = false,
     bladeLength,
     allImages: navAllImages = [], // Rename to avoid conflict
     currentImage = null,
@@ -153,8 +153,8 @@ const DamageEditorPage = () => {
      }
   }, [navAllImages]);
 
-  // Check if user can edit (admin or technician)
-  const canEdit = canEditByRole(userRole);
+  // ¿Puede editar? (personal sí; cliente, solo lectura)
+  const canEdit = canEditFromState === true;
 
   // Cargar datos EXIF de la imagen actual (Moved UP)
   const currentImageId = stateData?.currentImage?.id || stateData?.imageId || null;
@@ -341,7 +341,7 @@ const DamageEditorPage = () => {
 
   console.log("[DamageEditor] imageSrc:", imageSrc);
   console.log("[DamageEditor] initialDamageInfo:", initialDamageInfo);
-  console.log("[DamageEditor] userRole:", userRole);
+  console.log("[DamageEditor] canEdit:", canEdit);
   console.log("[DamageEditor] currentImage:", currentImage);
   console.log("[DamageEditor] Calculated_GSD_mm_px:", currentImage?.raw_metadata?.Calculated_GSD_mm_px);
   console.log("[DamageEditor] Calculated_Blade_Radius_mm:", currentImage?.raw_metadata?.Calculated_Blade_Radius_mm);

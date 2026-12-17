@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { MotionConfig } from "framer-motion";
 import { LayoutDashboard } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import PageHeader from "@/components/layout/PageHeader";
@@ -54,12 +54,12 @@ const buildProjectPositions = (projects, turbines, farms = []) => {
   });
 };
 
-const DashboardPage = ({ role: propRole }) => {
+// `embedded`: se incrusta dentro de «Mi panel» (sin su propio encabezado ni altura de página completa).
+const DashboardPage = ({ embedded = false }) => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
-  const { role: hookRole, isAdmin } = useRolePermissions();
-
-  const effectiveRole = propRole || hookRole;
-  const isUserAdmin = effectiveRole === "management" || (typeof isAdmin === "function" ? isAdmin() : false);
+  // «Panel principal» (en vez de «Panel de Cliente») para quien crea y edita inspecciones; la base decide qué proyectos ve
+  const { can } = usePermissions();
+  const isUserAdmin = can("inspections:write");
 
   const [loading, setLoading] = useState(true);
   const [allProjects, setAllProjects] = useState([]);
@@ -75,8 +75,8 @@ const DashboardPage = ({ role: propRole }) => {
         setLoading(true);
         const { data: { user } } = await supabase.auth.getUser();
 
-        if (user && effectiveRole) {
-          const filteredProjects = await fetchFilteredProjects(user, effectiveRole);
+        if (user) {
+          const filteredProjects = await fetchFilteredProjects(user);
           setAllProjects(filteredProjects);
 
           // Extraer años únicos para el filtro
@@ -104,7 +104,7 @@ const DashboardPage = ({ role: propRole }) => {
           if (active.length > 0) {
             const [turbinesRes, farmsRes] = await Promise.all([
               supabase.from("turbines").select("project_id, coordinates").in("project_id", active.map(p => p.id)),
-              supabase.from("wind_farms").select("name, manufacturer, turbine_count, total_capacity_mw, city, state, lat, lon").not("lat", "is", null),
+              supabase.from("wind_farms").select("name, manufacturer, turbine_count, total_capacity_mw, city, ...mx_states(state:name), lat, lon").not("lat", "is", null),
             ]);
             turbines = turbinesRes.data || [];
             farms = farmsRes.data || [];
@@ -119,7 +119,7 @@ const DashboardPage = ({ role: propRole }) => {
     };
 
     initDashboard();
-  }, [effectiveRole]);
+  }, []);
 
   // Cálculos reactivos basados en el filtro de año
   const dashboardData = useMemo(() => {
@@ -150,7 +150,7 @@ const DashboardPage = ({ role: propRole }) => {
 
   if (loading) {
     return (
-      <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background">
+      <div className={embedded ? "flex h-64 items-center justify-center" : "flex min-h-[calc(100vh-4rem)] items-center justify-center bg-background"}>
         <LoadingSpinner size="lg" text={tx("Iniciando centro de operaciones...")} />
       </div>
     );
@@ -160,10 +160,11 @@ const DashboardPage = ({ role: propRole }) => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-[calc(100vh-4rem)] w-full bg-background p-4 text-ink sm:p-8">
-        <div className="mx-auto max-w-7xl space-y-6">
+      <div className={embedded ? "w-full text-ink" : "min-h-[calc(100vh-4rem)] w-full bg-background p-4 text-ink sm:p-8"}>
+        <div className={embedded ? "space-y-6" : "mx-auto max-w-7xl space-y-6"}>
 
           {/* Encabezado */}
+          {embedded ? null : (
           <Reveal>
             {/* El encabezado va dentro de un recuadro (tarjeta bento plana), como en el diseño de referencia */}
             <BentoCard flat className="p-5 sm:p-6">
@@ -178,6 +179,7 @@ const DashboardPage = ({ role: propRole }) => {
               />
             </BentoCard>
           </Reveal>
+          )}
 
           {/* Resumen de proyectos (Panel principal) */}
           <ProjectSummaryPanel

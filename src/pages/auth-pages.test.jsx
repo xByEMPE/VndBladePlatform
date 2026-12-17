@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import LoginPage from './LoginPage';
 import PasswordResetPage from './PasswordResetPage';
 import SetupPasswordPage from './InvitePage';
+import { ThemeProvider, THEME_STORAGE_KEY } from '@/contexts/ThemeContext';
 
 const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -114,6 +115,21 @@ it('el logo vindReport.png va en su placa blanca de marca, con acabado premium',
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('auth.login.invalidCredentials');
     expect(alert).toHaveClass('bg-error-bg', 'border-error-border', 'text-error-text');
+  });
+
+  it('trae el botón de modo claro/oscuro junto al idioma y cambia el tema del sitio', () => {
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
+    document.documentElement.classList.remove('light');
+    render(<ThemeProvider><LoginPage /></ThemeProvider>);
+    const toLight = screen.getByRole('button', { name: 'Cambiar a modo claro' });
+    // mismo contenedor que el selector de idioma (esquina superior derecha)
+    expect(toLight.parentElement).toContainElement(screen.getByTestId('lang'));
+    fireEvent.click(toLight);
+    expect(document.documentElement).toHaveClass('light');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a modo oscuro' }));
+    expect(document.documentElement).not.toHaveClass('light');
+    window.localStorage.removeItem(THEME_STORAGE_KEY);
   });
 
   it('"¿Olvidaste tu contraseña?" navega a /password-reset', () => {

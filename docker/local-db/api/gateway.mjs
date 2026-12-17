@@ -1,7 +1,7 @@
 // Gateway LOCAL (solo desarrollo): imita la parte de Supabase que usa la app, sin salir de tu máquina.
 //   /rest/v1/*  -> PostgREST (misma base local, con RLS real según el JWT)
 //   /auth/v1/*  -> login mínimo (password / refresh_token / user / logout) firmado con un secreto LOCAL de juguete
-//   /functions/v1/admin-create-staff-user -> alta de personal (RPC local register_staff_member)
+//   /functions/v1/admin-create-staff-user -> alta de personal (RPC local register_staff_with_key, con el rol fino)
 //   /functions/v1/admin-delete-user       -> eliminar cuenta (RPC local delete_user_account)
 // No es GoTrue: no valida contra auth.users ni envía correos. Solo acepta usuarios que existan en public.user_profiles
 // y la contraseña LOCAL_DEV_PASSWORD. Escucha únicamente en 127.0.0.1 (ver docker-compose.yml).
@@ -50,7 +50,7 @@ const readBody = (req) => new Promise((resolve) => {
   });
 });
 
-// Clientes viven en user_profiles; el personal (dev/management/technician) en staff_members (columna user_id).
+// Clientes viven en user_profiles; el personal en staff_members (columna user_id). rol_04: ya no se pide `role` (no existe).
 const lookup = async (table, filter, select) => {
   const r = await fetch(`${POSTGREST.origin}/${table}?${filter}&select=${select}&limit=1`, {
     headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}` },
@@ -59,9 +59,9 @@ const lookup = async (table, filter, select) => {
   return rows[0] && rows[0].is_active !== false ? rows[0] : null;
 };
 const findProfile = async (filter) => {
-  const client = await lookup('user_profiles', filter, 'id,email,full_name,role,is_active,created_at');
+  const client = await lookup('user_profiles', filter, 'id,email,full_name,is_active,created_at');
   if (client) return client;
-  const staff = await lookup('staff_members', filter.replace(/^id=/, 'user_id='), 'user_id,email,full_name,role,is_active,created_at');
+  const staff = await lookup('staff_members', filter.replace(/^id=/, 'user_id='), 'user_id,email,full_name,is_active,created_at');
   return staff ? { ...staff, id: staff.user_id } : null;
 };
 const userObject = (p) => ({
@@ -103,21 +103,16 @@ const auth = async (req, res, path, url) => {
 };
 
 // /functions/v1/admin-create-staff-user: imita la Edge Function de la nube (que usará auth.admin.createUser).
-// Aquí se delega en la RPC local register_staff_member con el JWT de QUIEN REGISTRA (no el service role), así la
+// Aquí se delega en la RPC local register_staff_with_key con el JWT de QUIEN REGISTRA (no el service role), así la
 // base valida permisos como siempre. Respuesta con la forma de una Edge Function: 200 { user_id } | 4xx { error }.
 // /functions/v1/admin-delete-user: imita la Edge Function de la nube (precheck + auth.admin.deleteUser); aquí
 // delega en la RPC local delete_user_account, también con el JWT de quien elimina.
 const STATUS_BY_CODE = { 42501: 403, 23505: 409, 22023: 400, P0002: 404 };
 const LOCAL_FUNCTIONS = {
   '/functions/v1/admin-create-staff-user': {
-    rpc: 'register_staff_member',
-    args: (b) => ({
-      p_email: b.email ?? null,
-      p_full_name: b.full_name ?? null,
-      p_role: b.role ?? null,
-      p_sub_role: b.sub_role ?? null,
-      p_password: b.password ?? null,
-    }),
+    // rol_04: solo con `role_key` (rol fino). El alta con rol grueso + sub-rol ya no existe; sin role_key la base responde 400.
+    rpc: 'register_staff_with_key',
+    args: (b) => ({ p_email: b.email ?? null, p_full_name: b.full_name ?? null, p_role_key: b.role_key ?? null, p_password: b.password ?? null }),
     ok: (data) => ({ user_id: data }),
     fail: 'No se pudo registrar al usuario',
   },
@@ -134,7 +129,8 @@ const functions = async (req, res, path) => {
   const caller = (req.headers.authorization || '').replace(/^Bearer /i, '');
   if (!verify(caller)) return send(res, 401, { error: 'Sesión no válida' });
   const body = await readBody(req);
-  const r = await fetch(`${POSTGREST.origin}/rpc/${fn.rpc}`, {
+  const rpc = typeof fn.rpc === 'function' ? fn.rpc(body) : fn.rpc;
+  const r = await fetch(`${POSTGREST.origin}/rpc/${rpc}`, {
     method: 'POST',
     headers: { apikey: req.headers.apikey || '', authorization: `Bearer ${caller}`, 'content-type': 'application/json' },
     body: JSON.stringify(fn.args(body)),

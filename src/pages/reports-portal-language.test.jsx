@@ -23,7 +23,7 @@ vi.mock('@/lib/supabase', () => ({
     }),
   },
 }));
-vi.mock('@/hooks/useRolePermissions', () => ({ useRolePermissions: () => ({ role: 'management' }) }));
+vi.mock('@/contexts/PermissionsContext', () => ({ usePermissions: () => ({ loading: false, effectiveRoleKey: 'supervisor', isClient: false }) }));
 vi.mock('@/utils/projectFiltering', () => ({
   fetchFilteredProjects: () =>
     Promise.resolve([{ id: 'p1', name: 'Parque Prueba', client: 'Cliente', wind_farm: 'PE', project_type: 'DRONE' }]),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ROLE_ACCESS, USER_ROLES, canAccessPath, getAllowedDashboardCards, isAdminRole } from '@/lib/utils';
+import * as utils from '@/lib/utils';
 import { ADMIN_REGISTRIES, findAdminRegistry, getLandingRegistry, getVisibleRegistries } from '@/config/adminRegistries';
 
 // Los 11 registros que conoce la base (private.admin_registries en rbac_02). Si se añade uno, se añade en los dos lados.
@@ -29,7 +29,7 @@ describe('catálogo de registros del Centro Administrativo', () => {
 
   it('«cliente» (registro) no se confunde con el rol client', () => {
     expect(findAdminRegistry('cliente')?.label).toBe('Cliente');
-    expect(USER_ROLES.CLIENT).toBe('client');
+    expect(findAdminRegistry('client')).toBeFalsy();
   });
 });
 
@@ -60,41 +60,13 @@ describe('registros visibles y registro de aterrizaje por perfil', () => {
   });
 });
 
-describe('paridad: management conserva exactamente los derechos operativos del antiguo admin', () => {
-  // Rutas que tenía el rol admin antes del cambio (ADMIN_OPERATIONAL_ROUTES + SETTINGS_ROUTES).
-  const RUTAS_ADMIN_ANTES = [
-    '/', '/profile', '/projects', '/progress', '/avances', '/centro-admin', '/capture', '/reports-portal',
-    '/report-viewer', '/report-editor', '/damage-editor', '/damage-editor-test', '/image-viewer', '/wtg-generator',
-    '/settings', '/admin',
-  ];
-
-  it('mismas rutas, ni más ni menos', () => {
-    expect([...ROLE_ACCESS.management].sort()).toEqual([...RUTAS_ADMIN_ANTES].sort());
-  });
-
-  it('el rol admin retirado ya no concede nada', () => {
-    expect(ROLE_ACCESS.admin).toBeUndefined();
-    expect(canAccessPath('admin', '/projects')).toBe(false);
-    expect(isAdminRole('admin')).toBe(false);
-  });
-
-  it('management y dev son administradores; technician y client no', () => {
-    expect(isAdminRole('management')).toBe(true);
-    expect(isAdminRole('dev')).toBe(true);
-    expect(isAdminRole('technician')).toBe(false);
-    expect(isAdminRole('client')).toBe(false);
-    expect(isAdminRole(null)).toBe(false);
-  });
-
-  it('mismas tarjetas de dashboard que dev', () => {
-    expect(getAllowedDashboardCards('management')).toEqual(getAllowedDashboardCards('dev'));
-  });
-
-  it('technician y client siguen sin /centro-admin ni /settings', () => {
-    for (const rol of ['technician', 'client']) {
-      expect(canAccessPath(rol, '/centro-admin/rh')).toBe(false);
-      expect(canAccessPath(rol, '/settings')).toBe(false);
+describe('sin rol grueso en el front', () => {
+  // Las rutas ya no se deciden por rol (dev/management/technician/client): cada una pasa por PermissionGuard (permiso de
+  // la base y/o «solo personal») o por RegistryGuard (my_registry_access).
+  it('lib/utils ya no trae el mapa de rutas por rol ni sus ayudantes', () => {
+    for (const gone of ['USER_ROLES', 'ROLE_ACCESS', 'isAdminRole', 'canAccessPath', 'getHomePathForRole', 'getAllowedDashboardCards']) {
+      expect(utils).not.toHaveProperty(gone);
     }
-    expect(canAccessPath('management', '/centro-admin/rh')).toBe(true);
+    expect(typeof utils.cn).toBe('function');
   });
 });

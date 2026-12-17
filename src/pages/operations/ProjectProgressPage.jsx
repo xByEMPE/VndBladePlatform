@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { supabase } from '@/lib/supabase';
-import { useRolePermissions } from '@/hooks/useRolePermissions';
 import { fetchFilteredProjects } from '@/utils/projectFiltering';
 import { toStatusKey } from '@/lib/projectStatus';
 import LoadingSpinner from '@/components/LoadingSpinner';
@@ -20,17 +19,17 @@ const estimateProgress = (status) => (status === 'Completado' ? 100 : 0);
 
 const ProjectProgressPage = () => {
   useTranslation(); // re-renderiza al cambiar de idioma (tx lee el idioma activo)
-  const { role } = useRolePermissions();
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState([]);
 
+  // Proyectos que la base deja ver a la cuenta (RLS); la ruta ya exige projects:read
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
-        if (user && role) {
-          const list = await fetchFilteredProjects(user, role);
+        if (user) {
+          const list = await fetchFilteredProjects(user);
           if (!cancelled) setProjects(list);
         }
       } catch (error) {
@@ -43,7 +42,7 @@ const ProjectProgressPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [role]);
+  }, []);
 
   if (loading) {
     return (

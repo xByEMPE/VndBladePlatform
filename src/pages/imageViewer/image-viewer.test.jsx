@@ -10,7 +10,7 @@ const t = (k) => k;
 const baseProps = () => ({
   t,
   toast: vi.fn(),
-  userRole: 'management',
+  canAddDamage: true, // quien tiene inspections:write
   setEditingDetection: vi.fn(),
   setNewDetection: vi.fn(),
   isCreatingDetection: false,
@@ -87,7 +87,7 @@ describe('ViewerTopBar', () => {
     expect(dl.className).not.toMatch(/bg-green|bg-status-done(?!\/)/);
   });
 
-  it('"Añadir daño" solo lo ve el administrador y arma el modo de creación', () => {
+  it('"Añadir daño" solo lo ve quien crea y edita inspecciones y arma el modo de creación', () => {
     const p = renderBar();
     fireEvent.click(screen.getByRole('button', { name: 'imageViewer.addDamage' }));
     expect(p.setToolMode).toHaveBeenCalledWith('area');
@@ -96,8 +96,8 @@ describe('ViewerTopBar', () => {
     expect(p.toast).toHaveBeenCalled();
   });
 
-  it('un técnico/cliente no ve "Añadir daño"', () => {
-    renderBar({ userRole: 'client' });
+  it('sin inspections:write (técnico, cliente) no ve "Añadir daño"', () => {
+    renderBar({ canAddDamage: false });
     expect(screen.queryByRole('button', { name: 'imageViewer.addDamage' })).toBeNull();
   });
 

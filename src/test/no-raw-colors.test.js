@@ -42,8 +42,6 @@ const MIGRATED_FILES = [
   'components/reportViewer/viewerKit.jsx',
   'components/reportViewer/ImageCarousel.jsx',
   'App.jsx',
-  'components/PageGuard.jsx',
-  'components/RoleGuard.jsx',
   'components/DetectionEditModal.jsx',
   'components/HeightNavigation.jsx',
   'components/ImagePlaceholder.jsx',

@@ -4,7 +4,7 @@ import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { tx } from '@/i18n/tx';
 import { toast } from '@/components/ui/use-toast';
-import { useRolePermissions } from '@/hooks/useRolePermissions';
+import { usePermissions } from '@/contexts/PermissionsContext';
 import { findAdminRegistry, getLandingRegistry } from '@/config/adminRegistries';
 import LoadingSpinner from './LoadingSpinner';
 
@@ -19,7 +19,7 @@ import LoadingSpinner from './LoadingSpinner';
  */
 const RegistryGuard = ({ registryId, children }) => {
   useTranslation();
-  const { loading, registriesLoading, registries } = useRolePermissions();
+  const { loading, registriesLoading, registries } = usePermissions();
 
   const ready = !loading && !registriesLoading;
   const allowed = ready && !!findAdminRegistry(registryId) && registries.includes(registryId);

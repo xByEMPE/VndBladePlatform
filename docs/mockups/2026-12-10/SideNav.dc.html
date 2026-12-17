@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Menú por departamento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0D1420}
+a{color:#F8FAFC}a:hover{color:#38BDF8}
+.nav-item:hover{border-color:rgba(56,189,248,.3)!important;background:rgba(56,189,248,.15)!important;color:#38BDF8!important}
+.nav-grp:hover{background:#19263A}
+.nav-item:focus-visible,.nav-grp:focus-visible{outline:2px solid rgba(222,171,71,.6);outline-offset:1px}
+</style>
+</helmet>
+<nav aria-label="Menú principal" style="font-family: Inter, system-ui, sans-serif; color: #F8FAFC; width: 256px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+  <a class="nav-item" href="{{home.href}}" style="display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; text-decoration: none; {{home.style}}">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{home.icon}}"></path></svg>
+    Mi panel
+  </a>
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+    <div style="margin-top: 8px">
+      <sc-if value="{{g.showHeader}}" hint-placeholder-val="{{ true }}">
+      <button class="nav-grp" type="button" aria-expanded="{{g.expanded}}" onClick="{{g.toggle}}" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 0; border-radius: 6px; background: transparent; color: #8FA2BF; font: inherit; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; cursor: pointer">
+        {{g.label}}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="{{g.chevron}}"><path d="M6 9l6 6 6-6"></path></svg>
+      </button>
+      </sc-if>
+      <sc-if value="{{g.open}}" hint-placeholder-val="{{ true }}">
+        <ul style="list-style: none; margin: 2px 0 0; padding: 0 0 0 8px; display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+            <li>
+              <a class="nav-item" href="{{it.href}}" style="display: flex; align-items: center; gap: 12px; padding: 7px 12px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; text-decoration: none; {{it.style}}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="{{it.icon}}"></path></svg>
+                <span style="flex: 1">{{it.label}}</span>
+                <sc-if value="{{it.hasBadge}}" hint-placeholder-val="{{ false }}">
+                  <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(222,171,71,.12); color: #DEAB47">{{it.badge}}</span>
+                </sc-if>
+              </a>
+            </li>
+          </sc-for>
+        </ul>
+      </sc-if>
+    </div>
+  </sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","default":"ti_lider","options":["ti_lider","ti_dev","planner_palas","planner_mtto","supervisor","coord_palas","comercial","gestor_doc","calidad","hse","rh","reparador","auxiliar","cliente"]},"active":{"editor":"text","default":"proyectos"},"$preview":{"width":256,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const role = this.props.role ?? 'ti_lider';
+    const active = this.props.active ?? 'proyectos';
+    const open0 = this.state.open || {};
+    const I = {
+      panel: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+      folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+      gantt: 'M3 4v16h18M7 8h7M10 12h8M6 16h6',
+      file: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
+      turbine: 'M12 11v10M12 11L5 4.5M12 11l9 2M12 11l-1.5-8.5M9 21h6',
+      check: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+      camera: 'M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+      db: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+      stamp: 'M20 6L9 17l-5-5',
+      doccheck: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M9 15l2 2 4-4',
+      truck: 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+      award: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14L7 22l5-3 5 3-1.5-8',
+      shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+      users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+      cap: 'M2 8l10-4 10 4-10 4zM6 10v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5',
+      ticket: 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z',
+      merge: 'M6 3v18M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 6-6 6-12 9',
+      list: 'M4 6h16M4 12h16M4 18h10',
+    };
+    const all = ['ti_lider', 'ti_dev'];
+    const opsRead = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial', 'gestor_doc', 'calidad', 'hse', 'rh', 'reparador', 'auxiliar'];
+    const catOps = [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas'];
+    const A = {
+      proyectos: opsRead,
+      gantt: [...all, 'planner_palas', 'planner_mtto', 'supervisor', 'coord_palas', 'comercial'],
+      reportes: [...all, 'planner_palas', 'planner_mtto'],
+      revision: [...all, 'planner_palas', 'coord_palas', 'calidad', 'cliente'],
+      insp: [...all, 'planner_palas', 'supervisor', 'coord_palas', 'cliente'],
+      campo: [...all, 'coord_palas', 'calidad', 'reparador', 'auxiliar'],
+      aprob: [...all, 'comercial'],
+      docpend: [...all, 'gestor_doc'], docveh: [...all, 'gestor_doc', 'hse'], doccol: [...all, 'gestor_doc'], drive: [...all, 'gestor_doc'],
+      calrep: [...all, 'calidad'], calkpi: [...all, 'calidad'], calctrl: [...all, 'calidad'], caldoc: [...all, 'calidad'], calenc: [...all, 'calidad'],
+      hsecum: [...all, 'hse'], hsecal: [...all, 'hse'], hseveh: [...all, 'hse'], hseext: [...all, 'hse'], hsekit: [...all, 'hse'], hsecan: [...all, 'hse'], hsedoc: [...all, 'hse'],
+      rhcol: [...all, 'rh'], rhcap: [...all, 'rh', 'reparador', 'auxiliar'], rhveh: [...all, 'rh'],
+      parques: catOps, fabricantes: catOps, componentes: catOps,
+      clientes: [...all, 'planner_palas', 'planner_mtto', 'supervisor'], servicios: [...all, 'planner_palas', 'planner_mtto', 'supervisor'],
+      materiales: [...all, 'planner_palas', 'coord_palas', 'calidad'],
+      tickets: all, aprobaciones: ['ti_lider'], auditoria: all,
+    };
+    const cliente = role === 'cliente';
+    const own = role === 'reparador' || role === 'auxiliar';
+    const defs = [
+      { id: 'ops', label: 'Operaciones', items: [
+        { id: 'proyectos', label: 'Proyectos', icon: I.folder, href: 'Main.dc.html' },
+        { id: 'gantt', label: 'Planeación (Gantt)', icon: I.gantt },
+        { id: 'reportes', label: 'Reportes diarios y semanales', icon: I.file, badge: '4' },
+        { id: 'revision', label: cliente ? 'Reparaciones publicadas' : 'Revisión de reparaciones', icon: I.check, badge: cliente ? '' : '7' },
+        { id: 'insp', label: cliente ? 'Mis inspecciones' : 'Inspecciones de palas', icon: I.turbine },
+        { id: 'campo', label: own ? 'Mis informes de reparación' : 'Informes de reparación', icon: I.camera },
+      ] },
+      { id: 'com', label: 'Comercial', items: [{ id: 'aprob', label: 'Aprobaciones', icon: I.stamp, badge: '3' }] },
+      { id: 'doc', label: 'Documentación', items: [
+        { id: 'docpend', label: 'Pendientes de carga', icon: I.doccheck, badge: '3' },
+        { id: 'docveh', label: role === 'hse' ? 'Vehículos (lectura)' : 'Vehículos', icon: I.truck },
+        { id: 'doccol', label: 'Colaboradores', icon: I.users },
+        { id: 'drive', label: 'Drive', icon: I.folder },
+      ] },
+      { id: 'cal', label: 'Calidad', items: [
+        { id: 'calrep', label: 'Reportes de reparación', icon: I.file },
+        { id: 'calkpi', label: 'KPI', icon: I.award },
+        { id: 'calctrl', label: 'Control de reparaciones', icon: I.check },
+        { id: 'caldoc', label: 'Documentos controlados', icon: I.doccheck },
+        { id: 'calenc', label: 'Encuestas', icon: I.list },
+      ] },
+      { id: 'hse', label: 'HSE', items: [
+        { id: 'hsecum', label: 'Cumplimiento mensual', icon: I.shield },
+        { id: 'hsecal', label: 'Calendario SST', icon: I.gantt },
+        { id: 'hseveh', label: 'Vehículos e inspección', icon: I.truck },
+        { id: 'hseext', label: 'Extintores', icon: I.shield },
+        { id: 'hsekit', label: 'Kits de salud y botiquines', icon: I.shield },
+        { id: 'hsecan', label: 'Canastillas y accesorios', icon: I.db },
+        { id: 'hsedoc', label: 'Control documental HSE', icon: I.doccheck },
+      ] },
+      { id: 'rh', label: 'Recursos Humanos', items: [
+        { id: 'rhcol', label: 'Colaboradores', icon: I.users },
+        { id: 'rhcap', label: own ? 'Mis cursos y exámenes' : 'Capacitaciones y exámenes', icon: I.cap },
+        { id: 'rhveh', label: 'Vehículos (lectura)', icon: I.truck },
+      ] },
+      { id: 'cat', label: 'Catálogos', items: [
+        { id: 'parques', label: 'Parques', icon: I.turbine }, { id: 'fabricantes', label: 'Fabricantes', icon: I.db },
+        { id: 'componentes', label: 'Componentes', icon: I.db }, { id: 'clientes', label: 'Clientes', icon: I.users },
+        { id: 'materiales', label: 'Materiales', icon: I.db }, { id: 'servicios', label: 'Servicios', icon: I.list },
+      ] },
+    ];
+    const styleFor = (id) => id === active
+      ? 'background: rgba(56,189,248,.15); border-color: rgba(56,189,248,.3); color: #38BDF8; font-weight: 600'
+      : 'color: #F8FAFC';
+    const visible = defs.map((g) => ({ ...g, items: g.items.filter((it) => (A[it.id] || []).includes(role)) })).filter((g) => g.items.length > 0);
+    const flat = visible.length === 1;
+    const groups = visible.map((g) => {
+      const items = g.items.map((it) => ({ ...it, href: it.href || '#', style: styleFor(it.id), hasBadge: !!it.badge, badge: it.badge || '' }));
+      const hasActive = g.items.some((it) => it.id === active);
+      const open = flat || (open0[g.id] ?? (hasActive || visible.length <= 3));
+      return {
+        id: g.id, label: g.label, items, open, showHeader: !flat, expanded: open ? 'true' : 'false',
+        chevron: open ? 'transform: rotate(180deg)' : '',
+        toggle: () => this.setState({ open: { ...open0, [g.id]: !open } }),
+      };
+    });
+    return { groups, home: { href: 'Panel.dc.html', icon: I.panel, style: styleFor('panel') } };
+  }
+}
+</script>
+</body>
+</html>

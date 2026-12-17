@@ -1,6 +1,5 @@
 // src/lib/supabase.js
 import { createClient } from '@supabase/supabase-js'
-import { USER_ROLES } from './utils'
 
 // Para Vite, usar import.meta.env directamente
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co'
@@ -63,50 +62,18 @@ export const uploadMultipleFiles = async (files, onProgress = () => {}) => {
   return results
 }
 
-// Obtiene el rol del usuario logueado (RPC get_current_user_role: personal o cliente)
-export const fetchCurrentUserRole = async () => {
+// Si la sesión guardada es de un usuario que ya no existe (token inválido/stale), cierra la sesión y recarga para
+// limpiar el estado. Devuelve true cuando lo hizo.
+export const signOutIfUserGone = async () => {
   try {
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    
-    // Si el usuario no existe (token inválido/stale), cerrar sesión forzosamente
-    if (authError && authError.code === 'user_not_found') {
-      console.warn('Stale session detected, signing out...', authError)
-      await supabase.auth.signOut()
-      window.location.reload() // Recargar para limpiar estado
-      return null
-    }
-
-    if (!user) return null
-
-    // Usar RPC para evitar problemas de RLS
-    const { data, error } = await supabase.rpc('get_current_user_role')
-
-    if (error) {
-      console.error('Error with RPC, falling back to direct query:', error)
-      // Fallback: consulta directa. Personal en staff_members (user_id); clientes en user_profiles (id).
-      const { data: staffRow, error: staffError } = await supabase
-        .from('staff_members')
-        .select('role')
-        .eq('user_id', user.id)
-        .maybeSingle()
-      if (!staffError && staffRow?.role) return staffRow.role
-
-      const { data: fallbackData, error: fallbackError } = await supabase
-        .from('user_profiles')
-        .select('role')
-        .eq('id', user.id)
-        .maybeSingle()
-
-      if (fallbackError) {
-        console.warn('Fallback query failed:', fallbackError)
-        return USER_ROLES.CLIENT // Default role
-      }
-      return fallbackData?.role || USER_ROLES.CLIENT
-    }
-
-    return data || USER_ROLES.CLIENT
+    const { error } = await supabase.auth.getUser()
+    if (error?.code !== 'user_not_found') return false
+    console.warn('Stale session detected, signing out...', error)
+    await supabase.auth.signOut()
+    window.location.reload()
+    return true
   } catch (err) {
-    console.error('Error fetching user role:', err)
-    return USER_ROLES.CLIENT // Default to client role
+    console.error('Error checking the session user:', err)
+    return false
   }
 }

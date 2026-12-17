@@ -12,7 +12,9 @@ const AppShell = ({ children, enabled = true, collapsed = false }) => {
   return (
     <div className="flex w-full">
       <SideNav collapsed={collapsed} />
-      <div className="relative min-w-0 flex-1">{children}</div>
+      <div className="relative min-w-0 flex-1">
+        {children}
+      </div>
     </div>
   );
 };

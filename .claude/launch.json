@@ -22,6 +22,19 @@
         "--strictPort"
       ],
       "port": 5174
+    },
+    {
+      "name": "dev-norm",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--mode",
+        "norm",
+        "--port",
+        "5175",
+        "--strictPort"
+      ],
+      "port": 5175
     }
   ]
 }

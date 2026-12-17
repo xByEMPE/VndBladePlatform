@@ -2,27 +2,27 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import '@/i18n/i18n';
-import { canAccessPath } from '@/lib/utils';
 import UsersSection from './UsersSection';
 
-const mk = (id, email, role, is_active = true, sub_role = null) => ({ id, email, full_name: id, role, sub_role, is_active, created_at: '2026-01-15T12:00:00Z' });
+// Cada cuenta solo trae su rol fino (role_key de user_roles; el cliente, 'client'): ya no hay rol grueso ni sub-rol
+const mk = (id, email, role_key) => ({ id, email, full_name: id, role_key, is_active: true, created_at: '2026-01-15T12:00:00Z' });
 const users = [
-  mk('me', 'me@x.com', 'management', true, 'administrative'),
-  mk('adm2', 'adm2@x.com', 'management', true, 'hr'),
-  mk('tec', 'tec@x.com', 'technician'),
+  mk('me', 'me@x.com', 'supervisor'),
+  mk('adm2', 'adm2@x.com', 'hr_admin'),
+  mk('tec', 'tec@x.com', 'repairer'),
   mk('cli', 'cli@x.com', 'client'),
-  mk('dev2', 'dev2@x.com', 'dev'),
-  mk('master', 'enrique.hernandez@bo.vindgroup.com.mx', 'dev'),
+  mk('dev2', 'dev2@x.com', 'ti_dev'),
+  mk('master', 'enrique.hernandez@bo.vindgroup.com.mx', 'ti_lead'),
 ];
 const baseProps = {
   users, searchTerm: '', onSearchChange: () => {}, filterRole: 'all', onFilterRoleChange: () => {},
   currentUserId: 'me', isMaster: false, onRoleChange: vi.fn(), onChangeEmail: vi.fn(),
 };
 const row = (email) => screen.getByText(email).closest('tr');
-const GERENCIA = /Gerencia|Management/;
+const optionNames = () => screen.getAllByRole('option').map((o) => o.textContent.trim());
 
 describe('Configuración: gerencia gestiona como un dev no Master, sin tocar cuentas dev', () => {
-  it('gerencia: cambia el rol del personal (technician) pero NO el de un cliente; correo solo de client', () => {
+  it('gerencia: cambia el rol del personal (técnico) pero NO el de un cliente; correo solo de client', () => {
     render(<UsersSection {...baseProps} callerIsDev={false} />);
     expect(within(row('tec@x.com')).getByRole('combobox')).toBeInTheDocument();
     // Los clientes viven en user_profiles: su rol no se cambia aquí (chip de solo lectura con motivo).
@@ -34,30 +34,31 @@ describe('Configuración: gerencia gestiona como un dev no Master, sin tocar cue
     expect(within(row('tec@x.com')).queryByRole('button', { name: 'Cambiar correo' })).toBeNull();
   });
 
-  it('gerencia: en otra cuenta de gerencia cambia el sub-rol (guarda rol + sub-rol) y también el rol', () => {
-    const onRoleChange = vi.fn();
-    render(<UsersSection {...baseProps} onRoleChange={onRoleChange} callerIsDev={false} />);
-    const combos = within(row('adm2@x.com')).getAllByRole('combobox');
-    expect(combos).toHaveLength(1); // un solo chip: muestra el sub-rol y su menú trae sub-roles y roles
-    expect(combos[0]).toHaveTextContent(/^(RH|HR)$/);
-    fireEvent.click(combos[0]);
-    fireEvent.click(screen.getByRole('option', { name: /Calidad|Quality/ }));
-    expect(onRoleChange).toHaveBeenCalledWith('adm2', 'management', 'quality');
-    fireEvent.click(within(row('adm2@x.com')).getByRole('combobox'));
-    fireEvent.click(screen.getByRole('option', { name: /Técnico|Technician/ }));
-    expect(onRoleChange).toHaveBeenCalledWith('adm2', 'technician', null);
+  it('cada cuenta muestra su rol de la plataforma (no el rol de acceso): Técnico, Recursos Humanos, Supervisor…', () => {
+    render(<UsersSection {...baseProps} currentUserId="devme" callerIsDev />);
+    expect(within(row('tec@x.com')).getByRole('combobox')).toHaveTextContent('Técnico');
+    expect(within(row('adm2@x.com')).getByRole('combobox')).toHaveTextContent('Recursos Humanos');
+    expect(within(row('me@x.com')).getByRole('combobox')).toHaveTextContent('Supervisor');
+    expect(row('cli@x.com')).toHaveTextContent('Cliente');
   });
 
-  it('gerencia: asigna «Gerencia» a un técnico en dos pasos (sub-rol obligatorio)', () => {
+  it('gerencia: cambiar el rol de otra cuenta de gerencia es un solo paso (sin sub-rol aparte)', () => {
+    const onRoleChange = vi.fn();
+    render(<UsersSection {...baseProps} onRoleChange={onRoleChange} callerIsDev={false} />);
+    expect(within(row('adm2@x.com')).getAllByRole('combobox')).toHaveLength(1);
+    fireEvent.click(within(row('adm2@x.com')).getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Calidad' }));
+    expect(onRoleChange).toHaveBeenCalledTimes(1);
+    expect(onRoleChange).toHaveBeenCalledWith('adm2', 'quality');
+    expect(within(row('adm2@x.com')).queryByRole('button', { name: /Guardar|Save/ })).toBeNull();
+  });
+
+  it('un técnico pasa a cualquier rol por puesto directamente (Planner palas, HSE…)', () => {
     const onRoleChange = vi.fn();
     render(<UsersSection {...baseProps} onRoleChange={onRoleChange} callerIsDev={false} />);
     fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
-    fireEvent.click(screen.getByRole('option', { name: GERENCIA }));
-    expect(onRoleChange).not.toHaveBeenCalled();
-    fireEvent.click(within(row('tec@x.com')).getByRole('combobox', { name: /Sub-rol/ }));
-    fireEvent.click(screen.getByRole('option', { name: /RH|HR/ }));
-    fireEvent.click(within(row('tec@x.com')).getByRole('button', { name: 'Guardar' }));
-    expect(onRoleChange).toHaveBeenCalledWith('tec', 'management', 'hr');
+    fireEvent.click(screen.getByRole('option', { name: 'Planner palas' }));
+    expect(onRoleChange).toHaveBeenCalledWith('tec', 'planner_palas');
   });
 
   it('gerencia: las cuentas dev (y el Master) no se tocan: sin menú de rol', () => {
@@ -68,107 +69,54 @@ describe('Configuración: gerencia gestiona como un dev no Master, sin tocar cue
     expect(row('dev2@x.com').querySelector('[title="Solo un dev puede modificar cuentas dev"]')).not.toBeNull();
   });
 
-  it('gerencia: su propia fila no cambia de rol ni de sub-rol', () => {
+  it('gerencia: su propia fila no cambia de rol', () => {
     render(<UsersSection {...baseProps} callerIsDev={false} />);
     expect(within(row('me@x.com')).queryByRole('combobox')).toBeNull();
     expect(row('me@x.com').querySelector('[title="No puedes cambiar tu propio rol"]')).not.toBeNull();
   });
 
-  it('dev no Master: sigue pudiendo cambiar el rol de otra cuenta dev (sin cambios)', () => {
+  it('dev no Master: sigue pudiendo cambiar el rol de otra cuenta dev', () => {
     render(<UsersSection {...baseProps} currentUserId="devme" callerIsDev />);
     expect(within(row('dev2@x.com')).getByRole('combobox')).toBeInTheDocument();
   });
 
-  it('gerencia ofrece solo Gerencia y Técnico: nunca "Desarrollador" ni "Cliente"', () => {
+  it('el menú ofrece los roles por puesto: nunca «Master Dev», «Desarrollador» ni «Cliente» a quien no es el Master', () => {
     render(<UsersSection {...baseProps} callerIsDev={false} />);
     fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
-    const labels = screen.getAllByRole('option').map((o) => o.textContent);
-    expect(labels).toHaveLength(2);
-    expect(labels.some((l) => /Cliente|Client/.test(l))).toBe(false);
-    expect(labels.some((l) => GERENCIA.test(l))).toBe(true);
-    expect(labels.some((l) => /Desarrollador|Developer/.test(l))).toBe(false);
+    const labels = optionNames();
+    expect(labels).toHaveLength(14);
+    expect(labels).toEqual(expect.arrayContaining(['Técnico', 'Auxiliar de reparación de palas', 'Supervisor', 'Planner palas', 'Planner mantenimiento', 'Coordinador palas', 'Gestor comercial', 'Gestor documental', 'Calidad', 'HSE', 'Recursos Humanos',
+      'Dirección general', 'Almacén', 'Auxiliar de seguridad']));
+    for (const no of ['Master Dev', 'Desarrollador', 'Cliente']) expect(labels).not.toContain(no);
   });
 
-  it('dev no Master tampoco ve "Desarrollador" (solo el Master lo asigna)', () => {
+  it('un dev que no es Master tampoco ve «Desarrollador» (solo el Master lo asigna)', () => {
     render(<UsersSection {...baseProps} currentUserId="devme" callerIsDev />);
     fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
-    const labels = screen.getAllByRole('option').map((o) => o.textContent);
-    expect(labels.some((l) => /Desarrollador|Developer/.test(l))).toBe(false);
+    expect(optionNames()).not.toContain('Desarrollador');
+  });
+
+  it('el Master sí ve «Desarrollador», pero nunca «Master Dev»', () => {
+    render(<UsersSection {...baseProps} currentUserId="master" isMaster callerIsDev />);
+    fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
+    expect(optionNames()).toContain('Desarrollador');
+    expect(optionNames()).not.toContain('Master Dev');
   });
 });
 
-describe('Asignar «Gerencia»: dos pasos, sub-rol obligatorio, un solo guardado', () => {
-  const asDev = (onRoleChange) =>
-    render(<UsersSection {...baseProps} onRoleChange={onRoleChange} currentUserId="devme" callerIsDev />);
-  const chooseGerencia = (email) => {
-    fireEvent.click(within(row(email)).getByRole('combobox'));
-    fireEvent.click(screen.getByRole('option', { name: GERENCIA }));
-  };
-
-  it('elegir Gerencia NO guarda: pide el sub-rol y Guardar queda deshabilitado con su motivo', () => {
-    const onRoleChange = vi.fn();
-    asDev(onRoleChange);
-    chooseGerencia('tec@x.com');
-    expect(onRoleChange).not.toHaveBeenCalled();
-    const save = within(row('tec@x.com')).getByRole('button', { name: /Guardar|Save/ });
-    expect(save).toBeDisabled();
-    expect(save).toHaveAttribute('aria-describedby');
-    const hint = document.getElementById(save.getAttribute('aria-describedby'));
-    expect(hint).toHaveTextContent(/Selecciona un sub-rol para continuar|Select a sub-role to continue/);
-    // sin preselección: el selector muestra el texto de ayuda, no un sub-rol
-    expect(within(row('tec@x.com')).getByRole('combobox')).toHaveTextContent(/Selecciona un sub-rol|Select a sub-role/);
+describe('Cuenta del DEV master', () => {
+  it('se llama «Master Dev» y nadie cambia su rol, ni él mismo', () => {
+    const { unmount } = render(<UsersSection {...baseProps} currentUserId="devme" callerIsDev />);
+    expect(row('enrique.hernandez@bo.vindgroup.com.mx')).toHaveTextContent('Master Dev');
+    expect(within(row('enrique.hernandez@bo.vindgroup.com.mx')).queryByRole('combobox')).toBeNull();
+    unmount();
+    render(<UsersSection {...baseProps} currentUserId="master" isMaster callerIsDev />);
+    expect(within(row('enrique.hernandez@bo.vindgroup.com.mx')).queryByRole('combobox')).toBeNull();
   });
 
-  it('con sub-rol elegido, Guardar envía rol y sub-rol juntos en una sola llamada', () => {
-    const onRoleChange = vi.fn();
-    asDev(onRoleChange);
-    chooseGerencia('tec@x.com');
-    fireEvent.click(within(row('tec@x.com')).getByRole('combobox'));
-    expect(screen.getAllByRole('option').map((o) => o.textContent.trim())).toEqual(
-      expect.arrayContaining([expect.stringMatching(/Administrativo|Administrative/), expect.stringMatching(/^(RH|HR)$/), expect.stringMatching(/Calidad|Quality/)]),
-    );
-    fireEvent.click(screen.getByRole('option', { name: /Calidad|Quality/ }));
-    const save = within(row('tec@x.com')).getByRole('button', { name: /Guardar|Save/ });
-    expect(save).toBeEnabled();
-    fireEvent.click(save);
-    expect(onRoleChange).toHaveBeenCalledTimes(1);
-    expect(onRoleChange).toHaveBeenCalledWith('tec', 'management', 'quality');
-    // el paso 2 se cierra
-    expect(within(row('tec@x.com')).queryByRole('button', { name: /Guardar|Save/ })).toBeNull();
-  });
-
-  it('Cancelar descarta el paso 2 sin guardar nada', () => {
-    const onRoleChange = vi.fn();
-    asDev(onRoleChange);
-    chooseGerencia('tec@x.com');
-    fireEvent.click(within(row('tec@x.com')).getByRole('button', { name: /Cancelar|Cancel/ }));
-    expect(onRoleChange).not.toHaveBeenCalled();
-    expect(within(row('tec@x.com')).queryByRole('button', { name: /Guardar|Save/ })).toBeNull();
-    expect(within(row('tec@x.com')).getByRole('combobox')).toBeInTheDocument();
-  });
-
-  it('un rol que no es Gerencia se guarda de inmediato y sin sub-rol', () => {
-    const onRoleChange = vi.fn();
-    asDev(onRoleChange);
-    fireEvent.click(within(row('adm2@x.com')).getByRole('combobox'));
-    fireEvent.click(screen.getByRole('option', { name: /Técnico|Technician/ }));
-    expect(onRoleChange).toHaveBeenCalledWith('adm2', 'technician', null);
-  });
-
-  it('dev: en una cuenta de gerencia el chip único muestra el sub-rol y cambiarlo guarda rol + sub-rol', () => {
-    const onRoleChange = vi.fn();
-    asDev(onRoleChange);
-    const combos = within(row('adm2@x.com')).getAllByRole('combobox');
-    expect(combos).toHaveLength(1);
-    fireEvent.click(combos[0]);
-    // el menú lista los sub-roles por su nombre (sin prefijo «Gerencia ·») y los demás roles
-    const labels = screen.getAllByRole('option').map((o) => o.textContent.trim());
-    expect(labels).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^(Calidad|Quality)$/), expect.stringMatching(/Técnico|Technician/)]),
-    );
-    expect(labels.some((l) => /·/.test(l))).toBe(false);
-    fireEvent.click(screen.getByRole('option', { name: /Calidad|Quality/ }));
-    expect(onRoleChange).toHaveBeenCalledWith('adm2', 'management', 'quality');
+  it('las demás cuentas dev se llaman «Desarrollador»', () => {
+    render(<UsersSection {...baseProps} currentUserId="devme" callerIsDev />);
+    expect(within(row('dev2@x.com')).getByRole('combobox')).toHaveTextContent(/^Desarrollador$/);
   });
 });
 
@@ -196,13 +144,15 @@ describe('Eliminar: solo Master Dev y RH', () => {
   });
 });
 
-describe('rutas de Configuración por rol', () => {
-  it('management y dev entran a /settings; technician y client no; la Auditoría sigue solo para dev', () => {
-    expect(canAccessPath('management', '/settings')).toBe(true);
-    expect(canAccessPath('dev', '/settings')).toBe(true);
-    expect(canAccessPath('technician', '/settings')).toBe(false);
-    expect(canAccessPath('client', '/settings')).toBe(false);
-    expect(canAccessPath('management', '/dev/auditoria')).toBe(false);
-    expect(canAccessPath('dev', '/dev/auditoria')).toBe(true);
+describe('filas por rol fino', () => {
+  it('una cuenta del personal que la base marca como cliente se trata como cliente (correo sí, rol no)', () => {
+    render(<UsersSection {...baseProps} users={[...users, mk('ex', 'ex@x.com', 'client')]} callerIsDev />);
+    expect(within(row('ex@x.com')).queryByRole('combobox')).toBeNull();
+    expect(within(row('ex@x.com')).getByRole('button', { name: 'Cambiar correo' })).toBeInTheDocument();
+  });
+
+  it('una cuenta de personal sin rol (role_key null) muestra «—» y se le puede asignar uno', () => {
+    render(<UsersSection {...baseProps} users={[...users, mk('nuevo', 'nuevo@x.com', null)]} callerIsDev />);
+    expect(within(row('nuevo@x.com')).getByRole('combobox')).toHaveTextContent('—');
   });
 });

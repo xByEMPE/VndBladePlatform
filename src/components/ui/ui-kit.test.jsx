@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from "react-router-dom";
 import StatusBadge from './StatusBadge';
@@ -11,6 +11,8 @@ import UserProfile from '../layout/UserProfile';
 import { gaugeGeometry, clampPercent, percentOf, formatPercent } from '@/lib/gauge';
 import { getStatus } from '@/lib/status';
 import { getRoleLabel } from '@/lib/roleLabel';
+
+vi.mock('@/contexts/PermissionsContext', () => ({ useOptionalPermissions: () => null }));
 
 describe('StatusBadge', () => {
   it.each([
@@ -172,7 +174,7 @@ describe('UserProfile / getRoleLabel', () => {
     expect(capsule).toContainElement(screen.getByText('a@b.c'));
   });
 
-  it('menú: gerencia ve Gestión de Usuarios (antes Configuración) pero no Auditoría; dev ve ambas; technician/client ninguna', () => {
+  it('menú: gerencia ve Gestión de usuarios pero no Tickets ni Auditoría; dev ve todo (Tickets incluido); technician/client ninguna', () => {
     const open = (props) => {
       const { unmount } = render(<MemoryRouter><UserProfile email="a@b.c" role="X" {...props} /></MemoryRouter>);
       fireEvent.click(screen.getByRole('button', { expanded: false }));
@@ -180,11 +182,11 @@ describe('UserProfile / getRoleLabel', () => {
       unmount();
       return names;
     };
-    expect(open({ canConfigure: true })).toEqual(['Perfil', 'Gestión de Usuarios']);
-    expect(open({ canConfigure: true, isDev: true })).toEqual(['Perfil', 'Gestión de Usuarios', 'Auditoría y Registros']);
+    expect(open({ canConfigure: true })).toEqual(['Mi perfil', 'Gestión de usuarios']);
+    expect(open({ canConfigure: true, isDev: true })).toEqual(['Mi perfil', 'Tickets', 'Gestión de usuarios', 'Auditoría y registros']);
     // Cerrar Sesión va al final, solo cuando el encabezado pasa onLogout
     expect(open({ canConfigure: true, isDev: true, onLogout: () => {} }).at(-1)).toMatch(/navigation\.logout|Cerrar/i);
-    expect(open({})).toEqual(['Perfil']);
+    expect(open({})).toEqual(['Mi perfil']);
   });
 
   it('getRoleLabel: fallback ADMINISTRADOR, mayúsculas y roles conocidos', () => {

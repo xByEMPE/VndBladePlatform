@@ -9,7 +9,7 @@ const ICON_BTN = `rounded p-1.5 transition-colors hover:bg-line-medium ${FOCUS_R
 const FIELD_LABEL = "text-[10px] text-ink-muted";
 const SLIDER = "h-1 cursor-pointer appearance-none rounded-lg bg-line-medium accent-brand";
 
-export const ViewerTopBar = ({ t, toast, userRole, setEditingDetection, setNewDetection, isCreatingDetection, setIsCreatingDetection, zoom, brightness, setBrightness, contrast, setContrast, negativeMode, setNegativeMode, showRuler, setShowRuler, isStitched, calibSaving, calibStep, setCalibStep, setCalibTipTemp, calibLength, setCalibLength, downloading, setDownloading, toolMode, setToolMode, polygons, setPolygons, currentImage, canCalibrate, savedCalib, stitchedRuler, startCalibration, commitCalibLength, clearCalibration, handleZoom, resetView }) => (
+export const ViewerTopBar = ({ t, toast, canAddDamage = false, setEditingDetection, setNewDetection, isCreatingDetection, setIsCreatingDetection, zoom, brightness, setBrightness, contrast, setContrast, negativeMode, setNegativeMode, showRuler, setShowRuler, isStitched, calibSaving, calibStep, setCalibStep, setCalibTipTemp, calibLength, setCalibLength, downloading, setDownloading, toolMode, setToolMode, polygons, setPolygons, currentImage, canCalibrate, savedCalib, stitchedRuler, startCalibration, commitCalibLength, clearCalibration, handleZoom, resetView }) => (
   <div className="flex items-center justify-between p-2 bg-surface-panel border-b border-line-medium shrink-0 z-50">
     <div className="flex items-center gap-4">
       <h2 className="text-sm font-semibold text-ink truncate max-w-[300px]">
@@ -46,8 +46,8 @@ export const ViewerTopBar = ({ t, toast, userRole, setEditingDetection, setNewDe
       </div>
 
 
-      {/* Add Damage Button (Admin Only) */}
-      {(userRole === "management" || userRole === "dev") && !isStitched && (
+      {/* Añadir daño: solo quien crea y edita inspecciones (inspections:write) */}
+      {canAddDamage && !isStitched && (
         <ToolBtn
            tone={isCreatingDetection ? "success" : "info"}
            icon={<Plus size={14} />}

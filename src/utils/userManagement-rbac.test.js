@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { USER_ROLES, SUB_ROLES, updateUserRole, getMyRegistryAccess, hasRole } from './userManagement';
+import * as userManagement from './userManagement';
+import { getMyRegistryAccess, getCurrentRoleKey, getMyPermissions, onRoleChange, notifyRoleChange } from './userManagement';
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: mocks.rpc, auth: { getUser: vi.fn() } } }));
@@ -11,49 +12,44 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('updateUserRole: rol y sub-rol viajan juntos', () => {
-  it('management con sub-rol: una sola llamada con new_sub_role', async () => {
-    const r = await updateUserRole('u1', 'management', 'hr');
-    expect(r.success).toBe(true);
-    expect(mocks.rpc).toHaveBeenCalledTimes(1);
-    expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u1', new_role: 'management', new_sub_role: 'hr' });
-  });
-
-  it.each([SUB_ROLES.ADMINISTRATIVE, SUB_ROLES.HR, SUB_ROLES.QUALITY])('acepta el sub-rol %s', async (sub) => {
-    expect((await updateUserRole('u1', 'management', sub)).success).toBe(true);
-  });
-
-  it('management sin sub-rol o con uno inválido: se rechaza antes de llamar a la base', async () => {
-    for (const sub of [undefined, null, '', 'ceo']) {
-      const r = await updateUserRole('u1', 'management', sub);
-      expect(r.success).toBe(false);
+describe('sin rol grueso ni sub-rol', () => {
+  it('ya no existen las funciones del rol de siempre (rol + sub-rol) ni la API vieja update_user_role', () => {
+    for (const gone of [
+      'getCurrentUserRole', 'getCurrentSubRole', 'updateUserRole', 'getUserInfo', 'getAllUsers', 'getUsersByRole',
+      'hasRole', 'USER_ROLES', 'SUB_ROLES',
+    ]) {
+      expect(userManagement).not.toHaveProperty(gone);
     }
-    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('getCurrentRoleKey: rol fino de user_roles', () => {
+  it('devuelve la clave que entrega get_current_role_key', async () => {
+    mocks.rpc.mockResolvedValue({ data: 'hse', error: null });
+    expect(await getCurrentRoleKey()).toBe('hse');
+    expect(mocks.rpc).toHaveBeenCalledWith('get_current_role_key');
   });
 
-  it('un rol que no es management no admite sub-rol', async () => {
-    const r = await updateUserRole('u1', 'technician', 'hr');
-    expect(r.success).toBe(false);
-    expect(mocks.rpc).not.toHaveBeenCalled();
+  it('sin rol → null; error de la base → lanza (el contexto reintenta)', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: null });
+    expect(await getCurrentRoleKey()).toBeNull();
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    await expect(getCurrentRoleKey()).rejects.toMatchObject({ message: 'boom' });
+  });
+});
+
+describe('getMyPermissions: permisos de la base', () => {
+  it('devuelve la lista de my_permissions', async () => {
+    mocks.rpc.mockResolvedValue({ data: ['projects:read'], error: null });
+    expect(await getMyPermissions()).toEqual(['projects:read']);
+    expect(mocks.rpc).toHaveBeenCalledWith('my_permissions');
   });
 
-  it('technician / client / dev: new_sub_role va en null (llamada compatible)', async () => {
-    await updateUserRole('u1', 'client');
-    expect(mocks.rpc).toHaveBeenCalledWith('update_user_role', { target_user_id: 'u1', new_role: 'client', new_sub_role: null });
-  });
-
-  it('el rol admin retirado ya no es válido', async () => {
-    const r = await updateUserRole('u1', 'admin');
-    expect(r.success).toBe(false);
-    expect(mocks.rpc).not.toHaveBeenCalled();
-    expect(Object.values(USER_ROLES)).not.toContain('admin');
-  });
-
-  it('propaga el error de la base (p. ej. «solo un dev puede asignar management»)', async () => {
-    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'Solo un dev puede asignar management o cambiar su sub_role' } });
-    const r = await updateUserRole('u1', 'management', 'quality');
-    expect(r.success).toBe(false);
-    expect(r.error.message).toMatch(/Solo un dev/);
+  it('función inexistente → null; otro error → lanza', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202', message: 'no existe' } });
+    expect(await getMyPermissions()).toBeNull();
+    mocks.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied' } });
+    await expect(getMyPermissions()).rejects.toMatchObject({ code: '42501' });
   });
 });
 
@@ -74,11 +70,15 @@ describe('getMyRegistryAccess: única fuente de la matriz, falla cerrado', () =>
   });
 });
 
-describe('hasRole con management', () => {
-  it('management está entre technician y dev', () => {
-    expect(hasRole('management', 'technician')).toBe(true);
-    expect(hasRole('management', 'dev')).toBe(false);
-    expect(hasRole('dev', 'management')).toBe(true);
-    expect(hasRole('technician', 'management')).toBe(false);
+describe('onRoleChange / notifyRoleChange', () => {
+  it('avisa a los suscritos sin consultar el rol, y darse de baja funciona', async () => {
+    const cb = vi.fn();
+    const off = onRoleChange(cb);
+    await notifyRoleChange();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    off();
+    await notifyRoleChange();
+    expect(cb).toHaveBeenCalledTimes(1);
   });
 });

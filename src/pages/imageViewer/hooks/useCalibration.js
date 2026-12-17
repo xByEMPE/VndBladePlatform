@@ -8,7 +8,7 @@ import { canEditByRole } from "../../shared/roles";
 // Calibración manual de la imagen "stitched": permisos, calibración guardada, lectura/escritura en la turbina,
 // escala de la regla, acciones del usuario y marcadores. Los efectos conservan su orden relativo.
 export const useCalibration = ({
-  isStitched, userRole, currentImage, calibLength,
+  isStitched, roleKey, currentImage, calibLength,
   calibrations, stitchedTurbineId, retryAuth, bladeLength,
   calibStep, calibTipTemp, showRuler, toast,
   setCalibrations, setCalibLength, setCalibStep, setCalibTipTemp,
@@ -16,7 +16,7 @@ export const useCalibration = ({
 }) => {
   // ----- CALIBRACIÓN MANUAL (STITCHED) -----
   const canCalibrate =
-    isStitched && canEditByRole(userRole);
+    isStitched && canEditByRole(roleKey);
   const stitchedKey = currentImage?.stitchedKey || null; // { blade: "A", section: "LeadingEdge" }
   const calibLengthNum = Number(calibLength);
 

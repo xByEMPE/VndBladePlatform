@@ -106,3 +106,6 @@ docker/local-db/dumps/
 *.dump.sql
 *-data-dump.sql
 *.dump
+
+# Respaldos locales de la BD Docker (normalización)
+docker/local-db/backups/

@@ -8,10 +8,9 @@ const MASTER = 'enrique.hernandez@bo.vindgroup.com.mx';
 
 const mocks = vi.hoisted(() => ({
   user: { id: 'u1', email: 'x@x.com' },
-  role: 'client',
+  roleKey: 'client', // rol fino de la cuenta (contexto de permisos)
   fullName: 'Ada Lovelace',
-  subRole: null,
-  subRoleError: null,
+  selects: {},
   updateUser: vi.fn().mockResolvedValue({ error: null }),
   update: vi.fn(),
 }));
@@ -22,54 +21,45 @@ vi.mock('@/lib/supabase', () => ({
       getUser: () => Promise.resolve({ data: { user: mocks.user }, error: null }),
       updateUser: (...a) => mocks.updateUser(...a),
     },
-    // fetchPerson: el personal sale de staff_members (con sub_role en la fila) y el cliente de user_profiles.
+    // fetchPerson: el personal sale de staff_members y el cliente de user_profiles (ninguna trae ya rol ni sub-rol).
     from: (table) => ({
-      select: () => ({
-        eq: () => ({
-          maybeSingle: () => {
-            const isStaff = mocks.role !== 'client';
-            if (table === 'staff_members') {
-              return Promise.resolve({
-                data: isStaff
-                  ? {
-                      user_id: mocks.user.id,
-                      full_name: mocks.fullName,
-                      role: mocks.role,
-                      sub_role: mocks.subRoleError ? null : mocks.subRole,
-                    }
-                  : null,
-                error: null,
-              });
-            }
-            return Promise.resolve({
-              data: isStaff ? null : { id: mocks.user.id, full_name: mocks.fullName, role: mocks.role, sub_role: null },
-              error: null,
-            });
-          },
-        }),
-      }),
+      select: (cols) => {
+        mocks.selects[table] = cols;
+        return {
+          eq: () => ({
+            maybeSingle: () => {
+              const isStaff = mocks.roleKey !== 'client';
+              if (table === 'staff_members') {
+                return Promise.resolve({ data: isStaff ? { user_id: mocks.user.id, full_name: mocks.fullName } : null, error: null });
+              }
+              return Promise.resolve({ data: isStaff ? null : { id: mocks.user.id, full_name: mocks.fullName }, error: null });
+            },
+          }),
+        };
+      },
       update: (values) => ({ eq: () => { mocks.update(values); return Promise.resolve({ error: null }); } }),
     }),
   },
 }));
 vi.mock('@/components/ui/use-toast', () => ({ toast: vi.fn() }));
 vi.mock('react-helmet', () => ({ Helmet: () => null }));
+vi.mock('@/contexts/PermissionsContext', () => ({
+  useOptionalPermissions: () => ({ effectiveRoleKey: mocks.roleKey, realRoleKey: mocks.roleKey, isClient: mocks.roleKey === 'client' }),
+}));
 
-const setUser = (email, role, extra = {}) => {
+const setUser = (email, roleKey, extra = {}) => {
   mocks.user = { id: 'u1', email, ...extra };
-  mocks.role = role;
+  mocks.roleKey = roleKey;
   mocks.fullName = 'Ada Lovelace';
-  mocks.subRole = null;
-  mocks.subRoleError = null;
 };
-// La página muestra un spinner hasta cargar; el encabezado aparece cuando ya conoce el rol
+// La página muestra un spinner hasta cargar; el encabezado aparece cuando ya cargó el perfil
 const renderPage = async () => {
   render(<ProfilePage />);
   await screen.findByRole('heading', { level: 1 });
 };
 const emailInput = () => document.getElementById('profile-email');
 const nameInput = () => document.getElementById('profile-name');
-// Ficha de solo lectura (client y Master Dev): <dl> con nombre, correo y "miembro desde"
+// Ficha de solo lectura: <dl> con nombre, correo y "miembro desde"
 const ficha = () => screen.queryByText(/Nombre del usuario|User name/)?.closest('dl') ?? null;
 
 describe('ProfilePage: reglas de edición según el rol', () => {
@@ -107,7 +97,7 @@ describe('ProfilePage: reglas de edición según el rol', () => {
   });
 
   it('Master Dev: ficha limpia, SIN leyendas, nota ni botón de guardar; solo cambia su contraseña', async () => {
-    setUser(MASTER, 'dev', { created_at: '2026-01-15T12:00:00Z' });
+    setUser(MASTER, 'ti_lead', { created_at: '2026-01-15T12:00:00Z' });
     await renderPage();
     expect(nameInput()).toBeNull();
     expect(emailInput()).toBeNull();
@@ -128,8 +118,8 @@ describe('ProfilePage: reglas de edición según el rol', () => {
     expect(within(ficha()).queryByText('Miembro desde')).toBeNull();
   });
 
-  it.each([['management'], ['technician'], ['dev']])('%s: ficha limpia como el Master Dev (sin campos, leyendas ni botón de guardar); solo cambia su contraseña', async (role) => {
-    setUser('persona@x.com', role, { created_at: '2026-01-15T12:00:00Z' });
+  it.each([['supervisor'], ['repairer'], ['ti_dev'], ['hse']])('%s: ficha limpia como el Master Dev (sin campos, leyendas ni botón de guardar); solo cambia su contraseña', async (roleKey) => {
+    setUser('persona@x.com', roleKey, { created_at: '2026-01-15T12:00:00Z' });
     await renderPage();
     expect(nameInput()).toBeNull();
     expect(emailInput()).toBeNull();
@@ -146,10 +136,10 @@ describe('ProfilePage: reglas de edición según el rol', () => {
     expect(mocks.updateUser).not.toHaveBeenCalled();
   });
 
-  it.each([['client', 'cli@x.com'], ['management', 'a@x.com'], ['technician', 't@x.com'], ['dev', 'd@x.com'], ['dev', MASTER]])(
+  it.each([['client', 'cli@x.com'], ['supervisor', 'a@x.com'], ['repairer', 't@x.com'], ['ti_dev', 'd@x.com'], ['ti_lead', MASTER]])(
     '%s (%s): "Nivel de acceso" va sin candado y sin "· Solo lectura"',
-    async (role, email) => {
-      setUser(email, role);
+    async (roleKey, email) => {
+      setUser(email, roleKey);
       await renderPage();
       const level = screen.getByText('Nivel de acceso');
       expect(level.querySelector('svg')).toBeNull();
@@ -157,6 +147,45 @@ describe('ProfilePage: reglas de edición según el rol', () => {
     },
   );
 
+  it('ya no pide rol ni sub-rol a staff_members ni a user_profiles', async () => {
+    mocks.selects = {};
+    setUser('persona@x.com', 'supervisor');
+    const { unmount } = render(<ProfilePage />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(mocks.selects.staff_members).toBeTruthy();
+    expect(mocks.selects.staff_members).not.toMatch(/\brole\b|sub_role/);
+    unmount();
+    setUser('cli@x.com', 'client');
+    await renderPage();
+    expect(mocks.selects.user_profiles).toBeTruthy();
+    expect(mocks.selects.user_profiles).not.toMatch(/\brole\b|sub_role/);
+  });
+});
+
+describe('ProfilePage: rol fino', () => {
+  it('muestra el rol fino y su categoría (Gerencia · Recursos Humanos), sin sub-rol', async () => {
+    setUser('rh@x.com', 'hr_admin');
+    await renderPage();
+    expect(screen.getByText('Recursos Humanos')).toBeInTheDocument();
+    expect(screen.getByText('Gerencia')).toBeInTheDocument();
+    expect(screen.queryByText('Sub-rol')).toBeNull();
+  });
+
+  it('un rol sin categoría (Técnico) muestra solo su rol', async () => {
+    setUser('t@x.com', 'repairer');
+    await renderPage();
+    expect(screen.getByText('Técnico')).toBeInTheDocument();
+    expect(screen.queryByText('Gerencia')).toBeNull();
+    expect(screen.queryByText('Administrativo')).toBeNull();
+  });
+
+  it('sin rol: sin chip de rol, y el perfil carga igual', async () => {
+    setUser('x@x.com', null);
+    await renderPage();
+    expect(within(ficha()).getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.queryByText('Cliente')).toBeNull();
+    expect(screen.queryByText('Sub-rol')).toBeNull();
+  });
 });
 
 describe('ProfilePage: inglés', () => {
@@ -190,17 +219,18 @@ describe('ProfilePage: inglés', () => {
     expect(within(ficha()).getByText('No name on record')).toBeInTheDocument();
   });
 
-  it('admin y Master Dev ven la misma ficha limpia en inglés: sin "Save Changes" ni "Read only"', async () => {
-    setUser('persona@x.com', 'management');
+  it('el personal y el Master Dev ven la misma ficha limpia en inglés: sin "Save Changes" ni "Read only"', async () => {
+    setUser('persona@x.com', 'hr_admin');
     const { unmount } = render(<ProfilePage />);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Access level')).toBeInTheDocument();
     expect(screen.getByText('Management')).toBeInTheDocument();
+    expect(screen.getByText('Human Resources')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save Changes' })).toBeNull();
     expect(screen.queryByText('Read only')).toBeNull();
     unmount();
 
-    setUser(MASTER, 'dev');
+    setUser(MASTER, 'ti_lead');
     render(<ProfilePage />);
     await screen.findByRole('heading', { level: 1 });
     expect(screen.getByText('Access level')).toBeInTheDocument();
@@ -209,53 +239,8 @@ describe('ProfilePage: inglés', () => {
   });
 
   it('el rol Desarrollador se llama Developer', async () => {
-    setUser('dev@x.com', 'dev');
+    setUser('dev@x.com', 'ti_dev');
     await renderPage();
     expect(screen.getByText('Developer')).toBeInTheDocument();
-  });
-
-  it('management con sub-rol: Sub-role y Administrative', async () => {
-    setUser('gte@x.com', 'management');
-    mocks.subRole = 'administrative';
-    await renderPage();
-    expect(within(ficha()).getByText('Sub-role')).toBeInTheDocument();
-    expect(screen.getAllByText('Administrative')).toHaveLength(2); // chip + fila
-  });
-});
-
-describe('ProfilePage: sub-rol de gerencia', () => {
-  it('management con sub-rol: lo muestra como chip junto al rol y como fila de solo lectura', async () => {
-    setUser('gte@x.com', 'management');
-    mocks.subRole = 'hr';
-    await renderPage();
-    expect(screen.getByText('Gerencia')).toBeInTheDocument();
-    // chip en el resumen + fila «Sub-rol» en la ficha
-    expect(screen.getAllByText('RH')).toHaveLength(2);
-    expect(within(ficha()).getByText('Sub-rol')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar Cambios' })).toBeNull();
-  });
-
-  it.each([['administrative', 'Administrativo'], ['quality', 'Calidad']])('sub-rol %s se muestra como «%s»', async (sub, etiqueta) => {
-    setUser('gte@x.com', 'management');
-    mocks.subRole = sub;
-    await renderPage();
-    expect(screen.getAllByText(etiqueta)).toHaveLength(2);
-  });
-
-  it.each(['client', 'technician', 'dev'])('%s: sin chip ni fila de sub-rol', async (role) => {
-    setUser('x@x.com', role);
-    mocks.subRole = 'hr'; // aunque la base devolviera algo, a estos roles no se les consulta ni se les muestra
-    await renderPage();
-    expect(screen.queryByText('Sub-rol')).toBeNull();
-    expect(screen.queryByText('RH')).toBeNull();
-  });
-
-  it('si la fila del personal no trae sub-rol, el perfil carga igual y sin fila', async () => {
-    setUser('gte@x.com', 'management');
-    mocks.subRoleError = true; // staff_members devuelve sub_role null
-    await renderPage();
-    expect(screen.getByText('Gerencia')).toBeInTheDocument();
-    expect(screen.queryByText('Sub-rol')).toBeNull();
-    expect(within(ficha()).getByText('Ada Lovelace')).toBeInTheDocument();
   });
 });

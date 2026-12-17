@@ -28,12 +28,11 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { supabase } from "@/lib/supabase";
 import { getProjectById } from "./shared/data";
 import { toast } from "@/components/ui/use-toast";
-import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { usePermissions } from "@/contexts/PermissionsContext";
 import { useProjectMapData } from "@/hooks/useProjectMapData";
 import { buildMapItems } from "@/lib/mapItems";
 import { signImageUrl } from "@/lib/storageUrls";
 import TurbineMapSection from "@/components/maps/TurbineMapSection";
-import { isClientRole } from "./shared/roles";
 import { fetchFilteredProjects } from "@/utils/projectFiltering";
 import PageHeader from "@/components/layout/PageHeader";
 import BentoCard from "@/components/ui/BentoCard";
@@ -54,8 +53,9 @@ import { getStatus } from "@/lib/status";
 
 const GeneralProgressPage = () => {
   const { t } = useTranslation("common");
-  const { role } = useRolePermissions();
-  const isAdminRole = role === "management" || role === "dev";
+  // Cliente: solo ve las turbinas aprobadas. Borrar reportes: quien crea y edita inspecciones (inspections:write).
+  const { isClient, can } = usePermissions();
+  const canDeleteReports = can("inspections:write");
   const [currentUser, setCurrentUser] = useState(null);
   
   const location = useLocation(); // <-- AGREGADO: Instancia de useLocation
@@ -204,7 +204,7 @@ const GeneralProgressPage = () => {
   const fetchProjectsData = async () => {
     try {
       if (!projectsLoadedRef.current) setLoading(true);
-      const filteredProjects = await fetchFilteredProjects(currentUser, role);
+      const filteredProjects = await fetchFilteredProjects(currentUser);
       projectsLoadedRef.current = true;
       setProjects(filteredProjects);
 
@@ -251,7 +251,7 @@ const GeneralProgressPage = () => {
         setMasterTurbinesCount(totalMasterCount);
 
         let allTurbines = lpsTurbines || [];
-        if (isClientRole(role)) {
+        if (isClient) {
           allTurbines = allTurbines.filter((turb) => turb.status === "Aprobado");
         }
         setProjectTurbines(allTurbines);
@@ -288,7 +288,7 @@ const GeneralProgressPage = () => {
         if (isStale()) return;
 
         let allTurbines = [...(existingTurbinesData || [])];
-        if (isClientRole(role)) {
+        if (isClient) {
           allTurbines = allTurbines.filter((turb) => turb.status === "Aprobado");
         }
         setProjectTurbines(allTurbines);
@@ -433,8 +433,8 @@ const GeneralProgressPage = () => {
   );
 
   useEffect(() => { getCurrentUser(); }, []);
-  useEffect(() => { if (currentUser && role) fetchProjectsData(); }, [currentUser, role]);
-  useEffect(() => { if (selectedProject) fetchProjectDetails(); }, [selectedProject, role]);
+  useEffect(() => { if (currentUser) fetchProjectsData(); }, [currentUser]);
+  useEffect(() => { if (selectedProject) fetchProjectDetails(); }, [selectedProject, isClient]);
 
   // --- AGREGADO: INTERCEPTAR PROYECTO DESDE EL DASHBOARD ---
   useEffect(() => {
@@ -835,7 +835,7 @@ const GeneralProgressPage = () => {
                             error={mapData.error}
                             onRetry={mapData.reload}
                             onOpenReport={handleOpenTurbineReport}
-                            onDeleteReport={isAdminRole ? handleDeleteFromMap : undefined}
+                            onDeleteReport={canDeleteReports ? handleDeleteFromMap : undefined}
                             getPhotoUrl={signImageUrl}
                           />
                         )}
@@ -893,7 +893,7 @@ const GeneralProgressPage = () => {
                                       <h4 className="truncate text-sm font-semibold text-ink">{turbine.turbine_name}</h4>
                                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                                         <StatusBadge status={statusKey} label={status} className="whitespace-nowrap" />
-                                        {isAdminRole && isCompleted && (
+                                        {canDeleteReports && isCompleted && (
                                           isApproved ? (
                                             <span className="inline-flex items-center gap-1 text-xs font-medium text-status-done" title={t("progress.reportApprovedTitle")}>
                                               <Check size={12} strokeWidth={3} aria-hidden="true" /> {t("progress.reportApproved")}
@@ -906,7 +906,7 @@ const GeneralProgressPage = () => {
                                         )}
                                       </div>
                                     </div>
-                                    {isAdminRole && (
+                                    {canDeleteReports && (
                                       <button
                                         type="button"
                                         onClick={(e) => handleDeleteTurbine(turbine, e)}
